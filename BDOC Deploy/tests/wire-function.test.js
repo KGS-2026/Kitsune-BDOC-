@@ -751,8 +751,9 @@ test('index.html loads the boot script right after bdoc-auth-fetch', () => {
   assert.equal(html.match(/bdoc-wire-boot\.js/g).length, 1, 'loaded twice');
 });
 
-test('the visible build pill says p188', () => {
-  assert.match(html, /id="bdocBuildPill"[^>]*>BUILD p188<\/span>/);
+test('the visible build pill says p188 or later', () => {
+  // p209: the pill moves with each release that adds a changelog entry
+  assert.match(html, /id="bdocBuildPill"[^>]*>BUILD p(?:18[89]|19\d|2\d\d)\w*<\/span>/);
 });
 
 test('the top bar still has the anchor the boot script inserts before', () => {

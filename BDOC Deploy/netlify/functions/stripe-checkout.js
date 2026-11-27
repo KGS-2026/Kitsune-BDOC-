@@ -78,6 +78,12 @@ exports.handler = async (event) => {
         enterprise: annual ? process.env.STRIPE_PRICE_ENTERPRISE_YEARLY : process.env.STRIPE_PRICE_ENTERPRISE_MONTHLY,
       };
       priceId = TIER_PRICE_MAP[tier];
+      // p209: an annual click with no yearly price configured is "annual not set up",
+      // not a bad request. Say so in a form the client can act on (it falls back to
+      // monthly and tells the user) instead of a generic 400.
+      if (annual && !priceId && TIER_PRICE_MAP.hasOwnProperty(tier)) {
+        return annualUnavailable('yearly price env var not set for ' + tier);
+      }
     }
 
     if (!priceId || !userId || !email) {
@@ -96,6 +102,23 @@ exports.handler = async (event) => {
     ].filter(Boolean));
     if (!VALID_PRICES.has(priceId)) {
       return { statusCode: 400, body: JSON.stringify({ error: 'Invalid price selection' }) };
+    }
+
+    // p209: P136 found all three *_YEARLY prices were created as ONE-TIME prices, and
+    // Stripe rejects those in subscription mode ("You must provide at least one
+    // recurring price"), which surfaced to the buyer as a raw 500. Before opening an
+    // annual Checkout, confirm the price is active and recurring yearly. If it isn't,
+    // answer annual_unavailable so the client falls back to monthly with a plain message.
+    if (annual) {
+      try {
+        const p = await stripe.prices.retrieve(priceId);
+        const yearly = p && p.active && p.recurring && p.recurring.interval === 'year';
+        if (!yearly) {
+          return annualUnavailable(`price ${priceId} is ${p && p.active ? '' : 'inactive '}${p && p.recurring ? 'recurring/' + p.recurring.interval : 'one-time'}, need active recurring/year`);
+        }
+      } catch (e) {
+        return annualUnavailable('price lookup failed: ' + (e && e.message));
+      }
     }
 
     // Resolve the client-side promo code (MILITARY50/VETERAN50/GWOT50) to an active
@@ -146,3 +169,15 @@ exports.handler = async (event) => {
     return { statusCode: 500, body: JSON.stringify({ error: e.message }) };
   }
 };
+
+// p209: the one answer the client treats as "retry as monthly". 409 = the request is
+// fine but the account isn't set up for it yet. The reason goes to the function log
+// only; the buyer gets a plain sentence.
+function annualUnavailable(reason) {
+  console.error('[stripe-checkout] annual_unavailable:', reason);
+  return {
+    statusCode: 409,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+    body: JSON.stringify({ error: 'annual_unavailable', message: 'Annual billing is unavailable right now.' })
+  };
+}

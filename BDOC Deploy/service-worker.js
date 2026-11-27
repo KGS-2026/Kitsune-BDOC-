@@ -3,7 +3,8 @@
 // Strategies: Cache-first for static assets, Stale-while-revalidate for API data.
 // Cache names include version so bumping SW_VERSION forces a cache refresh on deploy.
 
-const SW_VERSION = 'bdoc-v197';  // p208b: mesh-nodes answers 200 {status:'not_provisioned'} (was a 503 = red console error on every page load); mesh-globe-layer.js ?v=p208 stops polling on it
+const SW_VERSION = 'bdoc-v198';  // p209: auth.js ?v=p209 (js/* is immutable for a year, so a changed file needs a new ?v=); annual plans back in the plans window (Operator $99.99/yr, Analyst $299.99/yr, Command $4,999/yr); auth.js no longer forces annual to monthly; stripe-checkout checks the yearly price is active recurring/year and answers 409 annual_unavailable otherwise (client then falls back to monthly)
+// (prev) const SW_VERSION = 'bdoc-v197';  // p208b: mesh-nodes answers 200 {status:'not_provisioned'} (was a 503 = red console error on every page load); mesh-globe-layer.js ?v=p208 stops polling on it
 // (prev) const SW_VERSION = 'bdoc-v196';  // p208: dead-feed audit — IOC layer C2 leg back (ThreatFox needs an abuse.ch Auth-Key since 2026-10-21; now Feodo + C2IntelFeeds keyless, ThreatFox when ABUSECH_AUTH_KEY set, per-feed status in the toast); proxy-overpass races 4 mirrors with a User-Agent (was 429 on every call)
 // (prev) const SW_VERSION = 'bdoc-v195';  // p206: W1.1 layer state: load meter, off-screen culling, sleeping layers, clean start + Restore last layers
 // (prev) const SW_VERSION = 'bdoc-v194';  // p207: clock truth (header clock corrected to server time, LIVE shows CLOCK OFF, skew rechecked)
@@ -87,7 +88,7 @@ const STATIC_PRECACHE = [
   '/js/telemetry.js?v=p59',
   '/js/converters.js?v=p156g',
   '/js/data.js?v=p207',
-  '/js/auth.js?v=p188',
+  '/js/auth.js?v=p209',
   '/js/bdoc-auth-fetch.js?v=p162',
   '/js/filters.js?v=p154',
   '/js/kitsune-ai.js?v=p93',

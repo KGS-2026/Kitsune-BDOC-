@@ -3,7 +3,7 @@
 // precache, and the pricing changes themselves:
 //  - the plans grid no longer carries an inline 4-column style (it beat the phone rule, so phones
 //    showed four squeezed cards); desktop gets 4 columns from .mo .pg4, phones 1 from .mo .pg
-//  - no annual Subscribe buttons while the Stripe yearly prices are one-time (auth.js falls back)
+//  - (retired in p209) no annual Subscribe buttons while the Stripe yearly prices were one-time
 //  - no aggregateRating in the JSON-LD (there are no reviews)
 //  - plan cards don't promise a REST API, white-label, custom AI models or an SLA
 //  - ?vet=1 / ?promo=CODE pre-applies a whitelisted military code, and nothing else
@@ -40,11 +40,9 @@ test('plans grid: no inline column count; 4 columns on desktop, the phone rule s
   assert.ok(mq > desk && !before.slice(mq).includes('\n}\n'), 'phone rule sits inside the 767px media block');
 });
 
-test('no annual Subscribe buttons while yearly Stripe prices are one-time', () => {
-  assert.ok(!/subscribe\('(?:operator|analyst|enterprise)',\s*true\)/.test(MODAL));
-  assert.ok(!/ANNUAL — \$/.test(MODAL));
-  assert.equal((MODAL.match(/Monthly · cancel anytime/g) || []).length, 3);
-});
+// p209: the p187 "no annual buttons" check is retired. Annual is back, guarded server-side
+// (stripe-checkout refuses a yearly price that is not active recurring/year). The checks for
+// the annual buttons now live in tests/release-p209.test.js.
 
 test('no made-up rating in the structured data', () => {
   const ld = /<script type="application\/ld\+json">([^<]+)<\/script>/.exec(HTML)[1];

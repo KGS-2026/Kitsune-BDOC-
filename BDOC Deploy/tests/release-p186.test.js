@@ -19,7 +19,7 @@ const HTML = read('index.html'), SW = read('service-worker.js');
 const PRECACHE = [.../const STATIC_PRECACHE = \[([\s\S]*?)\n\];/.exec(SW)[1].matchAll(/^\s*'([^']+)',?\s*$/gm)].map(m => m[1]);
 
 // "p186 or later": a later build that changes one of these files moves its ?v= again
-const P186 = 'p1(?:8[6-9]|9\\d)\\w*';
+const P186 = 'p(?:1(?:8[6-9]|9\\d)|2\\d\\d)\\w*';  // p209: builds reached p2NN
 
 test('SW bdoc-v190 for p186, with v189 kept as a (prev) line', () => {
   // live line while p186 is newest; a "(prev)" line once a later build ships

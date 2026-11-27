@@ -417,33 +417,37 @@ const BDOC_Auth={
       return;
     }
     const email=(this.profile&&this.profile.email)||this.user.email||'';
-    // P136 (verified live 2026-09-23 via launch-selftest against the Stripe API):
-    // all three *_YEARLY price IDs are type=one_time, NOT recurring. Stripe rejects
-    // them in subscription mode with "You must provide at least one recurring price",
-    // so an annual click dead-ends on a raw API error. Until the prices are recreated
-    // as recurring in the Stripe dashboard, fall back to monthly and say so plainly
-    // rather than sending the user into a broken checkout.
-    if(annual){
-      console.warn('[BDOC] annual billing unavailable (Stripe yearly prices are one-time) — falling back to monthly');
-      this._err&&this._err('Annual billing is temporarily unavailable — continuing with monthly at the same rate. No annual charge will be made.',true);
-      annual=false;
-    }
+    // p209: annual is live again. P136 found the three *_YEARLY prices were
+    // one-time, so p187 forced every annual click to monthly here. That client-side
+    // fallback is gone: stripe-checkout now checks the yearly price is a real
+    // RECURRING yearly price before it opens Checkout, and answers
+    // {error:'annual_unavailable'} if it isn't. Only then do we fall back to monthly,
+    // and we say so plainly, so nobody lands on a raw Stripe error page.
     // Military promo (verifyMilitary flow) — stored locally, forwarded so checkout can
     // attach the matching Stripe promotion code server-side. Without this the user is
-    // promised 50% off but Stripe never hears about it.
+    // promised 50% off but Stripe never hears about it. Applies to annual too.
     let promoCode=null;try{promoCode=localStorage.getItem('bdoc_promo_applied')||null;}catch(_){}
     try{
-      const res=await fetch('/.netlify/functions/stripe-checkout',{
-        method:'POST',headers:{'Content-Type':'application/json'},
-        // p158: userId/email removed. The function now takes identity from the
-        // verified JWT that js/bdoc-auth-fetch.js attaches to same-origin
-        // function calls — sending them here was the vulnerability (a caller
-        // could name someone else's Supabase id).
-        body:JSON.stringify({tier:tierName,annual:!!annual,promoCode})
-      });
-      const data=await res.json();
+      const startCheckout=async(isAnnual)=>{
+        const res=await fetch('/.netlify/functions/stripe-checkout',{
+          method:'POST',headers:{'Content-Type':'application/json'},
+          // p158: userId/email removed. The function now takes identity from the
+          // verified JWT that js/bdoc-auth-fetch.js attaches to same-origin
+          // function calls — sending them here was the vulnerability (a caller
+          // could name someone else's Supabase id).
+          body:JSON.stringify({tier:tierName,annual:!!isAnnual,promoCode})
+        });
+        let data=null;try{data=await res.json();}catch(_){}
+        return data||{};
+      };
+      let data=await startCheckout(annual);
+      if(annual&&data&&data.error==='annual_unavailable'){
+        console.warn('[BDOC] annual billing unavailable (server check) — falling back to monthly');
+        this._err&&this._err('Annual billing is unavailable right now — continuing with monthly at the same rate. No annual charge will be made.',true);
+        data=await startCheckout(false);
+      }
       if(data&&data.url){window.location.href=data.url;return}
-      this._err&&this._err('Could not start checkout: '+((data&&data.error)||'unknown error'));
+      this._err&&this._err('Could not start checkout: '+((data&&(data.message||data.error))||'unknown error'));
     }catch(e){
       console.error('[BDOC] subscribe error:',e);
       this._err&&this._err('Checkout failed: '+e.message);

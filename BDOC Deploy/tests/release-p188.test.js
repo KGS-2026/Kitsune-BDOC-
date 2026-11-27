@@ -11,8 +11,8 @@ test('SW bdoc-v192 for p188, with v191 kept as a (prev) line', () => {
   assert.match(SW, /^(?:\/\/ \(prev\) )?const SW_VERSION = 'bdoc-v192';  \/\/ p188:[^\n]*\n\/\/ \(prev\) const SW_VERSION = 'bdoc-v191';  \/\/ p187:/m);
 });
 test('auth.js at ?v=p188 (or later) in page and precache', () => {
-  assert.ok(/auth\.js\?v=p(18[89]|19\d)/.test(HTML));
-  assert.ok(/auth\.js\?v=p(18[89]|19\d)/.test(SW));
+  assert.ok(/auth\.js\?v=p(18[89]|19\d|2\d\d)/.test(HTML));
+  assert.ok(/auth\.js\?v=p(18[89]|19\d|2\d\d)/.test(SW));
 });
 test('boot restore and War Room auto-arm both use the idempotent bdocLayerOn, never a raw toggle', () => {
   assert.match(HTML, /window\.bdocLayerOn=function\(ly\)/);
