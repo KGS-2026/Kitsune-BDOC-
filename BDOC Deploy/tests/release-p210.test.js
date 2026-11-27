@@ -220,17 +220,20 @@ test('SW bdoc-v199 for p210, with v198 kept as a (prev) line', () => {
   assert.equal((SW.match(/^const SW_VERSION = /gm) || []).length, 1);
 });
 test('every changed script and the stylesheet moved to a new ?v= in the page and the precache', () => {
+  // p211: later releases move these on; p210 or later, and the same in the page and the precache
   const lz = /_version:\s*'([^']+)'/.exec(HTML)[1];
-  assert.equal(lz, 'p210');
+  assert.match(lz, /^p2(?:1\d|[2-9]\d)$/);
   const mods = [...SW.matchAll(/'\/js\/modules\/[^'?]+\?v=([^']+)'/g)].map(m => m[1]);
   assert.ok(mods.length > 5 && mods.every(v => v === lz));
   for (const f of ['js/data.js', 'js/kitsune-ai.js', 'js/bdoc-layer-meter.js', 'js/cesium-init.js', 'css/bdoc.css']) {
-    const tag = f.endsWith('.css') ? `href="${f}?v=p210"` : `<script src="${f}?v=p210"></script>`;
-    assert.ok(HTML.includes(tag), f + ' ?v=p210 in the page');
-    assert.ok(SW.includes(`'/${f}?v=p210',`), f + ' ?v=p210 in the precache');
+    const esc = f.replace(/[.\/]/g, ch => '\\' + ch);
+    const re = f.endsWith('.css') ? new RegExp('href="' + esc + '\\?v=(p2(?:1\\d|[2-9]\\d))"') : new RegExp('<script src="' + esc + '\\?v=(p2(?:1\\d|[2-9]\\d))"></script>');
+    const m = re.exec(HTML);
+    assert.ok(m, f + ' ?v=p210 or later in the page');
+    assert.ok(SW.includes(`'/${f}?v=${m[1]}',`), f + ' same ?v= in the precache');
   }
 });
 test('changelog entry and build pill p210', () => {
   assert.match(HTML, /\{ver:'p210 \(2026-11-27\) — DATA SOURCES CLEANED UP FOR A PAID APP',items:\[/);
-  assert.match(HTML, />BUILD p210<\/span>/);
+  assert.match(HTML, />BUILD p2\d\d<\/span>/);  // p211: a later build moves the pill on
 });

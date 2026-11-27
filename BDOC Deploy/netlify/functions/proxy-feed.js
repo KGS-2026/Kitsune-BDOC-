@@ -59,6 +59,34 @@ const FEEDS = {
     params:  ['q', 'page', 'filter', 'range', 'order'],
     ttl:     3600
   },
+
+  // ─── p211: NOAA Storm Prediction Center convective outlooks ───────────────
+  // U.S. government work, public domain. No key. GeoJSON polygons with
+  // DN / LABEL / LABEL2 / fill / stroke / VALID / EXPIRE / ISSUE per risk area.
+  // Usage: /api/proxy-feed?feed=spc-day1-cat   (categorical: TSTM, MRGL ... HIGH)
+  //        /api/proxy-feed?feed=spc-day1-torn  (tornado probability)
+  'spc-day1-cat': {
+    url:    'https://www.spc.noaa.gov/products/outlook/day1otlk_cat.lyr.geojson',
+    keyIn:  'none',
+    params: [],
+    ttl:    900     // SPC reissues Day 1 at 06, 13, 1630, 20 and 01 UTC
+  },
+  'spc-day1-torn': {
+    url:    'https://www.spc.noaa.gov/products/outlook/day1otlk_torn.lyr.geojson',
+    keyIn:  'none',
+    params: [],
+    ttl:    900
+  },
+
+  // ─── p211: Safecast radiation measurements ─────────────────────────────────
+  // Citizen-collected readings, CC0. No key. Point + distance search.
+  // Usage: /api/proxy-feed?feed=safecast&latitude=33.75&longitude=-84.39&distance=50000&captured_after=2026-10-01&per_page=500
+  'safecast': {
+    url:    'https://api.safecast.org/measurements.json',
+    keyIn:  'none',
+    params: ['latitude', 'longitude', 'distance', 'captured_after', 'per_page', 'page', 'unit'],
+    ttl:    900
+  },
 };
 
 // ─── plumbing (you shouldn't need to touch anything past here) ───────────────
@@ -96,7 +124,7 @@ exports.handler = async (event) => {
     const body = await res.text();
     return {
       statusCode: res.ok ? 200 : res.status,
-      headers: { ...CORS, 'Content-Type': 'application/json', 'Netlify-Vary': 'query', 'Cache-Control': `public, max-age=${cfg.ttl || 300}` },
+      headers: { ...CORS, 'Content-Type': 'application/json', 'Netlify-Vary': 'query', 'Cache-Control': res.ok ? `public, max-age=${cfg.ttl || 300}` : 'no-store' }, // p211: never cache an upstream error
       body
     };
   } catch (e) {

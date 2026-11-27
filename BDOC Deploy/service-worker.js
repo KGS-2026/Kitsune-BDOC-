@@ -3,7 +3,8 @@
 // Strategies: Cache-first for static assets, Stale-while-revalidate for API data.
 // Cache names include version so bumping SW_VERSION forces a cache refresh on deploy.
 
-const SW_VERSION = 'bdoc-v199';  // p210: licence clean-up step 1 — adsb.fi, OpenSky, NewsAPI, GNews, NewsData, WAQI, Cloudflare Radar API, TeleGeography and iNaturalist API calls removed; ip-api -> IP2Location LITE (country level); RainViewer -> NOAA MRMS; undersea cables from OpenStreetMap; wildlife and plants from GBIF CC0/CC BY; air quality and AOI weather off (Open-Meteo non-commercial); scanner audio opens broadcastify.com; aircraft photos in a free Tools > Aircraft Photo panel; Google 3D Photo off; map credit bar visible; config no longer returns a Google Maps key; LazyLoader + modules ?v=p210, data/kitsune-ai/layer-meter/cesium-init/bdoc.css ?v=p210
+const SW_VERSION = 'bdoc-v200';  // p211: three free open-data layers in js/modules/layers-open.js (SPC Day 1 outlook, Safecast radiation, UCDP events via new proxy-ucdp); ThreatFox and C2IntelFeeds removed from proxy-cyber (non-commercial terms); OpenFEMA disclaimer on sources.html; modules ?v=p211, auth.js ?v=p211, bdoc-layer-meter.js ?v=p211
+// (prev) const SW_VERSION = 'bdoc-v199';  // p210: licence clean-up step 1 — adsb.fi, OpenSky, NewsAPI, GNews, NewsData, WAQI, Cloudflare Radar API, TeleGeography and iNaturalist API calls removed; ip-api -> IP2Location LITE (country level); RainViewer -> NOAA MRMS; undersea cables from OpenStreetMap; wildlife and plants from GBIF CC0/CC BY; air quality and AOI weather off (Open-Meteo non-commercial); scanner audio opens broadcastify.com; aircraft photos in a free Tools > Aircraft Photo panel; Google 3D Photo off; map credit bar visible; config no longer returns a Google Maps key; LazyLoader + modules ?v=p210, data/kitsune-ai/layer-meter/cesium-init/bdoc.css ?v=p210
 // (prev) const SW_VERSION = 'bdoc-v198';  // p209: auth.js ?v=p209 (js/* is immutable for a year, so a changed file needs a new ?v=); annual plans back in the plans window (Operator $99.99/yr, Analyst $299.99/yr, Command $4,999/yr); auth.js no longer forces annual to monthly; stripe-checkout checks the yearly price is active recurring/year and answers 409 annual_unavailable otherwise (client then falls back to monthly)
 // (prev) const SW_VERSION = 'bdoc-v197';  // p208b: mesh-nodes answers 200 {status:'not_provisioned'} (was a 503 = red console error on every page load); mesh-globe-layer.js ?v=p208 stops polling on it
 // (prev) const SW_VERSION = 'bdoc-v196';  // p208: dead-feed audit — IOC layer C2 leg back (ThreatFox needs an abuse.ch Auth-Key since 2026-10-21; now Feodo + C2IntelFeeds keyless, ThreatFox when ABUSECH_AUTH_KEY set, per-feed status in the toast); proxy-overpass races 4 mirrors with a User-Agent (was 429 on every call)
@@ -78,7 +79,7 @@ const STATIC_PRECACHE = [
   '/js/bdoc-link-manager.js?v=p156d',
   '/js/bdoc-offline-hud.js?v=p158f',
   '/js/bdoc-float.js?v=p186',
-  '/js/bdoc-layer-meter.js?v=p210',
+  '/js/bdoc-layer-meter.js?v=p211',
   '/js/bdoc-layer-cull.js?v=p206',
   '/css/bdoc.css?v=p210',
   '/css/bdoc-p154.css?v=p175',
@@ -91,7 +92,7 @@ const STATIC_PRECACHE = [
   '/js/data.js?v=p210',
   '/js/osm-cables.js?v=p210',
   '/js/aircraft-photo.js?v=p210',
-  '/js/auth.js?v=p209',
+  '/js/auth.js?v=p211',
   '/js/bdoc-auth-fetch.js?v=p162',
   '/js/filters.js?v=p154',
   '/js/kitsune-ai.js?v=p210',
@@ -106,18 +107,18 @@ const STATIC_PRECACHE = [
   '/js/a11y.js?v=p119',
   '/js/mesh-globe-layer.js?v=p208',
   '/js/bdoc-plugin-renderer.js?v=p166',
-  '/js/modules/layers-military.js?v=p210',
-  '/js/modules/layers-conflict.js?v=p210',
-  '/js/modules/layers-infra.js?v=p210',
-  '/js/modules/layers-air.js?v=p210',
-  '/js/modules/layers-nuke.js?v=p210',
-  '/js/modules/nuke-sim.js?v=p210',
-  '/js/modules/layers-airfields.js?v=p210',
-  '/js/modules/net-builder.js?v=p210',
-  '/js/modules/mesh-world.js?v=p210',
-  '/js/modules/skybridge.js?v=p210',
-  '/js/modules/milsymbol-loader.js?v=p210',
-  '/js/modules/battle-symbols.js?v=p210',
+  '/js/modules/layers-military.js?v=p211',
+  '/js/modules/layers-conflict.js?v=p211',
+  '/js/modules/layers-infra.js?v=p211',
+  '/js/modules/layers-air.js?v=p211',
+  '/js/modules/layers-nuke.js?v=p211',
+  '/js/modules/nuke-sim.js?v=p211',
+  '/js/modules/layers-airfields.js?v=p211',
+  '/js/modules/net-builder.js?v=p211',
+  '/js/modules/mesh-world.js?v=p211',
+  '/js/modules/skybridge.js?v=p211',
+  '/js/modules/milsymbol-loader.js?v=p211',
+  '/js/modules/battle-symbols.js?v=p211',
   '/assets/fallout-shelters-us.kml?v=p31',
   '/usa_star.svg',
   '/usaf_wings.svg',

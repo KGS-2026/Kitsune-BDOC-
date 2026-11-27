@@ -21,8 +21,10 @@ const WEBHOOK = read('netlify/functions/stripe-webhook.js');
 const MODAL = (() => { const i = HTML.indexOf('<div class="mo-bg" id="moBg">'); return HTML.slice(i, HTML.indexOf('CONTINUE FREE', i)); })();
 
 test('auth.js is served at ?v=p209 in the page and the precache (js/* is immutable for a year)', () => {
-  assert.ok(HTML.includes('<script src="js/auth.js?v=p209"></script>'));
-  assert.ok(SW.includes("'/js/auth.js?v=p209',"));
+  // p211: auth.js moved on to a later ?v=; p209 or later in both places, and the same in each
+  const av = (/<script src="js\/auth\.js\?v=(p2(?:09|[1-9]\d))"><\/script>/.exec(HTML) || [])[1];
+  assert.ok(av, 'auth.js ?v=p209 or later in the page');
+  assert.ok(SW.includes(`'/js/auth.js?v=${av}',`));
   assert.ok(!HTML.includes('js/auth.js?v=p188') && !SW.includes("'/js/auth.js?v=p188',"));
 });
 test('SW bdoc-v198 for p209, with v197 kept as a (prev) line', () => {

@@ -1,13 +1,11 @@
 // proxy-cyber.js — Unified cyber threat IOC geocoder
-// Sources (C2 leg, priority order):
-//   1. ThreatFox (abuse.ch) API — ONLY with an Auth-Key. Since 2026-10-21 abuse.ch
-//      answers {"error":"Unauthorized"} to keyless calls, so this leg silently
-//      returned 0 C2 servers for a month. Free key: https://auth.abuse.ch/ →
-//      Netlify env ABUSECH_AUTH_KEY (THREATFOX_AUTH_KEY also accepted).
-//   2. Feodo Tracker botnet C2 blocklist (abuse.ch, still keyless) — online rows only.
-//   3. C2IntelFeeds (github.com/drb-ra/C2IntelFeeds, keyless, updated daily) —
-//      Cobalt Strike / C2 IP:port scan results.
+// Sources (C2 leg):
+//   Feodo Tracker botnet C2 blocklist (abuse.ch, keyless, CC0) — online rows only.
 // Compromised-host leg: Emerging Threats compromised-ips.txt.
+// p211: ThreatFox and C2IntelFeeds removed. abuse.ch terms 4.1: commercial use of
+//   ThreatFox "may require a paid subscription, which will be managed by Spamhaus".
+//   C2IntelFeeds is CC BY-NC-SA 4.0, non-commercial use only. BDOC is a paid app, so
+//   neither may feed it. Re-add ThreatFox only with a written Spamhaus licence.
 // Geocoding (p210): IP2Location LITE DB1, offline, country precision (_lib/ipgeo.js).
 //   Was ip-api.com, whose free endpoint is non-commercial only. If the LITE data file
 //   has not been built yet, sources.geo says needs_db and nothing is plotted.
@@ -33,7 +31,7 @@ exports.handler = async (event) => {
   };
 
   try {
-    const legs = { threatfox: fetchThreatFox, feodo: fetchFeodo, c2intel: fetchC2Intel, et: fetchEmergingThreats };
+    const legs = { feodo: fetchFeodo, et: fetchEmergingThreats };
     const names = Object.keys(legs);
     const settled = await Promise.allSettled(names.map(n => legs[n]()));
     const sources = {};
@@ -52,9 +50,9 @@ exports.handler = async (event) => {
       }
     });
 
-    // Build IP → metadata map (C2 legs first, in priority order; ET only fills gaps)
+    // Build IP → metadata map (C2 leg first; ET only fills gaps)
     const ipMap = new Map();
-    for (const leg of ['threatfox', 'feodo', 'c2intel']) {
+    for (const leg of ['feodo']) {
       for (const entry of got[leg]) {
         if (ipMap.has(entry.ip)) continue;
         ipMap.set(entry.ip, {
@@ -101,7 +99,7 @@ exports.handler = async (event) => {
         port:        meta.port        || null
       });
     }
-    const c2Total = got.threatfox.length + got.feodo.length + got.c2intel.length;
+    const c2Total = got.feodo.length;
     if (!features.length) headers['Cache-Control'] = 'no-store';
 
     return {
@@ -110,7 +108,6 @@ exports.handler = async (event) => {
       body: JSON.stringify({
         count:           features.length,
         c2_count:        c2Total,
-        threatfox_count: got.threatfox.length,
         et_count:        got.et.length,
         sources,
         geocoded:        { requested: sampleIPs.length, ok: features.length },
@@ -142,40 +139,6 @@ function validIP(ip) {
     !ip.startsWith('0.') && ip !== '127.0.0.1' && !ip.startsWith('10.') && !ip.startsWith('192.168.');
 }
 
-// ─── ThreatFox (needs Auth-Key since 2026-10-21) ─────────────────────────────
-async function fetchThreatFox() {
-  const key = process.env.ABUSECH_AUTH_KEY || process.env.THREATFOX_AUTH_KEY || process.env.Abusech_auth_key;
-  if (!key) return { skipped: 'needs_key' };
-  const res = await fetch('https://threatfox-api.abuse.ch/api/v1/', {
-    method:  'POST',
-    signal:  AbortSignal.timeout(5000), // Phase 22: was 9s — too close to Netlify 10s hard kill
-    headers: { 'Content-Type': 'application/json', 'User-Agent': UA, 'Auth-Key': key },
-    body:    JSON.stringify({ query: 'get_iocs', days: 1 })
-  });
-  if (res.status === 401 || res.status === 403) return { skipped: 'key_rejected' };
-  if (!res.ok) throw new Error(`ThreatFox HTTP ${res.status}`);
-  const j = await res.json();
-  if (j.query_status !== 'ok' || !Array.isArray(j.data)) throw new Error('ThreatFox ' + (j.query_status || j.error || 'bad payload'));
-
-  const entries = [];
-  for (const ioc of j.data) {
-    // Only want IP:port IOCs
-    if (ioc.ioc_type !== 'ip:port') continue;
-    const colonIdx = ioc.ioc_value.lastIndexOf(':');
-    const ip   = colonIdx > 0 ? ioc.ioc_value.slice(0, colonIdx) : ioc.ioc_value;
-    const port = colonIdx > 0 ? ioc.ioc_value.slice(colonIdx + 1) : null;
-    if (!validIP(ip)) continue;
-    entries.push({
-      ip,
-      port,
-      malware:     ioc.malware_printable || ioc.malware || 'Unknown Malware',
-      threat_type: ioc.threat_type       || 'botnet_cc',
-      confidence:  typeof ioc.confidence_level === 'number' ? ioc.confidence_level : 75
-    });
-  }
-  return entries;
-}
-
 // ─── Feodo Tracker botnet C2 (keyless) ───────────────────────────────────────
 async function fetchFeodo() {
   const res = await fetch('https://feodotracker.abuse.ch/downloads/ipblocklist.json', {
@@ -188,28 +151,6 @@ async function fetchFeodo() {
     ip: r.ip_address, port: r.port != null ? String(r.port) : null,
     malware: (r.malware || 'Botnet') + ' botnet C2', threat_type: 'botnet_cc', confidence: 90
   }));
-}
-
-// ─── C2IntelFeeds (keyless, daily) ───────────────────────────────────────────
-async function fetchC2Intel() {
-  const res = await fetch('https://raw.githubusercontent.com/drb-ra/C2IntelFeeds/master/feeds/IPPortC2s.csv', {
-    signal: AbortSignal.timeout(5000), headers: { 'User-Agent': UA }
-  });
-  if (!res.ok) throw new Error(`C2IntelFeeds HTTP ${res.status}`);
-  const text = await res.text();
-  if (text.charAt(0) === '{' || text.charAt(0) === '<') throw new Error('C2IntelFeeds non-CSV body');
-  const out = [];
-  for (const line of text.split('\n')) {
-    if (!line || line.charAt(0) === '#') continue;
-    const [ip, port, ioc] = line.split(',');
-    if (!validIP(ip)) continue;
-    out.push({
-      ip, port: port || null,
-      malware: (ioc || 'C2 server').replace(/^Possible\s+/i, '').replace(/\s+IP$/i, '').trim(),
-      threat_type: 'botnet_cc', confidence: 60
-    });
-  }
-  return out;
 }
 
 // ─── Emerging Threats ────────────────────────────────────────────────────────

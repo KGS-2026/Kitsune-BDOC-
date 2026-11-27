@@ -430,7 +430,7 @@ if('serviceWorker' in navigator){
 </div>
 <!-- TOPBAR -->
 <div class="tb">
-<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p210</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
+<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p211</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
 <!-- MENU BAR (Google Earth-style) -->
 <div class="menu-bar" id="menuBar">
 <div class="menu-item">
@@ -611,6 +611,7 @@ if('serviceWorker' in navigator){
 <div class="lg-group closed">
 <div class="ly force" data-layer="forcetrack" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:var(--rd)"></div><span class="ly-n" style="color:var(--rd);font-weight:600">FORCE TRACKER</span><span class="ly-tg" style="color:var(--rd);background:var(--rdG)">MIL+VIP</span></div>
 <div class="ly" data-layer="conf" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:var(--rd)"></div><span class="ly-n">Active Conflicts</span><span class="ly-tg tg-l">LIVE</span></div>
+<div class="ly" data-layer="ucdp" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#c86bff"></div><span class="ly-n" title="Uppsala Conflict Data Program events from the last 120 days: state-based, non-state and one-sided violence with death estimates. Researcher-coded, released monthly.">Organized Violence (UCDP)</span><span class="ly-tg" style="color:#c86bff;background:rgba(200,107,255,0.1)">UCDP</span></div>
 <div class="ly" data-layer="incidents" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#ff6b35"></div><span class="ly-n" style="color:#ff6b6b;font-weight:600">Incident Archive (since Feb 28)</span><span class="ly-tg" style="color:#ff6b6b;background:rgba(218,54,51,0.12)">ALL EVENTS</span></div>
 <div class="ly" data-layer="warlive" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#DA3633"></div><span class="ly-n" style="color:#ff6b6b;font-weight:600">⚡ War Room (Live 24h)</span><span class="ly-tg" style="color:#ff6b6b;background:rgba(218,54,51,0.12)">REAL-TIME</span></div>
 <div class="ly" data-layer="aoiwatch" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:var(--rd)"></div><span class="ly-n" title="Two live watch zones (Natanz / Pickaxe Mountain and Strait of Hormuz / Qeshm): thermal, seismic, internet, military air, imagery, satellite passes, news">AOI Watch: Natanz + Hormuz</span><span class="ly-tg tg-l">2 ZONES</span></div>
@@ -656,6 +657,7 @@ if('serviceWorker' in navigator){
 <div class="ly" data-layer="metar" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#3FB950"></div><span class="ly-n">METAR Stations (Live Obs)</span><span class="ly-tg tg-l">NOAA</span></div>
 <div class="ly" data-layer="forecastradar" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#00cc00"></div><span class="ly-n" title="NOAA forecast rainfall, next 48 hours in 6-hour steps. Lower 48 states.">Forecast Rain (48h, US)</span><span class="ly-tg tg-l">LIVE</span></div>
 <div class="ly" data-layer="lightning" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#ffff00"></div><span class="ly-n">Lightning</span><span class="ly-tg tg-l">LIVE</span></div>
+<div class="ly" data-layer="spcoutlook" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#FFA366"></div><span class="ly-n" title="NOAA Storm Prediction Center Day 1 severe thunderstorm outlook: marginal to high risk areas for today. Lower 48 states. A forecast, not a warning.">Severe Storm Outlook (SPC, US)</span><span class="ly-tg tg-l">NOAA</span></div>
 <div class="ly" data-layer="airquality" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#00cc00"></div><span class="ly-n">Air Quality (AQI)</span><span class="ly-tg tg-l">PAUSED</span></div>
 <div class="ly" data-layer="floods" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#E8B349"></div><span class="ly-n">Floods (GDACS)</span><span class="ly-tg tg-l">LIVE</span></div>
 <div class="ly" data-layer="tsunamis" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#00CED1"></div><span class="ly-n">Tsunamis (GDACS)</span><span class="ly-tg tg-l">LIVE</span></div>
@@ -667,13 +669,14 @@ if('serviceWorker' in navigator){
 <div class="lg-group closed">
 <div class="ly" data-layer="alliances" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#0055A4"></div><span class="ly-n">Alliance Maps</span><span class="ly-tg" style="color:#0055A4;background:rgba(0,85,164,0.1)">STATIC</span></div>
 <div class="ly" data-layer="sanctions" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#FF0000"></div><span class="ly-n">Sanctions &amp; Watchlists</span><span class="ly-tg" style="color:#DA3633;background:rgba(255,34,68,0.1)">OFAC</span></div>
-<div class="ly" data-layer="ioc" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#DA3633"></div><span class="ly-n">☠ ThreatFox + ET IOC Feed</span><span class="ly-tg" style="color:#DA3633;background:rgba(218,54,51,0.1)">IOC</span></div>
+<div class="ly" data-layer="ioc" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#DA3633"></div><span class="ly-n">☠ Botnet C2 + ET IOC Feed</span><span class="ly-tg" style="color:#DA3633;background:rgba(218,54,51,0.1)">IOC</span></div>
 <div class="ly" data-layer="embassies" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#4A90D9"></div><span class="ly-n">Embassies &amp; Consulates</span><span class="ly-tg" style="color:#4A90D9;background:rgba(74,144,217,0.1)">DIPLO</span></div>
 </div>
 <div class="lg-title lg-collapse collapsed" onclick="togCat(this)">STRATEGIC <span class="lg-arrow">&#9660;</span></div>
 <div class="lg-group closed">
 <div class="ly" data-layer="nucranges" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#FFD700"></div><span class="ly-n">Nuclear Strike Ranges</span><span class="ly-tg" style="color:#FF4500;background:rgba(255,69,0,0.1)">STATIC</span></div>
 <div class="ly" data-layer="fallout" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#FFD700"></div><span class="ly-n">&#9762; Fallout Shelters (GA)</span><span class="ly-tg" style="color:#FFD700;background:rgba(255,215,0,0.1)">KML</span></div>
+<div class="ly" data-layer="radiation" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#3FB950"></div><span class="ly-n" title="Safecast volunteer radiation readings from the last year near the area you are viewing. Citizen data, not official measurements. Zoom in to a region or city.">&#9762; Radiation Readings (Safecast)</span><span class="ly-tg" style="color:#3FB950;background:rgba(63,185,80,0.1)">CITIZEN</span></div>
 <div class="ly" data-layer="borders" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#ffffff"></div><span class="ly-n">Country &amp; State Borders</span><span class="ly-tg" style="color:#ccc;background:rgba(200,200,200,0.1)">ESRI</span></div>
 <div class="ly" data-layer="hillshade" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#2a2a2a"></div><span class="ly-n">Hillshade Terrain</span><span class="ly-tg" style="color:#aaa;background:rgba(170,170,170,0.1)">ESRI</span></div>
 <div class="ly" data-layer="popdensity" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#001a00"></div><span class="ly-n">Population Density</span><span class="ly-tg" style="color:#33cc33;background:rgba(51,204,51,0.1)">SEDAC</span></div>
@@ -1565,7 +1568,7 @@ if(!window.Cesium){
 <script src="js/data.js?v=p210"></script>
 <script src="js/osm-cables.js?v=p210"></script>
 <script src="js/aircraft-photo.js?v=p210"></script>
-<script src="js/auth.js?v=p209"></script>
+<script src="js/auth.js?v=p211"></script>
 <!-- p157: must load AFTER auth.js (needs window.BDOC_Auth.client) and BEFORE any
      layer module that fetches. Attaches the Supabase JWT to our own function
      calls so the server can enforce tier; see netlify/functions/_lib/guard.js. -->
@@ -1685,7 +1688,7 @@ window.addEventListener('error',ev=>{
 window.BDOC = window.BDOC || {};
 BDOC.LazyLoader = {
   _basePath: 'js/modules/',     // change here if folder layout shifts
-  _version: 'p210',            // MUST bump on ANY js/modules/* change. MUST ALSO MATCH the ?v= on every
+  _version: 'p211',            // MUST bump on ANY js/modules/* change. MUST ALSO MATCH the ?v= on every
                                  // /js/modules/* entry in service-worker.js PRECACHE, or the SW
                                  // serves a stale copy / misses entirely. p149 = aircraft silhouettes.
   _cache: Object.create(null),  // name → Promise<true>
@@ -3222,6 +3225,13 @@ function bdocPlayScanner(feedUrl,name){
 }
 // Phase 5C (2026-05-04): Changelog popup wired to top-bar BUILD pill — deploy verification at a glance.
 const _BDOC_CHANGELOG=[
+  {ver:'p211 (2026-11-27) — THREE FREE OPEN-DATA LAYERS',items:[
+    'Severe Storm Outlook: the NOAA Storm Prediction Center Day 1 risk areas for the US, from marginal to high, in the Environment list and the Disasters and Emergency presets',
+    'Radiation Readings: Safecast volunteer readings from the last year near the area you are viewing, shown in microsieverts per hour',
+    'Organized Violence: Uppsala Conflict Data Program events with death estimates, switched on once its free access token is set',
+    'The threat IP layer now uses Feodo Tracker and Emerging Threats only',
+    'Sources page credits OpenFEMA, the Storm Prediction Center, Safecast and UCDP'
+  ]},
   {ver:'p210 (2026-11-27) — DATA SOURCES CLEANED UP FOR A PAID APP',items:[
     'Map credits show at the bottom right again, as the map providers require',
     'Undersea cables come from OpenStreetMap; the landing layer now shows where mapped cables end',
@@ -3466,10 +3476,10 @@ const _BDOC_PRESETS={
   maritime:['vessels','cable','darkships','chokepoints','dartbuoys'],
   cyber:['cyber','outages','downdetect','internet'],
   // P79: fireperims (WFIGS burn footprints) + metar (live surface obs) + dartbuoys join the hazard bundles
-  disasters:['eq','fire','fireperims','floods','tsunamis','dartbuoys','volcanoes','hurricanes','alerts','metar','gridinfra'],
+  disasters:['eq','fire','fireperims','floods','tsunamis','dartbuoys','volcanoes','hurricanes','alerts','metar','gridinfra','spcoutlook'],
   military:['forcetrack','milbases','milairfields','nukes','sat'],
   // Phase 25 persona presets (UX audit 2026-07): free-tier-safe layer bundles
-  emergency:['eq','fire','fireperims','floods','hurricanes','alerts','outages','metar','dartbuoys','gridinfra','substations'],   // EM coordinator: hazards + grid + live wx obs + coastal DART
+  emergency:['eq','fire','fireperims','floods','hurricanes','alerts','outages','metar','dartbuoys','gridinfra','substations','spcoutlook'],   // EM coordinator: hazards + grid + live wx obs + coastal DART
   citizen:['eq','fire','alerts','news']                               // civilian: plain awareness
 };
 // Phase 25: NEAR ME — geolocate operator, fly camera, arm the emergency picture.
@@ -3592,7 +3602,7 @@ const milAC=[],allAC=[],feed=[];
 // Phase 8C (2026-05-05): every layer defaults to OFF — clean canvas on first load
 // Phase 22: added internet/landings/chokepoints here so markLockedLayers() can zero them on logout
 // (they were previously set lazily; 'key in layers' was false so markLockedLayers skipped them)
-const layers={forcetrack:false,air:false,eq:false,fire:false,conf:false,warlive:false,incidents:false,aoiwatch:false,camwall:false,signals:false,euwarn:false,cems:false,firedanger:false,gpsjam:false,cable:false,sat:false,territory:false,imint:false,weather:false,clouds:false,temp:false,hurricanes:false,alerts:false,wind:false,forecastradar:false,lightning:false,airquality:false,vessels:false,cyber:false,outages:false,downdetect:false,webcams:false,radio:false,deforest:false,sentinel:false,news:false,headlines:false,spaceweather:false,mesh:false,community:false,floods:false,tsunamis:false,volcanoes:false,nucranges:false,borders:false,hillshade:false,popdensity:false,alliances:false,powerplants:false,gridinfra:false,substations:false,pipelines:false,metar:false,dartbuoys:false,fireperims:false,oilgas:false,sanctions:false,embassies:false,wireshark:false,vegetation:false,econintel:false,milbases:false,milairfields:false,nukes:false,darkships:false,ioc:false,internet:false,landings:false,chokepoints:false,deflock:false,celltowers:false,fallout:false,meshworld:false,skybridge:false};
+const layers={forcetrack:false,air:false,eq:false,fire:false,conf:false,warlive:false,incidents:false,aoiwatch:false,camwall:false,signals:false,euwarn:false,cems:false,firedanger:false,gpsjam:false,cable:false,sat:false,territory:false,imint:false,weather:false,clouds:false,temp:false,hurricanes:false,alerts:false,wind:false,forecastradar:false,lightning:false,airquality:false,vessels:false,cyber:false,outages:false,downdetect:false,webcams:false,radio:false,deforest:false,sentinel:false,news:false,headlines:false,spaceweather:false,mesh:false,community:false,floods:false,tsunamis:false,volcanoes:false,nucranges:false,borders:false,hillshade:false,popdensity:false,alliances:false,powerplants:false,gridinfra:false,substations:false,pipelines:false,metar:false,dartbuoys:false,fireperims:false,spcoutlook:false,radiation:false,ucdp:false,oilgas:false,sanctions:false,embassies:false,wireshark:false,vegetation:false,econintel:false,milbases:false,milairfields:false,nukes:false,darkships:false,ioc:false,internet:false,landings:false,chokepoints:false,deflock:false,celltowers:false,fallout:false,meshworld:false,skybridge:false};
 // p206c (master plan W1.1 chunk C): sessions start clean. A reload or back/forward does not switch
 // layers back on: not from the saved list (bdoc_layers_on), not from the layers in the address bar
 // (?layers= / #l=), and War Room no longer arms itself. A link someone opens fresh (a shared view, a
@@ -3600,7 +3610,7 @@ const layers={forcetrack:false,air:false,eq:false,fire:false,conf:false,warlive:
 // layers" button at the top of the layer list (js/bdoc-layer-meter.js).
 window._bdocCleanStart=true;
 window.bdocIsReload=function(){try{const n=performance.getEntriesByType('navigation')[0];if(n)return n.type==='reload'||n.type==='back_forward';const t=performance.navigation&&performance.navigation.type;return t===1||t===2}catch(_){return false}};
-let eqEnts=[],fireEnts=[],confEnts=[],warliveEnts=[],airEnts=[],milEnts=[],cableEnts=[],satEnts=[],territoryEnts=[],imintEnts=[],newsEnts=[],headlineEnts=[],spwxEnts=[],meshEnts=new Set(),communityEnts=[],floodEnts=[],tsunamiEnts=[],volcanoEnts=[],nucRangeEnts=[],allianceEnts=[],powerplantEnts=[],gridinfraEnts=[],substationEnts=[],pipelineEnts=[],metarEnts=[],dartEnts=[],fireperimEnts=[],oilgasEnts=[],sanctionEnts=[],embassyEnts=[],wiresharkEnts=[],vegEnts=[],darkshipEnts=[],iocEnts=[],falloutEnts=[];
+let eqEnts=[],fireEnts=[],confEnts=[],warliveEnts=[],airEnts=[],milEnts=[],cableEnts=[],satEnts=[],territoryEnts=[],imintEnts=[],newsEnts=[],headlineEnts=[],spwxEnts=[],meshEnts=new Set(),communityEnts=[],floodEnts=[],tsunamiEnts=[],volcanoEnts=[],nucRangeEnts=[],allianceEnts=[],powerplantEnts=[],gridinfraEnts=[],substationEnts=[],pipelineEnts=[],metarEnts=[],dartEnts=[],fireperimEnts=[],spcEnts=[],radEnts=[],ucdpEnts=[],oilgasEnts=[],sanctionEnts=[],embassyEnts=[],wiresharkEnts=[],vegEnts=[],darkshipEnts=[],iocEnts=[],falloutEnts=[];
 // XSS sanitizer — escapes HTML in any API-sourced string before injection into innerHTML/description
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
 // Sanitize any HTML that will be handed to Cesium's InfoBox iframe (entity.description). Uses DOMPurify if loaded; falls back to esc() + whitelist.
@@ -3731,6 +3741,10 @@ function togLy(el){
   if(ly==='pipelines'){if(layers.pipelines){BDOC.layerLoadFx.start('pipelines');BDOC.LazyLoader.load('layers-arcgis').then(()=>window.loadPipelines?window.loadPipelines():null).then(()=>BDOC.layerLoadFx.done('pipelines',pipelineEnts.length>0)).catch(e=>{console.warn('[lazy layers-arcgis]',e);BDOC.layerLoadFx.done('pipelines',false)})}else{pipelineEnts.forEach(e=>V.entities.remove(e));pipelineEnts=[]}}
   if(ly==='metar'){if(layers.metar){BDOC.layerLoadFx.start('metar');BDOC.LazyLoader.load('layers-arcgis').then(()=>window.loadMetar?window.loadMetar():null).then(()=>BDOC.layerLoadFx.done('metar',metarEnts.length>0)).catch(e=>{console.warn('[lazy layers-arcgis]',e);BDOC.layerLoadFx.done('metar',false)})}else{metarEnts.forEach(e=>V.entities.remove(e));metarEnts=[]}}
   if(ly==='dartbuoys'){if(layers.dartbuoys){BDOC.layerLoadFx.start('dartbuoys');BDOC.LazyLoader.load('layers-arcgis').then(()=>window.loadDartBuoys?window.loadDartBuoys():null).then(()=>BDOC.layerLoadFx.done('dartbuoys',dartEnts.length>0)).catch(e=>{console.warn('[lazy layers-arcgis]',e);BDOC.layerLoadFx.done('dartbuoys',false)})}else{dartEnts.forEach(e=>V.entities.remove(e));dartEnts=[]}}
+  // p211: free open-data layers (js/modules/layers-open.js): SPC Day 1 outlook, Safecast radiation, UCDP events
+  if(ly==='spcoutlook'){if(layers.spcoutlook){BDOC.layerLoadFx.start('spcoutlook');BDOC.LazyLoader.load('layers-open').then(()=>window.loadSpcOutlook?window.loadSpcOutlook():null).then(()=>BDOC.layerLoadFx.done('spcoutlook',spcEnts.length>0)).catch(e=>{console.warn('[lazy layers-open]',e);BDOC.layerLoadFx.done('spcoutlook',false)})}else{spcEnts.forEach(e=>V.entities.remove(e));spcEnts=[]}}
+  if(ly==='radiation'){if(layers.radiation){BDOC.layerLoadFx.start('radiation');BDOC.LazyLoader.load('layers-open').then(()=>window.loadRadiation?window.loadRadiation():null).then(()=>BDOC.layerLoadFx.done('radiation',radEnts.length>0)).catch(e=>{console.warn('[lazy layers-open]',e);BDOC.layerLoadFx.done('radiation',false)})}else{radEnts.forEach(e=>V.entities.remove(e));radEnts=[]}}
+  if(ly==='ucdp'){if(layers.ucdp){BDOC.layerLoadFx.start('ucdp');BDOC.LazyLoader.load('layers-open').then(()=>window.loadUcdp?window.loadUcdp():null).then(()=>BDOC.layerLoadFx.done('ucdp',ucdpEnts.length>0)).catch(e=>{console.warn('[lazy layers-open]',e);BDOC.layerLoadFx.done('ucdp',false)})}else{ucdpEnts.forEach(e=>V.entities.remove(e));ucdpEnts=[]}}
   if(ly==='fireperims'){if(layers.fireperims){BDOC.layerLoadFx.start('fireperims');BDOC.LazyLoader.load('layers-arcgis').then(()=>window.loadFirePerims?window.loadFirePerims():null).then(()=>BDOC.layerLoadFx.done('fireperims',fireperimEnts.length>0)).catch(e=>{console.warn('[lazy layers-arcgis]',e);BDOC.layerLoadFx.done('fireperims',false)})}else{fireperimEnts.forEach(e=>V.entities.remove(e));fireperimEnts=[]}}
   if(ly==='sanctions'){if(layers.sanctions)loadSanctions();else{if(typeof _sanctionDS!=='undefined'&&_sanctionDS){try{V.dataSources.remove(_sanctionDS,true);}catch(_){}; _sanctionDS=null;}sanctionEnts.forEach(e=>V.entities.remove(e));sanctionEnts=[]}}
   if(ly==='embassies'){if(layers.embassies)loadEmbassies();else{embassyEnts.forEach(e=>V.entities.remove(e));embassyEnts=[]}}
@@ -10214,8 +10228,9 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(sel)sel.addEventListener('change',e=>refreshIconGrid(e.target.value));
 });
 // ═══════════════════════════════════════════
-// IOC LAYER — ThreatFox C2 + Emerging Threats compromised IPs (geocoded)
-// proxy-cyber.js: ThreatFox API + ET rules, geocoded offline with IP2Location LITE (p210, country precision)
+// IOC LAYER — Feodo Tracker botnet C2 + Emerging Threats compromised IPs (geocoded)
+// proxy-cyber.js: Feodo Tracker + ET rules, geocoded offline with IP2Location LITE (p210, country precision)
+// p211: ThreatFox and C2IntelFeeds removed (non-commercial terms; BDOC is a paid app)
 // Individual lat/lon dots: red = C2 server, orange = compromised host
 // Phase 20a (2026-05-15)
 // ═══════════════════════════════════════════
@@ -10238,9 +10253,9 @@ async function loadIOCLayer(){
     let c2Count=0,compCount=0;
     for(const f of features){
       if(!isValidCoord(f.lat,f.lon))continue;
-      // p208: C2 rows now come from ThreatFox (keyed), Feodo Tracker or C2IntelFeeds
+      // p211: C2 rows come from Feodo Tracker only
       const isC2=f.source!=='emerging_threats'&&f.threat_type!=='compromised';
-      const srcName=({threatfox:'ThreatFox (abuse.ch)',feodo:'Feodo Tracker (abuse.ch)',c2intel:'C2IntelFeeds (daily C2 scan)'})[f.source]||'Emerging Threats';
+      const srcName=({feodo:'Feodo Tracker (abuse.ch)'})[f.source]||'Emerging Threats';
       const color=isC2?'#DA3633':'#ff7722';
       const alpha=isC2?0.85:0.60;
       const radius=isC2?12000:8000;
@@ -10283,7 +10298,6 @@ async function loadIOCLayer(){
     const _srcs=payload.sources||{};
     const _down=Object.keys(_srcs).filter(function(k){return _srcs[k]&&_srcs[k].status!=='ok'&&_srcs[k].status!=='needs_key'}).map(function(k){
       const st=_srcs[k].status;return k+(st==='key_rejected'?' (key rejected)':' ('+st+')');});
-    if(_srcs.threatfox&&_srcs.threatfox.status==='needs_key')console.info('[IOC] ThreatFox leg idle: set ABUSECH_AUTH_KEY in Netlify env (free key at auth.abuse.ch)');
     window._iocSources=_srcs;
     af('var(--rd)','☠ IOC: '+c2Count+' C2 servers · '+compCount+' compromised hosts (ET)'+(_down.length?' · offline: '+esc(_down.join(', ')):''));
     EventLog.add('warn','IOC layer: '+c2Count+' C2 + '+compCount+' compromised IPs geocoded'+(_down.length?' — feeds offline: '+_down.join(', '):''));
@@ -14200,7 +14214,7 @@ window.spotifyLogin=spotifyLogin;window.spotifyLogout=spotifyLogout;window.spLoa
 <script src="js/bdoc-offline-hud.js?v=p158f"></script>
 <!-- p178: every floating box / pop-up drags by its title bar; a covered box comes to the front when pressed -->
 <script src="js/bdoc-float.js?v=p186"></script>
-<script src="js/bdoc-layer-meter.js?v=p210"></script>
+<script src="js/bdoc-layer-meter.js?v=p211"></script>
 <script src="js/bdoc-layer-cull.js?v=p206"></script>
 </body>
 </html>

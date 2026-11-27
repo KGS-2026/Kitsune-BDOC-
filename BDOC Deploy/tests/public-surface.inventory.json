@@ -78,7 +78,8 @@
     ],
     "added": {
       "canary.mjs": "p205 decoy URLs (/kgs-ops-console, /ops/auth): answers 401 to anyone and pings the HC_SITE_CANARY Healthchecks check, which pages Travon. Stores nothing the visitor sends.",
-      "canary-rearm.mjs": "p205 scheduled daily: OK ping to HC_SITE_CANARY so the next canary hit alerts again. Not reachable by URL."
+      "canary-rearm.mjs": "p205 scheduled daily: OK ping to HC_SITE_CANARY so the next canary hit alerts again. Not reachable by URL.",
+      "proxy-ucdp.js": "p211 GET, public, read-only: UCDP organized-violence events for the Organized Violence layer. Sends the UCDP_TOKEN env value to ucdpapi.pcr.uu.se as a header and never returns it; answers 503 not_configured without it. Takes only ?days= (30 to 730)."
     }
   },
   "relay_endpoints": {

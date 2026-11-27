@@ -55,6 +55,9 @@
     metar: () => [metarEnts],
     dartbuoys: () => [dartEnts],
     fireperims: () => [fireperimEnts],
+    spcoutlook: () => [spcEnts],   // p211
+    radiation: () => [radEnts],    // p211
+    ucdp: () => [ucdpEnts],        // p211
     oilgas: () => [oilgasEnts],
     sanctions: () => [sanctionEnts, _sanctionDS],
     embassies: () => [embassyEnts],
@@ -114,6 +117,9 @@
     [/proxy-watch/, ['aoiwatch']],
     [/proxy-aw\b|proxy-aw\?/, ['milbases', 'milairfields']],
     [/proxy-hazardbio/, ['hazardbio']],
+    [/proxy-feed\?feed=spc-/, ['spcoutlook']],      // p211
+    [/proxy-feed\?feed=safecast/, ['radiation']],   // p211
+    [/proxy-ucdp/, ['ucdp']],                         // p211
     [/sentinel|copernicus/, ['sentinel']],
     [/services\d*\.arcgis\.com|arcgis\.com\/arcgis\/rest|\/FeatureServer|\/MapServer\/\d/, ['volcanoes', 'gridinfra', 'substations', 'pipelines', 'metar', 'dartbuoys', 'fireperims', 'powerplants', 'oilgas']]
   ];
