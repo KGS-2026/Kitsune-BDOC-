@@ -43,9 +43,9 @@ function load() {
 }
 
 test('page loads the meter script and stylesheet, and the service worker caches both (v195)', () => {
-  assert.match(HTML, /<script src="js\/bdoc-layer-meter\.js\?v=p206"><\/script>/);
+  assert.match(HTML, /<script src="js\/bdoc-layer-meter\.js\?v=p(?:20[6-9]|2[1-9]\d)\w*"><\/script>/);  // p210: p206 or later
   assert.match(HTML, /<link rel="stylesheet" href="css\/bdoc-layer-meter\.css\?v=p206">/);
-  assert.ok(SW.includes("'/js/bdoc-layer-meter.js?v=p206'"));
+  assert.ok(/'\/js\/bdoc-layer-meter\.js\?v=p(?:20[6-9]|2[1-9]\d)\w*'/.test(SW));
   assert.ok(SW.includes("'/css/bdoc-layer-meter.css?v=p206'"));
   assert.match(SW, /\/\/ \(prev\) const SW_VERSION = 'bdoc-v195';  \/\/ p206:/);
   assert.match(SW, /\/\/ \(prev\) const SW_VERSION = 'bdoc-v194';  \/\/ p207:/);

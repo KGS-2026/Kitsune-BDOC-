@@ -53,7 +53,6 @@ test('no server-side secret formats anywhere in served or server code', () => {
 
 for (const [file, env] of [
   ['proxy-firms.js', 'NASA_FIRMS_KEY'],
-  ['proxy-news.js', 'NEWSAPI_KEY'],
   ['proxy-owm.js', 'OWM_API_KEY'],
   ['proxy-tomorrow.js', 'TOMORROW_API_KEY'],
 ]) {

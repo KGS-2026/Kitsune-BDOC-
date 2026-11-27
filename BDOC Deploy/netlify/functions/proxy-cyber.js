@@ -8,9 +8,13 @@
 //   3. C2IntelFeeds (github.com/drb-ra/C2IntelFeeds, keyless, updated daily) —
 //      Cobalt Strike / C2 IP:port scan results.
 // Compromised-host leg: Emerging Threats compromised-ips.txt.
-// Geocoding: ip-api.com batch endpoint (free, no key, HTTP OK server-side)
+// Geocoding (p210): IP2Location LITE DB1, offline, country precision (_lib/ipgeo.js).
+//   Was ip-api.com, whose free endpoint is non-commercial only. If the LITE data file
+//   has not been built yet, sources.geo says needs_db and nothing is plotted.
 // Every leg reports {status,count} in `sources` so the client can say which feed
 // is down instead of reading "0 C2 servers" as "no C2 servers". (p208)
+
+const ipgeo = require('./_lib/ipgeo');
 
 const CACHE_TTL = 30 * 60; // seconds
 const UA = 'KitsuneBDOC/8.0 (+https://kgsbdoc.netlify.app)';
@@ -71,8 +75,11 @@ exports.handler = async (event) => {
     }
     const sampleIPs = c2IPs.concat(sampleEvenly(etIPs, GEO_CAP - c2IPs.length));
 
-    // Geocode in parallel batches of 100
-    const geoResults = await geocodeBatch(sampleIPs);
+    // Geocode locally (IP2Location LITE DB1 -> country centroid)
+    const geoResults = geocodeLocal(sampleIPs);
+    sources.geo = ipgeo.ready()
+      ? { status: 'ok', provider: 'IP2Location LITE', precision: 'country', count: geoResults.length }
+      : { status: 'needs_db', provider: 'IP2Location LITE', count: 0 };
 
     const features = [];
     for (const geo of geoResults) {
@@ -84,8 +91,9 @@ exports.handler = async (event) => {
         lat:         geo.lat,
         lon:         geo.lon,
         country:     geo.country || '',
-        city:        geo.city    || '',
-        isp:         geo.isp     || '',
+        city:        '',
+        isp:         '',
+        precision:   'country',
         source:      meta.source      || 'unknown',
         malware:     meta.malware     || '',
         threat_type: meta.threat_type || '',
@@ -106,6 +114,7 @@ exports.handler = async (event) => {
         et_count:        got.et.length,
         sources,
         geocoded:        { requested: sampleIPs.length, ok: features.length },
+        attribution:     ipgeo.ATTRIBUTION,
         features,
         updated:         new Date().toISOString()
       })
@@ -223,32 +232,15 @@ async function fetchEmergingThreats() {
   return ips.filter((_, i) => i % step === 0);
 }
 
-// ─── ip-api.com batch geocoding ──────────────────────────────────────────────
-async function geocodeBatch(ips) {
-  const BATCH_SIZE = 100;
-  const allResults = [];
-  const batches = [];
-  for (let i = 0; i < ips.length; i += BATCH_SIZE) {
-    batches.push(ips.slice(i, i + BATCH_SIZE));
+// ─── local geocoding (p210) ──────────────────────────────────────────────────
+// Same result shape the old ip-api batch call produced, so the feature builder above
+// is unchanged: { status, lat, lon, country, query }.
+function geocodeLocal(ips) {
+  const out = [];
+  for (const ip of ips) {
+    const g = ipgeo.lookup(ip);
+    if (!g || g.lat == null) continue;
+    out.push({ status: 'success', lat: g.lat, lon: g.lon, country: g.country, query: ip });
   }
-
-  // Run all batches in parallel (ip-api.com allows it on server-side)
-  const settled = await Promise.allSettled(
-    batches.map(batch =>
-      fetch('http://ip-api.com/batch?fields=status,lat,lon,country,city,isp,query', {
-        method:  'POST',
-        signal:  AbortSignal.timeout(5000), // Phase 22: was 8s
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify(batch.map(q => ({ query: q })))
-      })
-      .then(r => r.ok ? r.json() : Promise.reject(new Error(`ip-api ${r.status}`)))
-    )
-  );
-
-  for (const s of settled) {
-    if (s.status === 'fulfilled' && Array.isArray(s.value)) {
-      allResults.push(...s.value);
-    }
-  }
-  return allResults;
+  return out;
 }

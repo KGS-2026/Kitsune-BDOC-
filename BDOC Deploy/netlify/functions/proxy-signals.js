@@ -1,6 +1,6 @@
 // proxy-signals.js — p170 SIGNALS layer (SIGINT group): public signals data only.
 //   source=squawk  aircraft broadcasting 7500 (hijack), 7600 (radio failure) or 7700 (emergency) anywhere,
-//                  from adsb.lol (ODbL) with opendata.adsb.fi as fallback. 30 s cache.
+//                  from adsb.lol (ODbL). 30 s cache. (p210: adsb.fi fallback removed, non-commercial terms.)
 //   source=sdr     public KiwiSDR shortwave receivers. Owners list them publicly on kiwisdr.com; that list sits behind
 //                  a CAPTCHA, so this reads the hourly copy published for map makers at rx.linkfanel.net
 //                  (Pierre Ynard's dyatlov map). Parsed with JSON.parse only, never evaluated. 6 h cache.
@@ -39,12 +39,13 @@ const SOURCES = {
     const out = [], errors = [], seen = new Set();
     await Promise.all(Object.keys(SQUAWKS).map(async code => {
       let j = null;
-      for (const base of ['https://api.adsb.lol/v2/sqk/', 'https://opendata.adsb.fi/api/v2/sqk/']) {
+      // p210: adsb.fi fallback removed (its open data is personal, non-commercial use only).
+      for (const base of ['https://api.adsb.lol/v2/sqk/']) {
         try { j = await get(base + code, 6000); break; } catch (e) { errors.push(code + ' ' + base.split('/')[2] + ': ' + e.message); }
       }
       ((j && j.ac) || []).forEach(a => { const p = plane(a, code); if (p && !seen.has(p.hex)) { seen.add(p.hex); out.push(p); } });
     }));
-    if (!out.length && errors.length >= 6) { const e = new Error('both ADS-B sources failed'); e.status = 502; throw e; }
+    if (!out.length && errors.length >= Object.keys(SQUAWKS).length) { const e = new Error('ADS-B source (adsb.lol) failed'); e.status = 502; throw e; }
     out.sort((x, y) => x.squawk.localeCompare(y.squawk)); // 7500 first
     return { ttl: TTL.squawk, data: { aircraft: out, errors } };
   },

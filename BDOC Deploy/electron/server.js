@@ -182,16 +182,7 @@ function createServer() {
     86400000
   ));
 
-  // ── OpenSky aircraft ──────────────────────────────────────────────────────────
-  app.get('/.netlify/functions/proxy-opensky', proxyHandler(
-    req => {
-      const { lamin = 25, lamax = 50, lomin = -130, lomax = -65 } = req.query;
-      return `https://opensky-network.org/api/states/all?lamin=${lamin}&lomin=${lomin}&lamax=${lamax}&lomax=${lomax}`;
-    },
-    req => `opensky_${req.query.lamin}_${req.query.lamax}`,
-    60000
-  ));
-
+  // p210: OpenSky route removed (non-commercial terms; BDOC is a paid product).
   // ── ADS-B aircraft (adsb.lol) ─────────────────────────────────────────────────
   app.get('/.netlify/functions/proxy-adsb', proxyHandler(
     req => `https://api.adsb.lol/v2/lat/${req.query.lat || 38.9}/lon/${req.query.lon || -77.0}/dist/${req.query.dist || 500}`,
@@ -233,13 +224,10 @@ function createServer() {
     600000
   ));
 
-  // ── News (NewsAPI fallback to GDELT) ──────────────────────────────────────────
+  // ── News (GDELT only; p210 removed NewsAPI, whose free plan bars production use) ──
   app.get('/.netlify/functions/proxy-news', proxyHandler(
     req => {
-      const key = process.env.NEWSAPI_KEY || '';
       const q = encodeURIComponent((req.query.q || 'military').slice(0, 80));
-      if (key) return `https://newsapi.org/v2/everything?q=${q}&sortBy=publishedAt&pageSize=20&language=en&apiKey=${key}`;
-      // Fallback: GDELT v2 article list (no key)
       return `https://api.gdeltproject.org/api/v2/doc/doc?query=${q}&mode=ArtList&maxrecords=20&format=json`;
     },
     req => `news_${req.query.q || 'military'}`,

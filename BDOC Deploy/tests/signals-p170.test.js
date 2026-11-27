@@ -37,15 +37,14 @@ test('only the three sources answer; anything else, prototype names included, is
   });
 });
 
-test('squawk: adsb.lol first, adsb.fi when it fails; aircraft deduped, bad positions dropped, 7500 sorted first', async () => {
+test('squawk: adsb.lol only (p210: adsb.fi dropped); aircraft deduped, bad positions dropped, 7500 sorted first', async () => {
   const m = fresh();
   const feeds = {
     'api.adsb.lol/v2/sqk/7500': { ac: [{ hex: 'ABC123', flight: 'TEST1   ', r: 'N1', t: 'B738', alt_baro: 35000, gs: 450, lat: 40.1, lon: -74.2, squawk: '7500' }] },
     'api.adsb.lol/v2/sqk/7600': { ac: [{ hex: 'def456', flight: 'RAD\u0007IO', alt_baro: 'ground', lat: 51.5, lon: -0.1 }, { hex: 'bad000', lat: 'x', lon: 2 }, { hex: 'bad001', lat: 95, lon: 2 }] },
-    'opendata.adsb.fi/api/v2/sqk/7700': { ac: [{ hex: 'abc123', lat: 40.1, lon: -74.2 }, { hex: '0a0b0c', t: 'A320', alt_baro: 12000, lat: -33.9, lon: 151.2, emergency: 'general' }] }
+    'api.adsb.lol/v2/sqk/7700': { ac: [{ hex: 'abc123', lat: 40.1, lon: -74.2 }, { hex: '0a0b0c', t: 'A320', alt_baro: 12000, lat: -33.9, lon: 151.2, emergency: 'general' }] }
   };
   await withFetch((url) => {
-    if (url.includes('api.adsb.lol/v2/sqk/7700')) return { status: 503 };
     const k = Object.keys(feeds).find(k => url.includes(k));
     return k ? { body: feeds[k] } : { status: 404 };
   }, async (calls) => {
@@ -58,18 +57,18 @@ test('squawk: adsb.lol first, adsb.fi when it fails; aircraft deduped, bad posit
     assert.strictEqual(j.aircraft[1].alt, 'ground');
     assert.strictEqual(j.aircraft[1].flight, 'RAD IO', 'control characters are stripped');
     assert.strictEqual(j.aircraft[2].emergency, 'general');
-    assert.ok(calls.some(c => c.url === 'https://opendata.adsb.fi/api/v2/sqk/7700'), 'fell back to adsb.fi');
+    assert.ok(calls.every(c => !c.url.includes('adsb.fi')), 'adsb.fi is never called (non-commercial terms)');
     assert.ok(calls.every(c => !/@/.test(c.opts.headers['User-Agent'])), 'no email address in the User-Agent');
     assert.match(r.headers['Netlify-CDN-Cache-Control'], /s-maxage=\d+/);
   });
 });
 
-test('squawk: when both ADS-B sources fail for every code the function says so (502) instead of "none right now"', async () => {
+test('squawk: when the ADS-B source fails for every code the function says so (502) instead of "none right now"', async () => {
   const m = fresh();
   await withFetch(() => ({ status: 500 }), async () => {
     const r = await call(m, { source: 'squawk' });
     assert.strictEqual(r.statusCode, 502);
-    assert.match(body(r).error, /both ADS-B sources failed/);
+    assert.match(body(r).error, /ADS-B source \(adsb\.lol\) failed/);
   });
 });
 

@@ -1,26 +1,30 @@
-// proxy-hazardbio.js — Biological Hazard Layer (Phase 2, 2026-07-02)
-// Proxies iNaturalist research-grade observations for a curated set of
-// medically-significant species groups (ticks, venomous snakes/spiders/insects).
-// Viewport-driven: caller passes camera bounds. iNaturalist API is free/keyless;
-// cache aggressively to be a good citizen.
-//
-// Category → iNaturalist taxon IDs — VERIFIED against /v1/taxa 2026-07-02
-// (previous IDs were unverified guesses and returned 0 results):
-//   ticks    51672   Ixodida (order, 137k obs: deer/dog/lone-star)
-//   vsnakes  30667   Viperidae (family, 350k obs: rattlers/copperhead/cottonmouth)
-//            30403   Elapidae (family, 92k obs: coral snakes)
-//   vspiders 47370   Latrodectus (genus, 103k obs: widow spiders)
-//            48137   Loxosceles (genus, 23k obs: recluse spiders)
-//   vinsects 52747   Vespidae (family, 1.35M obs: hornets/wasps/yellowjackets)
-//            67598   Solenopsis invicta (species, 38k obs: fire ants)
-//   scorp    48894   Scorpiones (order, 197k obs)
+// proxy-hazardbio.js — Biological Hazard Layer + nearby plants (p210: GBIF, open licences only)
+// p210: was a straight iNaturalist API proxy. iNaturalist observations carry each observer's own
+// licence and many are CC BY-NC, which a paid app can't show. GBIF.org indexes the same
+// iNaturalist research-grade observations (dataset 50c9509d-22c7-4a22-a47d-8c48425ef4a7, plus
+// other datasets) and lets us ask for CC0 and CC BY 4.0 records only. Photos carry their OWN
+// licence (a CC0 record can have a CC BY-NC photo), so a photo is passed on only when its own
+// licence is CC0 or CC BY too. CC BY needs the observer credited: every record carries `by`
+// (rightsHolder / recordedBy) and `license`, and the popup shows both plus "via GBIF.org".
+// Viewport-driven: caller passes camera bounds (or lat/lng/radius for category=plants).
+const GBIF = 'https://api.gbif.org/v1/occurrence/search';
 const CATEGORIES = {
-  ticks:    { taxa: [51672],         label: 'Ticks' },
-  vsnakes:  { taxa: [30667, 30403],  label: 'Venomous Snakes' },
-  vspiders: { taxa: [47370, 48137],  label: 'Venomous Spiders' },
-  vinsects: { taxa: [52747, 67598],  label: 'Stinging Insects' },
-  scorp:    { taxa: [48894],         label: 'Scorpions' }
+  ticks:    { names: ['Ixodida'],                        label: 'Ticks' },
+  vsnakes:  { names: ['Viperidae', 'Elapidae'],          label: 'Venomous Snakes' },
+  vspiders: { names: ['Latrodectus', 'Loxosceles'],      label: 'Venomous Spiders' },
+  vinsects: { names: ['Vespidae', 'Solenopsis invicta'], label: 'Stinging Insects' },
+  scorp:    { names: ['Scorpiones'],                     label: 'Scorpions' },
+  plants:   { names: ['Plantae'],                        label: 'Plants' }
 };
+const LICENSE_OK = /publicdomain\/zero\/1\.0|creativecommons\.org\/licenses\/by\/4\.0|^CC0_1_0$|^CC_BY_4_0$/i;
+function licName(u) {
+  const s = String(u || '');
+  if (/publicdomain\/zero|CC0/i.test(s)) return 'CC0';
+  if (/licenses\/by\/4\.0|CC_BY_4_0/i.test(s)) return 'CC BY 4.0';
+  return '';
+}
+const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : NaN; };
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') {
@@ -32,52 +36,68 @@ exports.handler = async (event) => {
     'Access-Control-Allow-Origin': '*'
   };
   const p = event.queryStringParameters || {};
-  const cat = CATEGORIES[p.category || 'ticks'];
+  const catKey = p.category || 'ticks';
+  const cat = CATEGORIES[catKey];
   if (!cat) {
     return { statusCode: 400, headers, body: JSON.stringify({ error: 'Unknown category. Allowed: ' + Object.keys(CATEGORIES).join(', ') }) };
   }
-  // Bounds — numeric, clamped
-  const nelat = parseFloat(p.nelat), nelng = parseFloat(p.nelng), swlat = parseFloat(p.swlat), swlng = parseFloat(p.swlng);
+  let nelat = num(p.nelat), nelng = num(p.nelng), swlat = num(p.swlat), swlng = num(p.swlng);
   if (![nelat, nelng, swlat, swlng].every(Number.isFinite)) {
-    return { statusCode: 400, headers, body: JSON.stringify({ error: 'Missing/invalid bounds: nelat, nelng, swlat, swlng' }) };
+    const lat = num(p.lat), lng = num(p.lng), r = num(p.radius);
+    if ([lat, lng].every(Number.isFinite)) {
+      const km = Number.isFinite(r) ? clamp(r, 1, 100) : 10;
+      const dLat = km / 111, dLng = km / (111 * Math.max(0.1, Math.cos(lat * Math.PI / 180)));
+      nelat = lat + dLat; swlat = lat - dLat; nelng = lng + dLng; swlng = lng - dLng;
+    }
   }
-  const perPage = Math.min(parseInt(p.limit || '200', 10) || 200, 200);
-  // Recent-first, research-grade only, with coords + photos
-  const qs = new URLSearchParams({
-    taxon_id: cat.taxa.join(','),
-    nelat: String(nelat), nelng: String(nelng), swlat: String(swlat), swlng: String(swlng),
-    quality_grade: 'research',
-    geo: 'true',
-    photos: 'true',
-    per_page: String(perPage),
-    order_by: 'observed_on',
-    order: 'desc'
-  });
-  const url = `https://api.inaturalist.org/v1/observations?${qs.toString()}`;
+  if (![nelat, nelng, swlat, swlng].every(Number.isFinite)) {
+    return { statusCode: 400, headers, body: JSON.stringify({ error: 'Missing/invalid bounds: nelat, nelng, swlat, swlng (or lat, lng, radius)' }) };
+  }
+  nelat = clamp(nelat, -90, 90); swlat = clamp(swlat, -90, 90); nelng = clamp(nelng, -180, 180); swlng = clamp(swlng, -180, 180);
+  const perPage = Math.min(parseInt(p.limit || '200', 10) || 200, 300);
+  const year = new Date().getUTCFullYear();
+  const qs = new URLSearchParams();
+  cat.names.forEach(n => qs.append('scientificName', n));
+  qs.append('license', 'CC0_1_0');
+  qs.append('license', 'CC_BY_4_0');
+  qs.set('decimalLatitude', Math.min(swlat, nelat).toFixed(3) + ',' + Math.max(swlat, nelat).toFixed(3));
+  qs.set('decimalLongitude', Math.min(swlng, nelng).toFixed(3) + ',' + Math.max(swlng, nelng).toFixed(3));
+  qs.set('hasCoordinate', 'true');
+  qs.set('hasGeospatialIssue', 'false');
+  qs.set('occurrenceStatus', 'PRESENT');
+  qs.set('year', (year - 2) + ',' + year);
+  qs.set('limit', String(perPage));
+  const url = GBIF + '?' + qs.toString();
   try {
-    const res = await fetch(url, { headers: { 'Accept': 'application/json', 'User-Agent': 'KGS-BDOC/1.0' }, signal: AbortSignal.timeout(8000) });
-    if (!res.ok) throw new Error(`iNaturalist ${res.status}`);
+    const res = await fetch(url, { headers: { 'Accept': 'application/json', 'User-Agent': 'KitsuneBDOC/8.0 (+https://kgsbdoc.netlify.app)' }, signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error(`GBIF ${res.status}`);
     const raw = await res.json();
-    // Trim server-side — full iNat objects are huge (like maritime, avoid response-cap 502s)
-    const out = (raw.results || []).map(o => {
-      const [lat, lon] = (o.location || ',').split(',').map(Number);
-      const t = o.taxon || {};
-      const ph = (o.photos && o.photos[0]) ? (o.photos[0].url || '').replace('square', 'medium') : null;
+    const out = (raw.results || []).filter(o => LICENSE_OK.test(String(o.license || ''))).map(o => {
+      const m = (o.media || []).find(x => x && x.identifier && LICENSE_OK.test(String(x.license || '')));
+      let photo = m ? String(m.identifier) : null;
+      if (photo && /inaturalist-open-data\.s3\.amazonaws\.com\/photos\/\d+\/original\./.test(photo)) photo = photo.replace('/original.', '/medium.');
+      if (photo && !/^https:\/\//.test(photo)) photo = null;
       return {
-        id: o.id,
-        lat, lon,
-        sci: t.name || null,
-        common: (t.preferred_common_name || t.english_common_name || null),
-        date: o.observed_on || null,
-        photo: ph,
-        url: o.uri || ('https://www.inaturalist.org/observations/' + o.id)
+        id: o.key,
+        lat: o.decimalLatitude, lon: o.decimalLongitude,
+        sci: o.species || o.scientificName || null,
+        common: o.vernacularName || null,
+        kingdom: o.kingdom || null,
+        date: o.eventDate ? String(o.eventDate).slice(0, 10) : null,
+        by: o.rightsHolder || o.recordedBy || null,
+        license: licName(o.license),
+        photo,
+        photo_by: m ? (m.rightsHolder || m.creator || o.rightsHolder || null) : null,
+        photo_license: m ? licName(m.license) : null,
+        dataset: o.datasetName || null,
+        url: (typeof o.references === 'string' && /^https:\/\//.test(o.references)) ? o.references : ('https://www.gbif.org/occurrence/' + o.key)
       };
     }).filter(r => Number.isFinite(r.lat) && Number.isFinite(r.lon));
     return {
       statusCode: 200, headers,
-      body: JSON.stringify({ category: p.category || 'ticks', label: cat.label, _total: raw.total_results || 0, _returned: out.length, data: out })
+      body: JSON.stringify({ category: catKey, label: cat.label, source: 'GBIF.org', licenses: ['CC0', 'CC BY 4.0'], _total: raw.count || 0, _returned: out.length, data: out })
     };
   } catch (e) {
-    return { statusCode: 502, headers, body: JSON.stringify({ error: e.message, source: 'iNaturalist' }) };
+    return { statusCode: 502, headers, body: JSON.stringify({ error: e.message, source: 'GBIF.org' }) };
   }
 };

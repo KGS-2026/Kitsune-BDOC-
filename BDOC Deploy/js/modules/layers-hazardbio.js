@@ -1,7 +1,7 @@
 // ═══════════════════════════════════════════════════════════
 // BDOC MODULE: layers-hazardbio.js — BIOLOGICAL HAZARD LAYER
 // Phase 2 moat feature (2026-07-02). Research-grade species observations
-// (iNaturalist via proxy-hazardbio) for medically-significant species:
+// (GBIF.org via proxy-hazardbio, CC0 / CC BY 4.0 records only since p210) for medically-significant species:
 // ticks, venomous snakes, venomous spiders, stinging insects, scorpions.
 // Viewport-driven: fetches what the camera sees; refetches on big moves.
 // Depends on: V, Cesium, layers, af(), EventLog
@@ -77,16 +77,16 @@ async function loadHazardBio(){
               <span style="font-size:8px;color:#4a5068">${o.date||''}</span></div>
             <div style="font-size:13px;font-weight:700;margin-bottom:2px">${(o.common||o.sci||'').replace(/[<>&]/g,'')}</div>
             <div style="font-size:9px;color:#667;font-style:italic;margin-bottom:8px">${(o.sci||'').replace(/[<>&]/g,'')}</div>
-            ${o.photo?`<img src="${o.photo}" style="width:100%;max-height:170px;object-fit:cover;border-radius:2px;margin-bottom:8px" onerror="this.style.display='none'">`:''}
+            ${(o.photo&&/^https:\/\//.test(o.photo))?`<img src="${String(o.photo).replace(/"/g,'')}" style="width:100%;max-height:170px;object-fit:cover;border-radius:2px;margin-bottom:2px" onerror="this.style.display='none'"><div style="font-size:7px;color:#4a5068;margin-bottom:8px">Photo: ${String(o.photo_by||'observer').replace(/[<>&"]/g,'')}, ${String(o.photo_license||'').replace(/[<>&"]/g,'')}</div>`:''}
             <div style="background:${c.color}11;border:1px solid ${c.color}33;border-radius:2px;padding:7px;font-size:9px;line-height:1.5;margin-bottom:6px"><b style="color:${c.color}">FIELD RISK:</b> ${c.risk}</div>
-            <div style="font-size:8px;color:#4a5068">Research-grade observation \u2014 ${Number(o.lat).toFixed(4)}, ${Number(o.lon).toFixed(4)}<br>Source: iNaturalist community science</div>
+            <div style="font-size:8px;color:#4a5068">Observation ${Number(o.lat).toFixed(4)}, ${Number(o.lon).toFixed(4)}<br>By ${String(o.by||'unknown observer').replace(/[<>&"]/g,'')} \u00B7 ${String(o.license||'').replace(/[<>&"]/g,'')} \u00B7 ${String(o.dataset||'').replace(/[<>&"]/g,'')} via GBIF.org</div>
           </div>`,
           show: true
         }));
       });
     }catch(e){ console.warn('[hazardbio] '+cat, e.message); }
   }));
-  af('var(--gn)',`Bio-hazard layer: ${total} verified observations in view \u2014 ${cats.map(x=>_hazbioCats[x].label).join(', ')}`);
+  af('var(--gn)',`Bio-hazard layer: ${total} open-licence observations in view (GBIF.org) \u2014 ${cats.map(x=>_hazbioCats[x].label).join(', ')}`);
   try{EventLog.add('info','HazardBio: '+total+' obs loaded ('+cats.join(',')+')')}catch(_){}
   // Refetch on significant camera moves (debounced)
   if(!_hazbioMoveHandler){

@@ -28,9 +28,10 @@ test('proxy-cyber: keyless run plots C2 from Feodo + C2IntelFeeds and reports Th
       { ip_address: '1.2.3.4', port: 443, status: 'offline', malware: 'Emotet' }]))],
     ['C2IntelFeeds', () => resp(200, '#ip,port,ioc\n1.117.74.144,18443,Possible Cobaltstrike C2 IP\n')],
     ['emergingthreats', () => resp(200, '# x\n8.8.4.4\n')],
-    ['ip-api.com', (u, o) => resp(200, JSON.stringify(JSON.parse(o.body).map(q => ({ status: 'success', lat: 1, lon: 2, query: q.query }))))]
+    ['ip-api.com', () => { throw new Error('p210: ip-api must never be called'); }]
   ]);
   try {
+    require('../netlify/functions/_lib/ipgeo.js')._setData({ s: '0', c: 'US' }); // p210: offline LITE data, every IP -> US
     delete require.cache[require.resolve('../netlify/functions/proxy-cyber.js')];
     const r = await require('../netlify/functions/proxy-cyber.js').handler({ httpMethod: 'GET' });
     const j = JSON.parse(r.body);
@@ -55,9 +56,10 @@ test('proxy-cyber: ThreatFox sends the Auth-Key when ABUSECH_AUTH_KEY is set', a
     ['feodotracker', () => resp(500, '')],
     ['C2IntelFeeds', () => resp(200, '#ip,port,ioc\n')],
     ['emergingthreats', () => resp(200, '')],
-    ['ip-api.com', (u, o) => resp(200, JSON.stringify(JSON.parse(o.body).map(q => ({ status: 'success', lat: 1, lon: 2, query: q.query }))))]
+    ['ip-api.com', () => { throw new Error('p210: ip-api must never be called'); }]
   ]);
   try {
+    require('../netlify/functions/_lib/ipgeo.js')._setData({ s: '0', c: 'US' }); // p210: offline LITE data, every IP -> US
     delete require.cache[require.resolve('../netlify/functions/proxy-cyber.js')];
     const j = JSON.parse((await require('../netlify/functions/proxy-cyber.js').handler({ httpMethod: 'GET' })).body);
     assert.strictEqual(sentKey, 'k-test');

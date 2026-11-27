@@ -19,11 +19,9 @@
 // Feed names verified against Health.ok() call sites in index.html / js/modules/*.
 const LAYER_SOURCES = {
   'air': {
-    healthFeeds: ['adsb_lol', 'opensky'],
+    healthFeeds: ['adsb_lol'],
     sources: [
-      { name: 'adsb.lol (ADS-B)', attribution: 'api.adsb.lol/v2 — community ADS-B aggregation', license: 'ODbL', refreshRate: '60s poll' },
-      { name: 'OpenSky Network', attribution: 'opensky-network.org', license: 'CC-BY-SA (research/non-commercial)', refreshRate: 'fallback source',
-        legal: 'GATED: OpenSky terms restrict use to research & non-commercial purposes. Commercial licensing requires an agreement with OpenSky Network.' }
+      { name: 'adsb.lol (ADS-B)', attribution: 'api.adsb.lol/v2 — community ADS-B aggregation', license: 'ODbL', refreshRate: '60s poll' }
     ],
     disclaimer: 'Positions render ~30s behind real time (interpolation window). Displayed positions between fixes are interpolated, not measured. Some military/blocked aircraft are absent from public feeds.'
   },
@@ -44,7 +42,7 @@ const LAYER_SOURCES = {
   'weather': {
     healthFeeds: ['weather'],
     sources: [
-      { name: 'RainViewer', attribution: 'api.rainviewer.com composite radar tiles', license: 'Free tier — attribution required', refreshRate: '~10min frames' }
+      { name: 'NOAA/NWS MRMS radar', attribution: 'mapservices.weather.noaa.gov radar_base_reflectivity_time', license: 'US government work (public domain)', refreshRate: '5 min, US only' }
     ],
     disclaimer: 'Radar composite from volunteer/national networks; coverage is sparse over oceans and parts of Africa/Asia. Frame timestamps are the scan time, not current time.'
   },
@@ -56,11 +54,11 @@ const LAYER_SOURCES = {
     disclaimer: 'Machine-extracted from news reporting — locations can be off by tens of km (country-centroid fallback can be off by hundreds). Density reflects media coverage, not ground truth.'
   },
   'cable': {
-    healthFeeds: ['telegeography'],
+    healthFeeds: ['osm_cables'],
     sources: [
-      { name: 'TeleGeography', attribution: 'submarinecablemap.com cable geometry', license: '© TeleGeography — attribution required', refreshRate: 'static (monthly-ish upstream)' }
+      { name: 'OpenStreetMap', attribution: '© OpenStreetMap contributors — undersea telecom cable ways', license: 'ODbL 1.0 — commercial use allowed with credit; databases built from it stay ODbL', refreshRate: 'prebuilt file, rebuilt monthly-ish (tools/osm-cables); live Overpass fallback' }
     ],
-    disclaimer: 'Routes are schematic, not surveyed positions. Recent cuts, repairs and new systems may not be reflected.'
+    disclaimer: 'Volunteer-mapped. Some cables are mapped only near shore, so coverage is lower than commercial cable maps. Recent cuts, repairs and new systems may not be reflected.'
   },
   'sat': {
     healthFeeds: ['celestrak'],

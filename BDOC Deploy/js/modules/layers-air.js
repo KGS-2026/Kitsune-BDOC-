@@ -561,53 +561,9 @@ function parseAdsbLolAC(a,regName){
   const squawk=a.squawk||'';
   return{hex:a.hex,lat:a.lat,lon:a.lon,alt,hdg,spd,cs,desc,t:a.t||'',category:a.category||'',isMil,isVIP,reg:regName,squawk,dbFlags:a.dbFlags,src:'adsb_lol'};
 }
-// Fetch aircraft from OpenSky Network (primary source)
-async function fetchOpenSky(reg){
-  // Convert center+radius to bounding box (approximate: 1 deg lat ≈ 111km, 1 deg lon ≈ 111km*cos(lat))
-  const latR=reg.r/111;
-  const lonR=reg.r/(111*Math.cos(reg.lat*Math.PI/180));
-  const lamin=(reg.lat-latR).toFixed(2);
-  const lamax=(reg.lat+latR).toFixed(2);
-  const lomin=(reg.lon-lonR).toFixed(2);
-  const lomax=(reg.lon+lonR).toFixed(2);
-  // ── LEGAL GATE (Turn 24): OpenSky's ToS restrict the free API to research &
-  // non-commercial use. BDOC is a commercial product, so OpenSky is DISABLED
-  // unless explicitly re-enabled (localStorage bdoc_opensky_ok='1' — set this
-  // only under an OpenSky commercial license or in a research deployment).
-  // adsb.lol (ODbL) remains the primary source and carries the full load.
-  try{
-    if(localStorage.getItem('bdoc_opensky_ok')!=='1'){
-      return[];
-    }
-  }catch(_){ return[]; }
-  // Browser-direct PRIMARY (p86): OpenSky throttles AWS/datacenter IPs, so the Netlify
-  // proxy 502s ~always ("operation aborted due to timeout" after its 7s internal cap) —
-  // same pattern as CelesTrak/GDELT. Old order wasted a 15s doomed proxy attempt per
-  // region per cycle and spammed console warnings. Proxy kept as data-gated fallback
-  // (it injects OPENSKY_USER/PASS Basic Auth if configured, and covers client networks
-  // that block opensky-network.org directly).
-  let res=null;
-  try{
-    const directUrl=`https://opensky-network.org/api/states/all?lamin=${lamin}&lomin=${lomin}&lamax=${lamax}&lomax=${lomax}`;
-    const r=await fetch(directUrl,{signal:AbortSignal.timeout(15000)});
-    if(!r.ok)throw new Error('direct '+r.status);
-    const data=await r.json();
-    if(!data||!data.states)throw new Error('direct empty');
-    res={data,fromCache:false};
-    Health.ok('opensky',data.states.length||0);
-  }catch(e){
-    try{
-      const p=await safeFetch('opensky',`osky_${reg.name}`,`/.netlify/functions/proxy-opensky?lamin=${lamin}&lomin=${lomin}&lamax=${lamax}&lomax=${lomax}`,{feedType:'aircraft',staleOk:true,timeout:12000});
-      if(p&&p.data&&p.data.states)res=p; // data-gated — safeFetch never rejects, resolves {data:null} on failure
-    }catch(e2){/* fall through */}
-    if(!res){
-      console.warn(`[Aircraft] OpenSky unavailable for ${reg.name} (direct: ${e.message}; proxy also empty)`);
-      return[];
-    }
-  }
-  if(!res.data||!res.data.states)return[];
-  return res.data.states.map(s=>parseOpenSkyState(s,reg.name)).filter(Boolean);
-}
+// p210: OpenSky removed. Its live API is research / non-commercial only, and BDOC is a
+// paid product. The Turn 24 localStorage override (bdoc_opensky_ok) is gone with it, and so are
+// the proxy-opensky and adsb-global functions. adsb.lol (ODbL) is the only aircraft feed.
 // Fetch aircraft from adsb.lol (fallback source)
 async function fetchAdsbLol(reg){
   // Try proxy first, fall back to direct API
@@ -762,7 +718,7 @@ async function loadAircraft(){
   let primarySource='adsb_lol';
   let regionStats={ok:0,empty:0,fail:0};
   // Phase 14 fix (2026-05-12): adsb.lol PRIMARY — no auth, no rate limit, way more reliable.
-  // OpenSky as fallback only — anonymous quota is 400 req/day total which dies in < 5 min with 6 regions polling.
+  // p210: no OpenSky fallback (non-commercial terms).
   // Fire FR24 enrichment fetch IN PARALLEL with all region fetches — one call,
   // populates _fr24EnrichMap (hex→{orig,dest,airline,flight,acType}) before entities build.
   const [regionResults]=await Promise.all([
@@ -770,12 +726,6 @@ async function loadAircraft(){
     _airRegionAt[reg.name]=Date.now();
     let acList=[];
     try{acList=await fetchAdsbLol(reg)}catch(e){console.warn(`[BDOC AIR] adsb.lol failed for ${reg.name}:`,e.message)}
-    if(acList.length===0){
-      try{
-        acList=await fetchOpenSky(reg);
-        if(acList.length>0)primarySource='opensky';
-      }catch(e){console.warn(`[BDOC AIR] OpenSky fallback failed for ${reg.name}:`,e.message)}
-    }
     if(acList.length>0)regionStats.ok++;else regionStats.empty++;
     return acList;
   })),
@@ -783,8 +733,8 @@ async function loadAircraft(){
   ]);
   // Visible diagnostic when ALL regions return empty (operator can see this without opening console)
   if(regionStats.ok===0){
-    af('var(--rd)','AIRCRAFT FEED: all '+_regions.length+' regions returned 0 — check Netlify proxy logs (proxy-adsb / proxy-opensky)');
-    console.error('[BDOC AIR] Both adsb.lol and OpenSky returned 0 across all 6 COCOM regions. Check Netlify Functions logs.');
+    af('var(--rd)','AIRCRAFT FEED: all '+_regions.length+' regions returned 0 — check Netlify proxy logs (proxy-adsb)');
+    console.error('[BDOC AIR] adsb.lol returned 0 across all 6 COCOM regions. Check Netlify Functions logs.');
   }
   // PERF FIX: Use Set for O(1) dedup instead of O(n) array.find()
   const seenHex=new Set();
@@ -938,63 +888,50 @@ function updateForcePanel(){
 }
 function flyToAC(lon,lat){flyToTarget(lon,lat,80000,1.2)}
 async function loadCables(){
-  let res;
+  // p210: OpenStreetMap undersea cables (ODbL) replace TeleGeography (non-commercial licence).
+  if(!V)return;
+  Health.start('osm_cables');
+  let data=null;
   try{
-    res=await safeFetch('telegeography','cables','/cable-geo.json',{feedType:'cables',staleOk:true});
-    if(!res.data||!res.data.features)throw new Error('local empty');
+    if(!window.BDOC_OsmCables)throw new Error('osm-cables.js not loaded');
+    data=await window.BDOC_OsmCables.load(V);
+    Health.ok('osm_cables',data.features.length);
   }catch(e){
-    console.warn('[Cables] Local file failed, trying proxy:',e.message);
-    try{
-      const r=await fetch('/.netlify/functions/proxy-cables?type=cables',{signal:AbortSignal.timeout(15000)});
-      if(!r.ok)throw new Error('proxy '+r.status);
-      const data=await r.json();
-      if(!data.features)throw new Error('proxy empty');
-      res={data,fromCache:false};
-      Health.ok('telegeography',data.features?.length||0);
-    }catch(e2){
-      console.warn('[Cables] Proxy also failed, trying direct:',e2.message);
-      try{
-        const r=await fetch('https://www.submarinecablemap.com/api/v3/cable/cable-geo.json',{signal:AbortSignal.timeout(20000)});
-        if(!r.ok)throw new Error('direct '+r.status);
-        const data=await r.json();
-        res={data,fromCache:false};
-        Health.ok('telegeography',data.features?.length||0);
-      }catch(e3){
-        console.error('[Cables] All sources failed:',e3.message);
-        res={data:null,fromCache:false};
-      }
-    }
+    console.warn('[Cables] OpenStreetMap cables failed:',e&&e.message);
+    Health.err('osm_cables',e);
+    af('var(--rd)','Undersea cables: OpenStreetMap servers did not answer \u2014 zoom in on a coastline and toggle the layer again');
+    return;
   }
-  if(!res.data||!V)return;
+  if(!V)return;
   cableEnts.forEach(e=>V.entities.remove(e));cableEnts=[];
-  // Color palette for cables — like submarinecablemap.com, different color per cable
   const cableColors=['#e74c3c','#3498db','#2ecc71','#f39c12','#9b59b6','#1abc9c','#e67e22','#00bcd4','#ff6b6b','#4ecdc4','#45b7d1','#96ceb4','#ffa07a','#87ceeb','#dda0dd','#98d8c8','#f7dc6f','#bb8fce','#85c1e9','#f1948a','#82e0aa','#f0b27a','#d7bde2','#a9cce3','#f9e79f','#abebc6'];
-  let cnt=0,colorIdx=0;
-  res.data.features.forEach(f=>{
-    if(!f.geometry)return;
-    const cableName=f.properties?.name||f.properties?.cable_name||'Unknown Cable';
-    const color=cableColors[colorIdx%cableColors.length];
-    colorIdx++;
-    if(f.geometry.type==='MultiLineString'){
-      f.geometry.coordinates.forEach(line=>{
-        const pos=[];line.forEach(c=>{if(c&&typeof c[0]==='number'&&typeof c[1]==='number'&&isFinite(c[0])&&isFinite(c[1]))pos.push(c[0],c[1])});
-        if(pos.length<4)return;
-        cableEnts.push(V.entities.add({
-          polyline:{
-            positions:Cesium.Cartesian3.fromDegreesArray(pos),
-            width:3,
-            material:new Cesium.PolylineGlowMaterialProperty({glowPower:0.15,color:Cesium.Color.fromCssColorString(color).withAlpha(0.75)}),
-            clampToGround:true
-          },
-          name:esc(cableName),
-          description:`<div style="font-family:monospace;font-size:13px;background:#0d1117;color:#c8ccd6;padding:12px;max-width:350px"><b style="color:${color}">\u2B24 ${esc(cableName)}</b><br><br><b>Type:</b> Submarine Fiber Optic Cable<br><b>Source:</b> TeleGeography<br><br><span style="color:#8b949e">97% of intercontinental data flows through submarine cables. Cable damage can isolate entire nations.</span></div>`,
-          show:layers.cable
-        }));
-        cnt++;
-      });
-    }
+  // one colour per cable name, so the pieces of one cable match
+  const colorOf=Object.create(null);let colorIdx=0,cnt=0;
+  data.features.forEach(f=>{
+    if(!f.geometry||f.geometry.type!=='LineString')return;
+    const cableName=(f.properties&&f.properties.name)||'Unnamed cable';
+    const op=(f.properties&&f.properties.operator)||'';
+    const ck=cableName==='Unnamed cable'?('#'+cnt):cableName;
+    if(!colorOf[ck])colorOf[ck]=cableColors[(colorIdx++)%cableColors.length];
+    const color=colorOf[ck];
+    const pos=[];f.geometry.coordinates.forEach(c=>{if(c&&typeof c[0]==='number'&&typeof c[1]==='number'&&isFinite(c[0])&&isFinite(c[1]))pos.push(c[0],c[1])});
+    if(pos.length<4)return;
+    cableEnts.push(V.entities.add({
+      polyline:{
+        positions:Cesium.Cartesian3.fromDegreesArray(pos),
+        width:3,
+        material:new Cesium.PolylineGlowMaterialProperty({glowPower:0.15,color:Cesium.Color.fromCssColorString(color).withAlpha(0.75)}),
+        clampToGround:true
+      },
+      name:esc(cableName),
+      description:`<div style="font-family:monospace;font-size:13px;background:#0d1117;color:#c8ccd6;padding:12px;max-width:350px"><b style="color:${color}">\u2B24 ${esc(cableName)}</b><br><br><b>Type:</b> Undersea telecom cable${op?'<br><b>Operator:</b> '+esc(op):''}<br><b>Source:</b> OpenStreetMap<br><br><span style="color:#8b949e">\u00A9 OpenStreetMap contributors (ODbL). OSM maps some cables only near shore, so a line can stop short of the far coast.</span></div>`,
+      show:layers.cable
+    }));
+    cnt++;
   });
-  if(!res.fromCache){us(1);af('var(--pr)',`TeleGeography: ${cnt} submarine cable segments loaded (${colorIdx} cables)`)}
+  us(1);
+  const scope=data.source==='live-view'?' in view':'';
+  af('var(--pr)',`Undersea cables (OpenStreetMap): ${cnt} cable segments${scope}`);
 }
 // [Phase 2 Turn 10] AI copilot (BRIEFS + sendQ) moved to js/kitsune-ai.js
 // ═══════════════════════════════════════════
@@ -1158,41 +1095,14 @@ function _buildISSTrail(){
   }
 }
 // PHASE 14 — FR24-STYLE AIRCRAFT READOUT PANEL
-// Selected-aircraft side panel: aircraft photo + live telemetry.
-// Photo from planespotters.net free public API (key-less, by ICAO hex).
+// Selected-aircraft side panel: live telemetry (photo via the free lookup since p210).
+// p210: no photo in this paid panel. Planespotters' terms forbid photos as a paid or member-only
+// feature, so photos live only in the free Tools > Aircraft Photo panel (js/aircraft-photo.js),
+// and this panel links to it.
 // Listens to Cesium selectedEntityChanged and updates _acReadout DOM.
 // ═══════════════════════════════════════════════════════════════════════
-const _acPhotoCache=new Map();   // hex -> {url, thumb, photographer, link} | null (negative cache)
-let _acPhotoInflight=new Set();  // hex currently being fetched
-async function fetchAircraftPhoto(hex){
-  if(!hex)return null;
-  const h=hex.toLowerCase();
-  if(_acPhotoCache.has(h))return _acPhotoCache.get(h);
-  if(_acPhotoInflight.has(h))return null;
-  _acPhotoInflight.add(h);
-  try{
-    const r=await fetch(`https://api.planespotters.net/pub/photos/hex/${h}`,{signal:AbortSignal.timeout(8000)});
-    if(!r.ok)throw new Error('http '+r.status);
-    const data=await r.json();
-    const photo=data&&data.photos&&data.photos[0];
-    if(!photo){_acPhotoCache.set(h,null);return null}
-    const out={
-      thumb:photo.thumbnail_large&&photo.thumbnail_large.src||photo.thumbnail&&photo.thumbnail.src||'',
-      photographer:photo.photographer||'',
-      link:photo.link||''
-    };
-    _acPhotoCache.set(h,out);
-    return out;
-  }catch(e){
-    _acPhotoCache.set(h,null); // negative-cache so we don't hammer the API
-    return null;
-  }finally{
-    _acPhotoInflight.delete(h);
-  }
-}
-
 // Build the inner HTML for the readout panel given an aircraft data object
-function buildAcReadout(a,photo){
+function buildAcReadout(a){
   const isMil=a.isMil||a.isVIP;
   const accent=a.isVIP?'#9b6abf':isMil?'#ef4444':'#00d4ff';
   const typeLabel=a.isVIP?'VIP / GOV':isMil?'MILITARY':'CIVILIAN';
@@ -1203,9 +1113,7 @@ function buildAcReadout(a,photo){
   const type=resolveAircraftClass(a);
   const typeMap={heli:'HELICOPTER',fighter:'FIGHTER',wide:'WIDE-BODY',prop:'TURBOPROP',bizjet:'BIZJET',jet:'NARROW-BODY JET',mig:'FIGHTER (MIG/SU)',bomber:'BOMBER',tanker:'TANKER / AIRLIFT',drone:'UAV / DRONE'};
   const mach=a.spd>0?(a.spd*0.00149).toFixed(2):'';
-  const photoBlock=photo&&photo.thumb?
-    `<div class="acr-photo"><img src="${photo.thumb}" alt="aircraft"><div class="acr-photo-cred">© ${esc(photo.photographer||'planespotters.net')}</div></div>`:
-    `<div class="acr-photo acr-photo-empty"><div class="acr-photo-spinner"></div><div style="font-size:9px;color:#5a6378;margin-top:6px;letter-spacing:1px">${photo===null?'NO PHOTO ON FILE':'LOADING IMAGE…'}</div></div>`;
+  const photoBlock=`<button type="button" class="acr-photo-link" onclick="if(window.bdocAcPhoto)bdocAcPhoto('${String(a.hex||'').replace(/[^0-9a-fA-F]/g,'').slice(0,6)}')" style="display:block;width:100%;margin:6px 0;padding:6px;background:transparent;border:1px solid ${accent}44;color:${accent};cursor:pointer;font-family:inherit;font-size:9px;letter-spacing:1px">\u{1F4F7} AIRCRAFT PHOTO (free lookup, Planespotters.net)</button>`;
   const squawkBadge=a.squawk?(['7500','7600','7700','7400'].includes(a.squawk)?`<span class="acr-sq acr-sq-em">SQ ${esc(a.squawk)}</span>`:`<span class="acr-sq">SQ ${esc(a.squawk)}</span>`):'';
   return `
     <div class="acr-hdr" style="border-bottom:1px solid ${accent}33">
@@ -1236,14 +1144,8 @@ function buildAcReadout(a,photo){
 function showAcReadout(a){
   const el=document.getElementById('acReadout');
   if(!el||!a)return;
-  el.innerHTML=buildAcReadout(a,_acPhotoCache.get(a.hex.toLowerCase())||undefined);
+  el.innerHTML=buildAcReadout(a);
   el.classList.add('show');
-  // Trigger async photo fetch — when it returns, re-render only the photo block
-  fetchAircraftPhoto(a.hex).then(photo=>{
-    if(!el.classList.contains('show'))return;
-    if(el.dataset.hex!==a.hex.toLowerCase())return; // user moved on
-    el.innerHTML=buildAcReadout(a,photo);
-  });
   el.dataset.hex=a.hex.toLowerCase();
 }
 function hideAcReadout(){

@@ -72,7 +72,13 @@ window.BDOC_DDTD=(function(){
 })();
 Cesium.Ion.defaultAccessToken=CFG.keys.cesium;
 try{
-V=new Cesium.Viewer('cesiumContainer',{animation:false,baseLayerPicker:false,fullscreenButton:false,vrButton:false,geocoder:false,homeButton:false,infoBox:true,sceneModePicker:false,selectionIndicator:true,timeline:false,navigationHelpButton:false,creditContainer:document.createElement('div'),contextOptions:{webgl:{preserveDrawingBuffer:true}},baseLayer:new Cesium.ImageryLayer(new Cesium.UrlTemplateImageryProvider({url:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",credit:"ESRI",maximumLevel:19}))});
+V=new Cesium.Viewer('cesiumContainer',{animation:false,baseLayerPicker:false,fullscreenButton:false,vrButton:false,geocoder:false,homeButton:false,infoBox:true,sceneModePicker:false,selectionIndicator:true,timeline:false,navigationHelpButton:false,contextOptions:{webgl:{preserveDrawingBuffer:true}},baseLayer:new Cesium.ImageryLayer(new Cesium.UrlTemplateImageryProvider({url:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",credit:"ESRI",maximumLevel:19}))});
+// p210: the credit bar is back. It used to go into a detached <div> (and css hid .cesium-viewer-bottom),
+// so no map credit ever showed. Cesium ion's terms need its logo on screen, Esri needs "Powered by
+// Esri" plus source credits, OSM needs its credit. Cesium's own bar shows the ion logo and a
+// "Data attribution" link listing every active layer's credit; this static line keeps the base map
+// credits on screen at all times.
+try{const _p210Credit=new Cesium.Credit('Powered by <a href="https://www.esri.com/" target="_blank" rel="noopener">Esri</a> \u00B7 Imagery: Esri, Maxar, Earthstar Geographics, GIS User Community \u00B7 Map data \u00A9 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>',true);const _cd=V.creditDisplay;(_cd.addStaticCredit||_cd.addDefaultCredit).call(_cd,_p210Credit)}catch(_ce){console.warn('[BDOC] credit line',_ce)}
 const s=V.scene;
 // ── P119: ADAPTIVE RENDER GOVERNOR ──────────────────────────────
 // Teardown finding: scene.requestRenderMode was false, so Cesium redrew at full
@@ -1289,7 +1295,12 @@ var toggle3DTerrain=async function toggle3DTerrain(){
 // Old code (pre-p14) was hitting tile.googleapis.com directly with a hardcoded Google key — that's gone.
 let _googleTileset=null;
 let _google3dOn=false;
+// p210: OFF until BDOC is on a Cesium ion Commercial plan. Google's tiles reach BDOC through ion,
+// and ion's free Community plan is for personal, non-commercial use only. Google also requires
+// its logo and per-tile credits on screen. Set to true only once the ion Commercial plan is active.
+const GOOGLE3D_ENABLED=false;
 async function toggleGoogle3D(){
+  if(!GOOGLE3D_ENABLED){af('var(--yl)','3D Photo is switched off for now; it returns with BDOC\u2019s commercial 3D map licence');return}
   if(!BDOC_Auth.canAccess('google3d')){showMo();return}
   if(!V){af('var(--rd)','Globe not initialized');return}
   _google3dOn=!_google3dOn;

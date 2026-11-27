@@ -1,0 +1,4 @@
+{
+  "_about": "p210: Cloudflare Radar charts shown in BDOC's Internet Health panel. Cloudflare's embeddable charts are CC BY 4.0 (radar.cloudflare.com/about); Radar API data is CC BY-NC 4.0, so BDOC no longer calls the API. To add a chart: open the chart on radar.cloudflare.com, press its Share icon, pick Real Time, press Copy Code, and paste ONLY the iframe's src URL below as {\"title\": \"...\", \"src\": \"https://radar.cloudflare.com/...\"}. BDOC ignores any src that does not start with https://radar.cloudflare.com/.",
+  "charts": []
+}

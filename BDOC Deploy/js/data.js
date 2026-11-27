@@ -227,7 +227,7 @@ const Health={
     }catch(e){console.debug('[Heartbeat] Error:',e.message)}
   },
   init(){
-    this.reg('usgs');this.reg('nasa_firms');this.reg('opensky');this.reg('adsb_lol');this.reg('telegeography');this.reg('conflicts');this.reg('celestrak');this.reg('nifc_perimeters');this.reg('power_outages');this.reg('svc_status');this.reg('radio_sigint');this.reg('cell_towers');this.reg('deflock');this.reg('weather');this.reg('maritime');this.reg('air_quality');this.reg('gdelt');this.reg('newsapi');this.reg('space_weather');
+    this.reg('usgs');this.reg('nasa_firms');this.reg('adsb_lol');this.reg('osm_cables');this.reg('conflicts');this.reg('celestrak');this.reg('nifc_perimeters');this.reg('power_outages');this.reg('svc_status');this.reg('radio_sigint');this.reg('cell_towers');this.reg('deflock');this.reg('weather');this.reg('maritime');this.reg('air_quality');this.reg('gdelt');this.reg('space_weather');
     document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&e.key==='H')this.togDash()});
     // PERF FIX: Health dashboard timer now only runs when dashboard is open (see togDash)
     setInterval(()=>this.heartbeat(),300000);
@@ -243,7 +243,7 @@ const Health={
     // previous visit and post one message in the copilot log. Replaces the
     // generic hello an analyst otherwise has to scroll past. Snapshot refreshes
     // every 5 min so the next visit's delta is against the last thing seen.
-    const LABEL={usgs:'earthquakes',nasa_firms:'fire detections',adsb_lol:'military aircraft',opensky:'aircraft',conflicts:'conflict events',celestrak:'satellites',power_outages:'power outages',svc_status:'service incidents',weather:'weather alerts',maritime:'vessels',gdelt:'news events',space_weather:'space-weather alerts'};
+    const LABEL={usgs:'earthquakes',nasa_firms:'fire detections',adsb_lol:'military aircraft',conflicts:'conflict events',celestrak:'satellites',power_outages:'power outages',svc_status:'service incidents',weather:'weather alerts',maritime:'vessels',gdelt:'news events',space_weather:'space-weather alerts'};
     const snap=()=>{try{const o={};for(const[k,f]of Object.entries(this.feeds))if(f.status==='healthy')o[k]=f.dataCount;localStorage.setItem('bdoc_feed_snap',JSON.stringify({t:Date.now(),c:o}));}catch(_){}};
     setTimeout(()=>{try{
       let prev=null;try{prev=JSON.parse(localStorage.getItem('bdoc_feed_snap')||'null');}catch(_){}

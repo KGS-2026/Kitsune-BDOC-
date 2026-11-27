@@ -1,18 +1,15 @@
-// Proxy for weather APIs: RainViewer and NWS
+// Proxy for weather APIs: NWS and NHC.
+// p210: the RainViewer 'maps' case is gone. RainViewer's API is free for personal or
+// educational use only; radar now comes straight from NOAA (client-side, no proxy).
 // Centralizes weather data fetching and adds caching headers
 exports.handler = async (event) => {
   const params = event.queryStringParameters || {};
-  const type = params.type || 'maps';
+  const type = params.type || '';
 
   let url;
   let cacheTime = 300; // 5 min default
 
   switch (type) {
-    case 'maps':
-      // RainViewer weather maps (radar frames list)
-      url = 'https://api.rainviewer.com/public/weather-maps.json';
-      cacheTime = 120;
-      break;
     case 'hurricanes':
       // p157: this returned ZERO features during an actual Cat-3 landfall.
       // NWS `event=` is an EXACT match against the alert's event name. There is

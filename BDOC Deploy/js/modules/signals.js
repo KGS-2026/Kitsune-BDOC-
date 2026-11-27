@@ -232,7 +232,7 @@ var SignalsWatch = {
             <select data-sg="preset" aria-label="Frequency">${SIGNALS_CFG.presets.map((x, i) => `<option value="${i}">${esc(x.name)}</option>`).join('')}</select>
             <button class="sg-go" data-sg="listen">▸ OPEN THE NEAREST FREE RECEIVER</button>
             <div class="sg-ln">Opens the closest receiver to the middle of the view that covers the frequency and has a free slot, in a new tab.</div></div>
-          <div class="sg-ft">NOAA SWPC (public domain) · aircraft from adsb.lol (ODbL) and adsb.fi · receivers from the kiwisdr.com public list via rx.linkfanel.net · only public broadcasts and receivers their owners share; nothing private is decoded.</div>
+          <div class="sg-ft">NOAA SWPC (public domain) · aircraft from adsb.lol (ODbL) · receivers from the kiwisdr.com public list via rx.linkfanel.net · only public broadcasts and receivers their owners share; nothing private is decoded.</div>
         </div>`;
       p.addEventListener('click', e => {
         const b = e.target.closest('[data-sg]'); if (!b || b.tagName === 'SELECT') return;

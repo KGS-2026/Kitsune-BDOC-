@@ -24,7 +24,7 @@ test('SW bdoc-v191 for p187, with v190 kept as a (prev) line', () => {
 
 test('css/bdoc.css moved to ?v=p187 (or later) in the page and the precache, once each', () => {
   const v = /<link rel="stylesheet" href="css\/bdoc\.css\?v=([^"]+)">/.exec(HTML)[1];
-  assert.match(v, /^p1(?:8[7-9]|9\d)\w*$/);
+  assert.match(v, /^p(?:1(?:8[7-9]|9\d)|2\d\d)\w*$/);
   assert.deepEqual(PRECACHE.filter(p => p.startsWith('/css/bdoc.css')), ['/css/bdoc.css?v=' + v]);
 });
 

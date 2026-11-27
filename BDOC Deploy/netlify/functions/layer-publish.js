@@ -22,8 +22,9 @@ const LAYERS = {
   firms:    { fn: 'proxy-firms',       qs: {} },
   cyber:    { fn: 'proxy-cyber',       qs: {} },
   outages:  { fn: 'proxy-carrier-outages', qs: {} },
-  spacewx:  { fn: 'proxy-spaceweather', qs: {} },
-  cables:   { fn: 'proxy-cables',      qs: {} }
+  spacewx:  { fn: 'proxy-spaceweather', qs: {} }
+  // p210: 'cables' removed with proxy-cables (TeleGeography data is non-commercial);
+  // undersea cables now come from the prebuilt OpenStreetMap file /osm-cables.json.
 };
 
 async function runOne(id) {

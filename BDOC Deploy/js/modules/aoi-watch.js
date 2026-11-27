@@ -7,10 +7,10 @@
 // Feeds (all public / open data — no access to anything not published):
 //   /.netlify/functions/proxy-watch   EMSC+USGS seismic, RIPE Atlas probes, IODA connectivity,
 //                                     Copernicus Sentinel-1/2 catalogue, adsb.lol military ADS-B,
-//                                     GDELT news (incl. Al Jazeera via domain filter), Polymarket, Open-Meteo
+//                                     GDELT news (incl. Al Jazeera via domain filter), Polymarket (Open-Meteo weather removed p210)
 //   /.netlify/functions/proxy-firms   NASA FIRMS VIIRS thermal anomalies
 //   /.netlify/functions/proxy-celestrak  imaging-satellite TLEs → SGP4 pass prediction (satellite.js)
-//   /.netlify/functions/proxy-gnews   news fallback when GDELT is rate-limited
+//   (p210: the GNews fallback is gone — gnews.io's free plan is non-commercial only)
 // Depends on (resolved at call time): V, Cesium, layers, esc, safeUrl, af, EventLog, satellite
 // p168p: ported to main from the stale OneDrive copy (built there 2026-11-02/03 on Cesium 1.104).
 //   Changes for main: one-shot BDOCRender.kick() after each feed update (main renders on demand),
@@ -68,8 +68,8 @@ var AOIZoneWatch = {
     { id: 'mil',   label: 'MIL AIR',    src: 'adsb.lol military',           every: 60000,   scope: 'theater' },
     { id: 'img',   label: 'IMAGERY',    src: 'Copernicus Sentinel',         every: 1800000, scope: 'zone' },
     { id: 'pass',  label: 'SAT PASSES', src: 'CelesTrak + SGP4',            every: 1800000, scope: 'multi' },
-    { id: 'wx',    label: 'WEATHER',    src: 'Open-Meteo',                  every: 900000,  scope: 'zone' },
-    { id: 'news',  label: 'NEWS',       src: 'GDELT (GNews fallback)',      every: 1800000, scope: 'zone' },
+    // p210: WEATHER row removed (Open-Meteo's free API is non-commercial only)
+    { id: 'news',  label: 'NEWS',       src: 'GDELT',                       every: 1800000, scope: 'zone' },
     { id: 'aj',    label: 'AL JAZEERA', src: 'GDELT · aljazeera.com',       every: 900000,  scope: 'theater' },
     { id: 'mkt',   label: 'MARKETS',    src: 'Polymarket',                  every: 600000,  scope: 'theater' }
   ],
@@ -388,17 +388,6 @@ var AOIZoneWatch = {
     });
   },
 
-  async poll_wx(z) {
-    const j = await this._w('meteo', { lat: z.lat, lon: z.lon });
-    const c = j.current || {};
-    ['cloud_cover', 'visibility', 'wind_speed_10m', 'wind_direction_10m', 'temperature_2m'].forEach(k => { c[k] = +c[k] || 0; });
-    const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'], dir = dirs[Math.round((c.wind_direction_10m || 0) / 45) % 8];
-    const clear = (j.hourly || []).find(h => h.cc <= 20);
-    const cond = c.cloud_cover <= 20 ? 'CLEAR — good optical imaging' : c.cloud_cover <= 60 ? 'PARTLY CLOUDY' : 'OVERCAST — radar (S1) only';
-    this._set(z.id + ':wx', 0, `☁ ${c.cloud_cover}% · vis ${Math.round((c.visibility || 0) / 1000)} km · wind ${Math.round(c.wind_speed_10m || 0)} km/h ${dir} · ${Math.round(c.temperature_2m)}°C`,
-      `${cond}<br>` + (clear ? `Next clear window (≤20% cloud): ${this._z(clear.t)}` : 'No clear window in the next 24h'));
-  },
-
   _artList(arts) {
     return arts.slice(0, 8).map(a => `<a href="${safeUrl(a.url)}" target="_blank" rel="noopener noreferrer" style="color:#9BA1A8;text-decoration:none">→ ${esc(String(a.title).slice(0, 110))}</a> <span style="color:#5C636B">${esc(a.domain || '')}</span>`).join('<br>');
   },
@@ -407,11 +396,8 @@ var AOIZoneWatch = {
     let arts = [], via = 'GDELT';
     try { const j = await this._gdelt({ q: z.newsQuery, timespan: '24h', max: 25 }); arts = j.articles || []; if (j.rateLimited) throw new Error('rate-limited'); }
     catch (e) {
-      // Fallback: operator's GNews key via existing proxy
-      const r = await fetch('/.netlify/functions/proxy-gnews?q=' + encodeURIComponent(z.gnewsQuery) + '&max=10', { signal: AbortSignal.timeout(12000) });
-      if (!r.ok) throw new Error('GDELT + GNews unavailable');
-      const g = await r.json(); via = 'GNews';
-      arts = (g.articles || []).map(a => ({ title: a.title, url: a.url, domain: a.source && a.source.name, seen: a.publishedAt }));
+      // p210: no paid-API fallback (GNews free plan is non-commercial). Say GDELT is busy.
+      throw new Error('GDELT unavailable (' + (e && e.message) + ')');
     }
     const lvl = arts.length >= 20 ? 1 : 0;
     if (lvl) this._raise('news:' + z.id + ':' + new Date().toISOString().slice(0, 13), 1, `${z.tab}: news spike — ${arts.length}+ articles in 24h`);

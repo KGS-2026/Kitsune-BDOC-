@@ -7,7 +7,7 @@
 //      every paid layer.
 //   2. Every /.netlify/functions/proxy-* was callable directly with no account
 //      at all, so paid data was free and our upstream API quotas (FIRMS, OWM,
-//      AIS, NewsAPI) could be burned by any scraper.
+//      AIS) could be burned by any scraper.
 // The browser cannot be the security boundary. This moves the decision here.
 //
 // DESIGN NOTES

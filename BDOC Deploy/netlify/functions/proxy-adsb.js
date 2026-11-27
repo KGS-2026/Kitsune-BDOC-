@@ -9,12 +9,13 @@
 //
 // Two changes:
 //   1. Send an identifying User-Agent (and Accept), per adsb.lol's usage policy.
-//   2. Fail over to opendata.adsb.fi, which serves the identical v2 schema,
-//      so a single upstream going down no longer blanks the aircraft layer.
+//   2. (p210: removed) Failover to opendata.adsb.fi. adsb.fi's open data is
+//      "for personal, non-commercial use only", and BDOC is a paid product.
+//      adsb.lol (ODbL) is the only upstream now; a failure returns an honest error.
 exports.handler = async (event) => {
   const params = event.queryStringParameters || {};
   const { lat, lon, dist } = params;
-  // p158f: ?mil=1 -> global military list (adsb.lol /v2/mil, adsb.fi fallback).
+  // p158f: ?mil=1 -> global military list (adsb.lol /v2/mil).
   // Lets the mobile card count military aircraft without a CORS-blocked direct call.
   const MIL = params.mil === '1';
 
@@ -32,14 +33,12 @@ exports.handler = async (event) => {
     'Accept': 'application/json'
   };
 
-  // Both expose the same v2 response shape. adsb.lol uses {ac:[...]},
-  // adsb.fi uses {aircraft:[...]} — normalised below so the client sees one shape.
+  // adsb.lol v2 uses {ac:[...]}; {aircraft:[...]} is still accepted below so the
+  // client sees one shape. p210: adsb.fi removed (non-commercial terms).
   const UPSTREAMS = MIL ? [
-    { name: 'adsb.lol', url: 'https://api.adsb.lol/v2/mil' },
-    { name: 'adsb.fi',  url: 'https://opendata.adsb.fi/api/v2/mil' }
+    { name: 'adsb.lol', url: 'https://api.adsb.lol/v2/mil' }
   ] : [
-    { name: 'adsb.lol', url: `https://api.adsb.lol/v2/lat/${lat}/lon/${lon}/dist/${dist}` },
-    { name: 'adsb.fi',  url: `https://opendata.adsb.fi/api/v2/lat/${lat}/lon/${lon}/dist/${dist}` }
+    { name: 'adsb.lol', url: `https://api.adsb.lol/v2/lat/${lat}/lon/${lon}/dist/${dist}` }
   ];
 
   const errors = [];

@@ -4,7 +4,7 @@
 // Sources verified live 2026-11-02:
 //   emsc     EMSC seismicportal FDSN (includes IIEES Iranian network contributions)
 //   usgs     USGS FDSN earthquakes
-//   meteo    Open-Meteo current conditions + 24h cloud cover
+//   (meteo   removed in p210: Open-Meteo's free API is for non-commercial use only)
 //   ripe     RIPE Atlas probes (public internet measurement nodes) filtered to radius
 //   ioda     IODA (Georgia Tech) internet connectivity signals — country or region
 //   iodaalerts IODA outage alerts
@@ -58,16 +58,6 @@ const SOURCES = {
       const q = f.properties || {}, c = (f.geometry && f.geometry.coordinates) || [];
       return { id: f.id, t: new Date(q.time).toISOString(), lat: +c[1], lon: +c[0], depth: +c[2], mag: +q.mag, magtype: q.magType, region: q.place, auth: 'USGS', src: 'USGS', url: q.url };
     }) };
-  },
-
-  async meteo(p) {
-    const lat = num(p.lat, 33.69, -90, 90), lon = num(p.lon, 51.72, -180, 180);
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,cloud_cover,visibility,wind_speed_10m,wind_direction_10m,weather_code&hourly=cloud_cover&forecast_days=2`;
-    const j = await getJson(url);
-    const now = Date.now();
-    const hourly = ((j.hourly && j.hourly.time) || []).map((t, i) => ({ t: t + 'Z', cc: j.hourly.cloud_cover[i] }))
-      .filter(h => Date.parse(h.t) >= now - 3600000).slice(0, 24);
-    return { current: j.current || null, hourly };
   },
 
   async ripe(p) {
@@ -162,7 +152,7 @@ const SOURCES = {
     const timespan = /^\d+[hd]$/.test(String(p.timespan || '')) ? p.timespan : '24h';
     const max = num(p.max, 15, 1, 50);
     const url = `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q)}&mode=artlist&format=json&timespan=${timespan}&maxrecords=${max}&sort=datedesc`;
-    // 6 s — GDELT is slow under load; leaves headroom before Netlify's 10 s kill. Client falls back to proxy-gnews.
+    // 6 s — GDELT is slow under load; leaves headroom before Netlify's 10 s kill. (p210: no GNews fallback; the client reports GDELT busy.)
     const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(6000) });
     if (res.status === 429) return { articles: [], rateLimited: true };
     if (!res.ok) { const e = new Error(`upstream ${res.status}`); e.status = res.status; throw e; }
@@ -188,7 +178,7 @@ const SOURCES = {
   }
 };
 
-const CACHE_S = { emsc: 300, usgs: 300, meteo: 900, ripe: 300, ioda: 300, iodaalerts: 300, imagery: 1800, milair: 30, news: 900, markets: 600 };
+const CACHE_S = { emsc: 300, usgs: 300, ripe: 300, ioda: 300, iodaalerts: 300, imagery: 1800, milair: 30, news: 900, markets: 600 };
 
 exports.handler = async (event) => {
   const headers = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };

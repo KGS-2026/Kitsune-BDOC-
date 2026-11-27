@@ -1,0 +1,7 @@
+{
+ "_about": "p210: IP2Location LITE DB1 (IPv4 -> country), compacted by tools/ip2location/build-ip-country.js. EMPTY until the LITE CSV is downloaded with a free lite.ip2location.com account and the build script is run. Data: IP2Location LITE, https://lite.ip2location.com, CC BY-SA 4.0. Required credit: 'This site or product includes IP2Location LITE data available from https://lite.ip2location.com.'",
+ "source": null,
+ "rows": 0,
+ "s": "",
+ "c": ""
+}

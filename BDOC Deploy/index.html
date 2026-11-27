@@ -100,14 +100,11 @@
 <!-- DNS prefetch for first-class data sources hit on layer toggle (cheap, ~200-400ms savings on first request each) -->
 <link rel="dns-prefetch" href="https://api.weather.gov">
 <link rel="dns-prefetch" href="https://earthquake.usgs.gov">
-<link rel="dns-prefetch" href="https://opensky-network.org">
 <link rel="dns-prefetch" href="https://celestrak.org">
-<link rel="dns-prefetch" href="https://radar.cloudflare.com">
 <link rel="dns-prefetch" href="https://services.swpc.noaa.gov">
 <link rel="dns-prefetch" href="https://overpass-api.de">
 <link rel="dns-prefetch" href="https://meri.digitraffic.fi">
 <link rel="dns-prefetch" href="https://isc.sans.edu">
-<link rel="dns-prefetch" href="https://api.rainviewer.com">
 <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet"></noscript>
 <!-- PWA: manifest + service worker registration (Phase 31 offline mode) -->
@@ -198,7 +195,7 @@ if('serviceWorker' in navigator){
 </script>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/cesium/1.146.0/Widgets/widgets.css" rel="stylesheet">
 <!-- BDOC PHASE 2 TURN 2: inline style block extracted to css/bdoc.css (2026-04-22) -->
-<link rel="stylesheet" href="css/bdoc.css?v=p187">
+<link rel="stylesheet" href="css/bdoc.css?v=p210">
 <link rel="stylesheet" href="css/bdoc-glass.css?v=p75">
 <link rel="stylesheet" href="css/bdoc-p154.css?v=p175">
 <link rel="stylesheet" href="css/bdoc-p158f.css?v=p158f">
@@ -296,6 +293,8 @@ if('serviceWorker' in navigator){
   </div>
   <!-- Phase 13b: visible error surface inside nav panel (was previously only af() toast) -->
   <div id="navError"></div>
+  <!-- p210: OSRM demo-server policy needs a public product with attribution; Nominatim and Photon need the OSM credit. Routing stays free for every visitor. -->
+  <div id="navCredit" style="font-size:7px;color:var(--text-tertiary);margin:2px 0 6px;line-height:1.4">Routes: <a href="https://project-osrm.org/" target="_blank" rel="noopener" style="color:inherit">OSRM</a> \u00B7 Addresses: Nominatim, Photon \u00B7 Map data \u00A9 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:inherit">OpenStreetMap contributors</a></div>
   <div id="navInfo" style="display:none;padding:8px;background:rgba(232,179,73,0.05);border:1px solid rgba(232,179,73,0.15);border-radius:4px;margin-bottom:8px">
     <div style="display:flex;justify-content:space-between;margin-bottom:4px">
       <span style="color:var(--text-secondary)">DISTANCE</span><span id="navDist" style="color:var(--kf);font-weight:700">--</span>
@@ -348,7 +347,7 @@ if('serviceWorker' in navigator){
     <span style="display:inline-block;width:14px;height:10px;background:#ff0000;border-radius:1px"></span><span>Extreme</span>
     <span style="display:inline-block;width:14px;height:10px;background:#E8B349;border-radius:1px"></span><span>Mix</span>
     <span style="display:inline-block;width:14px;height:10px;background:#00ccff;border-radius:1px"></span><span>Snow</span>
-    <span style="color:#555;margin-left:6px">RainViewer</span>
+    <span style="color:#555;margin-left:6px">NOAA MRMS radar · US</span>
   </div>
 </div>
 <div id="wxPlaybar" style="display:none;position:fixed;bottom:90px;left:50%;transform:translateX(-50%);z-index:91;background:rgba(10,14,26,0.95);border:1px solid rgba(0,204,0,0.2);border-radius:6px;padding:8px 14px;font-family:var(--m);user-select:none;min-width:380px">
@@ -431,7 +430,7 @@ if('serviceWorker' in navigator){
 </div>
 <!-- TOPBAR -->
 <div class="tb">
-<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p209</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
+<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p210</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
 <!-- MENU BAR (Google Earth-style) -->
 <div class="menu-bar" id="menuBar">
 <div class="menu-item">
@@ -472,6 +471,7 @@ if('serviceWorker' in navigator){
 <div class="menu-drop-item" onclick="ctxAction('measure');closeMenus()"><span>Measure Distance</span><span class="mdi-key">M</span></div>
 <div class="menu-drop-item" onclick="ctxAction('quickarrow');closeMenus()"><span>Draw Arrow</span></div>
 <div class="menu-drop-item" onclick="ctxAction('countybrief');closeMenus()"><span>🏛 County Brief</span><span class="mdi-key">pick a spot</span></div>
+<div class="menu-drop-item" onclick="if(window.bdocAcPhoto)bdocAcPhoto('');closeMenus()" title="Look up a photo of any aircraft by registration or ICAO hex. Free for everyone."><span>📷 Aircraft Photo</span><span class="mdi-key">free</span></div>
 <div class="menu-drop-item" onclick="enterBattleMode();closeMenus()"><span>Battle Tracker</span></div>
 <div class="menu-drop-item" onclick="openNetBuilder();closeMenus()"><span>🖧 Network Builder</span><span class="mdi-key">Packet Tracer</span></div>
 <div class="menu-drop-item" onclick="toggleMeshWorld();closeMenus()"><span>📡 Meshtastic World + Relay Route</span></div>
@@ -604,7 +604,7 @@ if('serviceWorker' in navigator){
 <button class="bm-btn" id="btnTerrain" onclick="toggle3DTerrain()" style="flex:1">3D Terrain</button>
 </div>
 <div style="display:flex;gap:4px;padding:0 4px 8px 4px">
-<button class="bm-btn" id="btnGoogle3d" onclick="toggleGoogle3D()" style="flex:1;color:#4285F4;border-color:rgba(66,133,244,0.3)" title="Google Photorealistic 3D Tiles via Cesium Ion (asset 2275207)">3D Photo</button>
+<button class="bm-btn" id="btnGoogle3d" hidden onclick="toggleGoogle3D()" style="flex:1;color:#4285F4;border-color:rgba(66,133,244,0.3)" title="Google Photorealistic 3D Tiles via Cesium Ion (asset 2275207). p210: hidden until the Cesium ion Commercial plan is active">3D Photo</button>
 <button class="bm-btn" id="btnIon2521176" onclick="toggleIon2521176()" style="flex:1;color:#a78bfa;border-color:rgba(167,139,250,0.3)" title="Cesium Ion asset 2521176">ION 2521176</button>
 </div>
 <div class="lg-title lg-collapse collapsed" onclick="togCat(this)">CONFLICTS <span class="lg-arrow">&#9660;</span></div>
@@ -656,7 +656,7 @@ if('serviceWorker' in navigator){
 <div class="ly" data-layer="metar" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#3FB950"></div><span class="ly-n">METAR Stations (Live Obs)</span><span class="ly-tg tg-l">NOAA</span></div>
 <div class="ly" data-layer="forecastradar" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#00cc00"></div><span class="ly-n" title="NOAA forecast rainfall, next 48 hours in 6-hour steps. Lower 48 states.">Forecast Rain (48h, US)</span><span class="ly-tg tg-l">LIVE</span></div>
 <div class="ly" data-layer="lightning" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#ffff00"></div><span class="ly-n">Lightning</span><span class="ly-tg tg-l">LIVE</span></div>
-<div class="ly" data-layer="airquality" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#00cc00"></div><span class="ly-n">Air Quality (AQI)</span><span class="ly-tg tg-l">LIVE</span></div>
+<div class="ly" data-layer="airquality" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#00cc00"></div><span class="ly-n">Air Quality (AQI)</span><span class="ly-tg tg-l">PAUSED</span></div>
 <div class="ly" data-layer="floods" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#E8B349"></div><span class="ly-n">Floods (GDACS)</span><span class="ly-tg tg-l">LIVE</span></div>
 <div class="ly" data-layer="tsunamis" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#00CED1"></div><span class="ly-n">Tsunamis (GDACS)</span><span class="ly-tg tg-l">LIVE</span></div>
 <div class="ly" data-layer="dartbuoys" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#00ddff"></div><span class="ly-n">DART Tsunami Buoys</span><span class="ly-tg tg-l">NOAA</span></div>
@@ -697,7 +697,7 @@ if('serviceWorker' in navigator){
 <div class="lg-title lg-collapse collapsed" onclick="togCat(this)">OSINT <span class="lg-arrow">&#9660;</span></div>
 <div class="lg-group closed">
 <div class="ly" data-layer="news" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#00ddff"></div><span class="ly-n">GDELT News Events</span><span class="ly-tg tg-l">LIVE</span></div>
-<div class="ly" data-layer="headlines" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#9BA1A8"></div><span class="ly-n">NewsAPI Headlines</span><span class="ly-tg tg-l">LIVE</span></div>
+<div class="ly" data-layer="headlines" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#9BA1A8"></div><span class="ly-n">Headlines (GDELT)</span><span class="ly-tg tg-l">LIVE</span></div>
 <div class="ly" data-layer="spaceweather" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#E8B339"></div><span class="ly-n">Space Weather (NOAA)</span><span class="ly-tg tg-l">LIVE</span></div>
 </div>
 <div class="lg-title lg-collapse collapsed" onclick="togCat(this)">CUSTOM LAYERS <span class="lg-arrow">&#9660;</span></div>
@@ -1562,7 +1562,9 @@ if(!window.Cesium){
 <script src="js/snapshot-client.js?v=p122"></script>
 <script src="js/modules/icon-factory.js?v=p116"></script>
 <script src="js/converters.js?v=p156g"></script>
-<script src="js/data.js?v=p207"></script>
+<script src="js/data.js?v=p210"></script>
+<script src="js/osm-cables.js?v=p210"></script>
+<script src="js/aircraft-photo.js?v=p210"></script>
 <script src="js/auth.js?v=p209"></script>
 <!-- p157: must load AFTER auth.js (needs window.BDOC_Auth.client) and BEFORE any
      layer module that fetches. Attaches the Supabase JWT to our own function
@@ -1576,7 +1578,7 @@ if(!window.Cesium){
 <!-- layers-infra.js is lazy-loaded on first toggle of powerplants/oilgas (Phase 3 Turn 2) -->
 <!-- layers-air.js is lazy-loaded on first toggle of air/forcetrack/sat/cable (Phase 3 Turn 8) -->
 <!-- layers-conflict.js is lazy-loaded on first toggle of conf/territory (Phase 3 Turn 3) -->
-<script src="js/kitsune-ai.js?v=p93"></script>
+<script src="js/kitsune-ai.js?v=p210"></script>
 <script src="js/bdoc-atak.js?v=p186"></script>
 <script>
 // ╔═══════════════════════════════════════════════════════╗
@@ -1683,7 +1685,7 @@ window.addEventListener('error',ev=>{
 window.BDOC = window.BDOC || {};
 BDOC.LazyLoader = {
   _basePath: 'js/modules/',     // change here if folder layout shifts
-  _version: 'p185c',           // MUST bump on ANY js/modules/* change. MUST ALSO MATCH the ?v= on every
+  _version: 'p210',            // MUST bump on ANY js/modules/* change. MUST ALSO MATCH the ?v= on every
                                  // /js/modules/* entry in service-worker.js PRECACHE, or the SW
                                  // serves a stale copy / misses entirely. p149 = aircraft silhouettes.
   _cache: Object.create(null),  // name → Promise<true>
@@ -2773,7 +2775,7 @@ function genPDF(){
   doc.setTextColor(120);doc.setFontSize(7);doc.setFont('courier','normal');
   doc.text('Auto-generated by KITSUNE BDOC v'+CFG.version,M,y);y+=3;
   doc.text('Not affiliated with, or endorsed by, any government.',M,y);y+=3;
-  doc.text('Sources: USGS, NASA FIRMS, ADS-B Exchange, CelesTrak, TeleGeography',M,y);
+  doc.text('Sources: USGS, NASA FIRMS, adsb.lol, CelesTrak, OpenStreetMap',M,y);
   doc.save('BDOC-Intel-Brief-'+ts.slice(0,10)+'.pdf');
   msg('sy','<b>PDF INTELLIGENCE BRIEF GENERATED</b><br>Direct PDF download. Contains aircraft summary, conflict zones, anomalies, system health.');
   EventLog.add('info','PDF intel brief generated (jsPDF)');
@@ -3205,65 +3207,31 @@ BDOC.ticker={
 };
 // Show ticker after page settles (1.2s gives boot events a chance to populate)
 setTimeout(()=>BDOC.ticker.show(),1200);
-// P154 (Travon bug #17 "live audio broken when you click a PD broadcast"):
-// the modal embedded Broadcastify's webPlayer PAGE in an iframe — a page that can
-// refuse framing, wants its own consent/ads, and gave no error signal to us. Now we
-// play the feed's direct Icecast stream (broadcastify.cdnstream1.com/<feedId>) in a
-// native <audio> element: real LIVE / BUFFERING / OFFLINE status, volume, stop.
-// If the stream errors or stalls (premium-only or offline feed) it falls back to
-// the webPlayer iframe, and the Broadcastify page link is always one click away.
-function bdocPlayScanner(feedUrl,name,color){
+// p210: scanner audio is LINK-OUT only. RadioReference/Broadcastify: using the live audio feeds in
+// a commercial app sold at a cost needs a licence from RadioReference (wiki.radioreference.com,
+// "Integrating Feeds"). BDOC used to play the Icecast stream (broadcastify.cdnstream1.com) and fall
+// back to Broadcastify's webPlayer iframe; both are gone. The scanner pins stay, and every one opens
+// the feed's own page on broadcastify.com in a new tab, where Broadcastify plays it.
+function bdocPlayScanner(feedUrl,name){
   try{
-    color=color||'#3DFFB0';
     const idMatch=String(feedUrl||'').match(/feed\/(\d+)/);
-    const feedId=idMatch?idMatch[1]:null;
-    const old=document.getElementById('bdocScannerModal');
-    if(old){try{const oa=old.querySelector('audio');if(oa){oa.pause();oa.removeAttribute('src');oa.load();}}catch(_){}old.remove();}
-    const listenUrl=feedId?'https://www.broadcastify.com/listen/feed/'+feedId:String(feedUrl||'https://www.broadcastify.com/');
-    const modal=document.createElement('div');
-    modal.id='bdocScannerModal';
-    modal.style.cssText='position:fixed;bottom:14px;right:14px;z-index:9200;background:rgba(10,13,20,0.97);border:1px solid '+color+'66;border-radius:6px;padding:14px 16px;font-family:var(--m);color:#E6E9EE;width:340px;box-shadow:0 8px 32px rgba(0,0,0,0.6)';
-    modal.innerHTML=`
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid ${color}33">
-        <div>
-          <div style="color:${color};font-size:8px;letter-spacing:2px;font-weight:700">▶ LIVE SCANNER AUDIO</div>
-          <div style="color:#E6E9EE;font-size:11px;font-weight:600;margin-top:2px">${esc(name||'Scanner feed')}</div>
-        </div>
-        <button id="bdocScanClose" style="background:none;border:none;color:#AEB4BE;font-size:18px;cursor:pointer;padding:0 4px" title="Stop and close">&times;</button>
-      </div>
-      <div id="bdocScanStatus" style="font-size:9px;letter-spacing:1.5px;color:#E8B349;margin-bottom:6px">${feedId?'CONNECTING…':'NO FEED ID'}</div>
-      <div id="bdocScanBody">${feedId?'<audio id="bdocScanAudio" controls preload="none" style="width:100%;height:34px"></audio>':''}</div>
-      <a href="${safeUrl(listenUrl)}" target="_blank" rel="noopener" style="display:block;margin-top:8px;font-size:9px;color:${color};text-decoration:none;letter-spacing:1px">↗ OPEN ON BROADCASTIFY.COM</a>
-      <div style="margin-top:6px;font-size:8px;color:#8B919A;line-height:1.4">Feeds go offline when the volunteer's scanner is down; some are Premium-only.</div>`;
-    document.body.appendChild(modal);
-    const statusEl=modal.querySelector('#bdocScanStatus');
-    const setStatus=(t,c)=>{statusEl.textContent=t;statusEl.style.color=c||'#E8B349'};
-    modal.querySelector('#bdocScanClose').onclick=()=>{try{const au=modal.querySelector('audio');if(au){au.pause();au.removeAttribute('src');au.load();}}catch(_){}modal.remove();};
-    if(!feedId)return;
-    const au=modal.querySelector('audio');
-    let fellBack=false;
-    const fallback=(why)=>{
-      if(fellBack||!modal.isConnected)return;fellBack=true;
-      try{au.pause();au.removeAttribute('src');au.load();}catch(_){}
-      setStatus('DIRECT STREAM '+why+' — TRYING BROADCASTIFY PLAYER','#FF8A3D');
-      modal.querySelector('#bdocScanBody').innerHTML='<iframe src="https://www.broadcastify.com/webPlayer/'+feedId+'" width="100%" height="64" frameborder="0" allow="autoplay" style="border-radius:3px;background:#000" title="Live scanner audio"></iframe>';
-    };
-    au.addEventListener('playing',()=>setStatus('● LIVE','#3DFFB0'));
-    au.addEventListener('waiting',()=>{if(!fellBack)setStatus('BUFFERING…')});
-    au.addEventListener('error',()=>fallback('UNAVAILABLE'));
-    au.volume=0.85;
-    au.src='https://broadcastify.cdnstream1.com/'+feedId;
-    const pr=au.play();
-    if(pr&&pr.catch)pr.catch(err=>{
-      if(err&&err.name==='NotAllowedError')setStatus('PRESS ▶ TO START AUDIO');
-      else fallback('FAILED');
-    });
-    setTimeout(()=>{if(modal.isConnected&&!fellBack&&au.readyState<3&&!au.paused)fallback('TIMED OUT');},12000);
-    if(typeof plausible==='function')plausible('Scanner Played',{props:{name:name,feed_id:feedId||'unknown'}});
-  }catch(e){console.warn('[Scanner]',e);if(typeof af==='function')af('var(--rd)','Scanner audio failed: '+esc(e.message))}
+    const listenUrl=idMatch?'https://www.broadcastify.com/listen/feed/'+idMatch[1]:'https://www.broadcastify.com/';
+    window.open(listenUrl,'_blank','noopener,noreferrer');
+    if(typeof plausible==='function')plausible('Scanner Opened',{props:{name:String(name||''),feed_id:idMatch?idMatch[1]:'unknown'}});
+  }catch(e){console.warn('[Scanner]',e)}
 }
 // Phase 5C (2026-05-04): Changelog popup wired to top-bar BUILD pill — deploy verification at a glance.
 const _BDOC_CHANGELOG=[
+  {ver:'p210 (2026-11-27) — DATA SOURCES CLEANED UP FOR A PAID APP',items:[
+    'Map credits show at the bottom right again, as the map providers require',
+    'Undersea cables come from OpenStreetMap; the landing layer now shows where mapped cables end',
+    'Rain radar comes from NOAA (United States); headlines come from GDELT; aircraft come from adsb.lol',
+    'Wildlife hazard and plant sightings come from GBIF, open-licence records only, each crediting its observer',
+    'Aircraft photos: new free Aircraft Photo lookup in the Tools menu, for everyone, credited to each Planespotters.net photographer',
+    'Scanner pins open the feed on the Broadcastify site',
+    'Internet Health shows the charts Cloudflare Radar publishes for embedding',
+    'Air quality and 3D Photo are paused until they run on sources licensed for a paid app'
+  ]},
   {ver:'p209 (2026-11-27) — ANNUAL PLANS ARE BACK',items:[
     'Each paid plan has an Annual button again under the monthly one: Operator $99.99/yr, Analyst $299.99/yr, Command $4,999/yr',
     'The military and veteran 50% discount applies to annual plans the same way it applies to monthly',
@@ -3741,7 +3709,7 @@ function togLy(el){
   if(ly==='econintel'){if(layers.econintel)loadEconIntel();else hideEconWidget()}
   if(ly==='airquality'){if(layers.airquality)loadAirQuality();else{aqiEnts.forEach(e=>V.entities.remove(e));aqiEnts=[]}}
   if(ly==='news'){if(layers.news){BDOC.layerLoadFx.start('news');loadGDELTNews();}else{newsEnts.forEach(e=>V.entities.remove(e));newsEnts=[];document.getElementById('newsV').textContent='--';if(loadGDELTNews._interval){clearInterval(loadGDELTNews._interval);loadGDELTNews._interval=null}}}
-  if(ly==='headlines'){if(layers.headlines)loadNewsAPI();else{headlineEnts.forEach(e=>V.entities.remove(e));headlineEnts=[];document.getElementById('headlineV').textContent='--'}}
+  if(ly==='headlines'){if(layers.headlines)loadHeadlines();else{headlineEnts.forEach(e=>V.entities.remove(e));headlineEnts=[];document.getElementById('headlineV').textContent='--'}}
   if(ly==='spaceweather'){if(layers.spaceweather)loadSpaceWeather();else{spwxEnts.forEach(e=>V.entities.remove(e));spwxEnts=[];document.getElementById('spwxV').textContent='--'}}
   if(ly==='skybridge'){if(layers.skybridge){BDOC.layerLoadFx.start('skybridge');BDOC.LazyLoader.load('skybridge').then(()=>window.Skybridge.enable()).then(()=>BDOC.layerLoadFx.done('skybridge',true)).catch(e=>{console.warn('[lazy skybridge]',e);BDOC.layerLoadFx.done('skybridge',false);af('var(--rd)','Skybridge failed to load')})}else if(window.Skybridge)Skybridge.disable()}
   if(ly==='meshworld'){if(layers.meshworld){BDOC.layerLoadFx.start('meshworld');BDOC.LazyLoader.load('mesh-world').then(()=>window.MeshWorld.enable()).then(()=>BDOC.layerLoadFx.done('meshworld',!!(window.MeshWorld&&MeshWorld.data))).catch(e=>{console.warn('[lazy mesh-world]',e);BDOC.layerLoadFx.done('meshworld',false);af('var(--rd)','Meshtastic World failed to load')})}else if(window.MeshWorld)MeshWorld.disable()}
@@ -4243,115 +4211,14 @@ function aqiLevel(aqi){
   return 'HAZARDOUS';
 }
 async function loadAirQuality(){
+  // p210: OFF. Both sources this layer used forbid paid apps: WAQI ("The data can not be used in
+  // paid applications or services", aqicn.org/api/tos) and Open-Meteo's free API ("for
+  // non-commercial use"; the commercial plan is $29/mo). proxy-waqi was deleted. The layer comes
+  // back when it runs on a source licensed for a paid app (US EPA AirNow is the candidate).
   if(!V)return;
   aqiEnts.forEach(e=>V.entities.remove(e));aqiEnts=[];
-  try{
-    // WAQI map station feed — free, no auth, world cities
-    // p83 (2026-07-20): WAQI 'demo' token is DEAD upstream ({"status":"error","data":"Invalid key"}
-    // from both /v2/map/bounds and /feed/geo) — layer was silently empty. Proxy stays primary
-    // (lights up when WAQI_TOKEN is configured in Netlify env); fallback is Open-Meteo Air
-    // Quality API (keyless, CORS-open, batched coords) over a curated global city grid.
-    // Data-gated, not status-gated: WAQI returns HTTP 200 for "Invalid key".
-    let res=await fetch('/.netlify/functions/proxy-waqi?latlng=-60,-180,70,180',{signal:AbortSignal.timeout(15000)}).catch(()=>null);
-    let waqiOk=false;
-    if(res&&res.ok){
-      const probe=await res.clone().json().catch(()=>null);
-      waqiOk=!!(probe&&probe.status==='ok'&&Array.isArray(probe.data)&&probe.data.length);
-    }
-    if(!waqiOk){
-      // Fallback: curated major city AQI via Open-Meteo (keyless, CORS-open, one batched call)
-      const cities=[
-        {n:'New York',lat:40.71,lon:-74.01},{n:'Los Angeles',lat:34.05,lon:-118.24},{n:'Chicago',lat:41.88,lon:-87.63},
-        {n:'Houston',lat:29.76,lon:-95.37},{n:'Atlanta',lat:33.75,lon:-84.39},{n:'London',lat:51.51,lon:-0.13},
-        {n:'Paris',lat:48.86,lon:2.35},{n:'Beijing',lat:39.91,lon:116.39},{n:'Delhi',lat:28.61,lon:77.21},
-        {n:'Tokyo',lat:35.68,lon:139.69},{n:'Mumbai',lat:19.08,lon:72.88},{n:'Shanghai',lat:31.23,lon:121.47},
-        {n:'Seoul',lat:37.57,lon:126.98},{n:'Bangkok',lat:13.76,lon:100.50},{n:'Jakarta',lat:-6.21,lon:106.85},
-        {n:'Cairo',lat:30.04,lon:31.24},{n:'Lagos',lat:6.52,lon:3.38},{n:'Mexico City',lat:19.43,lon:-99.13},
-        {n:'Sao Paulo',lat:-23.55,lon:-46.63},{n:'Moscow',lat:55.76,lon:37.62},{n:'Dubai',lat:25.20,lon:55.27},
-        {n:'Singapore',lat:1.35,lon:103.82},{n:'Sydney',lat:-33.87,lon:151.21},{n:'Berlin',lat:52.52,lon:13.41},
-        {n:'Istanbul',lat:41.01,lon:28.98},{n:'Karachi',lat:24.86,lon:67.01},{n:'Dhaka',lat:23.81,lon:90.41},
-        {n:'Lahore',lat:31.55,lon:74.34},{n:'Riyadh',lat:24.71,lon:46.68},{n:'Tehran',lat:35.69,lon:51.39},
-        {n:'Baghdad',lat:33.31,lon:44.37},{n:'Kyiv',lat:50.45,lon:30.52},{n:'Warsaw',lat:52.23,lon:21.01},
-        {n:'Madrid',lat:40.42,lon:-3.70},{n:'Rome',lat:41.90,lon:12.50},{n:'Johannesburg',lat:-26.20,lon:28.05},
-        {n:'Nairobi',lat:-1.29,lon:36.82},{n:'Lima',lat:-12.05,lon:-77.04},{n:'Bogota',lat:4.71,lon:-74.07},
-        {n:'Santiago',lat:-33.45,lon:-70.67},{n:'Buenos Aires',lat:-34.60,lon:-58.38},{n:'Toronto',lat:43.65,lon:-79.38},
-        {n:'Denver',lat:39.74,lon:-104.99},{n:'Phoenix',lat:33.45,lon:-112.07},{n:'Seattle',lat:47.61,lon:-122.33},
-        {n:'Miami',lat:25.76,lon:-80.19},{n:'Dallas',lat:32.78,lon:-96.80},{n:'Ho Chi Minh City',lat:10.82,lon:106.63},
-      ];
-      // One batched Open-Meteo request: comma-separated lat/lon arrays → array of results
-      const lats=cities.map(c=>c.lat).join(','),lons=cities.map(c=>c.lon).join(',');
-      const omr=await fetch('https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+lats+'&longitude='+lons+'&current=us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide',{signal:AbortSignal.timeout(15000)});
-      if(!omr.ok)throw new Error('Open-Meteo AQ '+omr.status);
-      const om=await omr.json();
-      const rows=Array.isArray(om)?om:[om];
-      let count=0;
-      rows.forEach((row,i)=>{
-        const c=cities[i];
-        if(!c||!row||!row.current)return;
-        const aqi=Math.round(row.current.us_aqi);if(!isFinite(aqi)||aqi<0)return;
-        const pols={'PM2.5':row.current.pm2_5,'PM10':row.current.pm10,'O3':row.current.ozone,'NO2':row.current.nitrogen_dioxide};
-        let dom=null,dv=-1;for(const k in pols){if(pols[k]!=null&&pols[k]>dv){dv=pols[k];dom=k}}
-        c.dom=dom?dom+' \u2014 '+dv.toFixed(1)+' \u00B5g/m\u00B3':null;
-        const col=aqiColor(aqi);const lev=aqiLevel(aqi);
-        aqiEnts.push(V.entities.add({
-          position:Cesium.Cartesian3.fromDegrees(c.lon,c.lat),
-          point:{pixelSize:12,color:Cesium.Color.fromCssColorString(col).withAlpha(0.7),outlineColor:Cesium.Color.fromCssColorString(col),outlineWidth:2,disableDepthTestDistance:5e6},
-          label:{text:`${aqi}`,font:'bold 11px JetBrains Mono',fillColor:Cesium.Color.WHITE,outlineColor:Cesium.Color.BLACK,outlineWidth:2,style:Cesium.LabelStyle.FILL_AND_OUTLINE,verticalOrigin:Cesium.VerticalOrigin.BOTTOM,pixelOffset:new Cesium.Cartesian2(0,-10),scaleByDistance:new Cesium.NearFarScalar(5e5,1,5e6,0.4),disableDepthTestDistance:5e6},
-          description:`<div style="font-family:'JetBrains Mono',monospace;font-size:11px;max-width:400px;background:#0a0e14;padding:14px;border-radius:2px;border:1px solid ${col}22;color:#c8ccd6">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #1e2436">
-              <div>
-                <div style="color:${col};font-size:14px;font-weight:700;letter-spacing:1px">${esc(c.n)}</div>
-                <div style="color:#4a5068;font-size:9px;margin-top:2px;letter-spacing:1.5px">AIR QUALITY INDEX</div>
-              </div>
-              <div style="text-align:right">
-                <div style="color:${col};font-size:22px;font-weight:700">${aqi}</div>
-                <div style="color:${col};font-size:8px;font-weight:600">${lev}</div>
-              </div>
-            </div>
-            ${c.dom?'<table style="width:100%;border-collapse:collapse;font-size:10px;color:#7a8194"><tr><td style="padding:3px 0;width:40%"><b style="color:#4a5068">DOMINANT</b></td><td style="color:#c8ccd6">'+esc(String(c.dom).toUpperCase())+'</td></tr></table>':''}
-            <div style="margin-top:8px;height:6px;background:#1e2436;border-radius:3px;overflow:hidden"><div style="height:100%;width:${Math.min(aqi/3,100)}%;background:#00cc00;border-radius:3px"></div></div>
-            <div style="display:flex;justify-content:space-between;font-size:7px;color:#4a5068;margin-top:2px"><span>Good</span><span>Moderate</span><span>Unhealthy</span><span>Hazardous</span></div>
-            <div style="margin-top:8px;font-size:7px;color:#1e2436;letter-spacing:1px;text-align:right">KITSUNE BDOC \u2014 OPEN-METEO</div>
-          </div>`,
-          show:layers.airquality
-        }));
-        count++;
-      });
-      af('var(--gn)',`Air Quality: ${count} cities monitored via Open-Meteo (US AQI)`);
-      EventLog.add('info',`AQI layer: ${count} cities loaded`);
-      return;
-    }
-    const data=await res.json();
-    if(!data||!Array.isArray(data.data))return;
-    let count=0;
-    data.data.slice(0,500).forEach(s=>{
-      const aqi=parseInt(s.aqi);if(isNaN(aqi)||aqi<0)return;
-      const lat=s.lat,lon=s.lon;
-      if(isNaN(lat)||isNaN(lon))return;
-      const col=aqiColor(aqi);const lev=aqiLevel(aqi);
-      aqiEnts.push(V.entities.add({
-        position:Cesium.Cartesian3.fromDegrees(lon,lat),
-        point:{pixelSize:8+Math.min(aqi/25,8),color:Cesium.Color.fromCssColorString(col).withAlpha(0.6),outlineColor:Cesium.Color.fromCssColorString(col),outlineWidth:1.5,disableDepthTestDistance:5e6},
-        label:aqi>=100?{text:`${aqi}`,font:'bold 10px JetBrains Mono',fillColor:Cesium.Color.fromCssColorString(col),outlineColor:Cesium.Color.BLACK,outlineWidth:2,style:Cesium.LabelStyle.FILL_AND_OUTLINE,verticalOrigin:Cesium.VerticalOrigin.BOTTOM,pixelOffset:new Cesium.Cartesian2(0,-8),scaleByDistance:new Cesium.NearFarScalar(3e5,1,5e6,0.3)}:undefined,
-        description:`<div style="font-family:'JetBrains Mono',monospace;font-size:11px;max-width:380px;background:#0a0e14;padding:12px;border-radius:2px;border:1px solid ${col}22;color:#c8ccd6">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #1e2436">
-            <div style="color:${col};font-size:13px;font-weight:700">${s.station&&s.station.name?esc(s.station.name):'Station'}</div>
-            <div style="color:${col};font-size:18px;font-weight:700">${aqi}</div>
-          </div>
-          <div style="color:${col};font-size:9px;font-weight:600;letter-spacing:1px">${lev}</div>
-          <div style="margin-top:6px;height:4px;background:#1e2436;border-radius:2px;overflow:hidden"><div style="height:100%;width:${Math.min(aqi/3,100)}%;background:#00cc00"></div></div>
-          <div style="margin-top:6px;font-size:7px;color:#1e2436;letter-spacing:1px;text-align:right">WAQI</div>
-        </div>`,
-        show:layers.airquality
-      }));
-      count++;
-    });
-    af('var(--gn)',`Air Quality: ${count} stations monitored via WAQI`);
-    EventLog.add('info',`AQI layer: ${count} stations loaded`);
-  }catch(e){
-    console.warn('[AQI] Load failed:',e);
-    af('var(--rd)','Air Quality: failed to load AQI data');
-  }
+  af('var(--yl)','Air quality is paused while it moves to a data source licensed for paid apps');
+  try{EventLog.add('info','AQI layer paused (p210 licence clean-up)')}catch(_){}
 }
 // [Phase 2 Turn 9] loadConflicts moved to js/modules/layers-conflict.js
 // ═══ GDELT NEWS EVENTS (Phase 4a) ═══
@@ -4569,8 +4436,10 @@ const IntelTicker={
 
 // [Phase 2 Turn 9] Territory control overlay moved to js/modules/layers-conflict.js
 // ═══ WEATHER RADAR / CLOUDS / IR THERMAL LAYERS ═══
-// Uses RainViewer (free, no API key) for global precipitation radar,
-// infrared satellite imagery, and NEXRAD composite
+// p210: radar is NOAA MRMS base reflectivity (US government, public domain) from
+// mapservices.weather.noaa.gov, the host the forecast-rain layer already uses. It covers the
+// lower 48, Alaska, Hawaii and the Caribbean; elsewhere the radar layer is empty. RainViewer
+// (global, but "free for personal or educational use" only) is gone, and so is its proxy case.
 // BUG FIX: Use object map instead of window[] for weather layer references
 const _wxLayers={_radarLayer:null,_cloudsLayer:null,_tempLayer:null,_windLayer:null,_forecastLayer:null,_deforestLayer:null,_sentinelLayer:null};
 let _radarTimer=null;
@@ -4581,18 +4450,8 @@ function removeWeatherLayer(layerName){
   }
   if(layerName==='_radarLayer'&&_radarTimer){clearTimeout(_radarTimer);_radarTimer=null}
 }
-// Fetch RainViewer weather maps JSON — proxy with direct fallback
-async function fetchRainViewer(){
-  try{
-    const r=await fetch('/.netlify/functions/proxy-weather?type=maps');
-    if(!r.ok)throw new Error('proxy '+r.status);
-    return await r.json();
-  }catch(e){
-    console.warn('[Weather] Proxy failed, using direct API:',e.message);
-    const r=await fetch('https://api.rainviewer.com/public/weather-maps.json');
-    return await r.json();
-  }
-}
+// NOAA MRMS base reflectivity (ImageServer). No time parameter = the latest image.
+const NOAA_RADAR='https://mapservices.weather.noaa.gov/eventdriven/rest/services/radar/radar_base_reflectivity_time/ImageServer/exportImage';
 // ═══ ANIMATED WEATHER RADAR ENGINE ═══
 const WxRadar={
   frames:[],        // {time,path,layer} for each radar frame
@@ -4605,25 +4464,19 @@ const WxRadar={
     if(!V)return;
     this.destroy();
     try{
-      const apiData=await fetchRainViewer();
-      const host=apiData.host||'https://tilecache.rainviewer.com';
-      const radarFrames=apiData.radar?.past||[];
-      if(radarFrames.length===0){af('var(--yl)','Weather radar: no frames available');return}
-      // Create an imagery layer for each frame
-      radarFrames.forEach((f,i)=>{
-        const layer=V.imageryLayers.addImageryProvider(
-          new Cesium.UrlTemplateImageryProvider({
-            url:`${host}${f.path}/512/{z}/{x}/{y}/4/1_1.png`,
-            maximumLevel:7,
-            minimumLevel:2,
-            credit:'RainViewer'
-          })
-        );
-        layer.alpha=0;  // all hidden initially
-        layer.brightness=1.3;
-        layer._isBDOCWeather=true;
-        this.frames.push({time:f.time,path:f.path,layer:layer});
-      });
+      // One frame: the latest MRMS mosaic. Refreshed every 5 minutes below.
+      const usBox=Cesium.Rectangle.fromDegrees(-180,10,-60,72);
+      const stamp=Math.floor(Date.now()/300000)*300000; // 5-min cache key so tiles refresh
+      const layer=V.imageryLayers.addImageryProvider(
+        new Cesium.UrlTemplateImageryProvider({
+          url:NOAA_RADAR+'?bbox={westDegrees},{southDegrees},{eastDegrees},{northDegrees}&bboxSR=4326&imageSR=4326&size=256,256&format=png&f=image&_t='+stamp,
+          tilingScheme:new Cesium.GeographicTilingScheme(),
+          rectangle:usBox,maximumLevel:9,
+          credit:'NOAA/NWS MRMS radar'
+        })
+      );
+      layer.alpha=0;layer._isBDOCWeather=true;
+      this.frames.push({time:stamp/1000,path:'mrms',layer:layer});
       // Show latest frame
       this.current=this.frames.length-1;
       this.frames[this.current].layer.alpha=this.opacity;
@@ -4633,8 +4486,8 @@ const WxRadar={
       this._updateTimeLabel();
       document.getElementById('wxPlaybar').style.display='block';
       const ts=new Date(this.frames[this.current].time*1000);
-      af('var(--gn)',`Weather radar: ${this.frames.length} frames loaded (${ts.toLocaleTimeString()}) — press play to animate`);
-      EventLog.add('info',`Weather radar: ${this.frames.length} frames — RainViewer`);
+      af('var(--gn)','Weather radar: latest NOAA mosaic (US, refreshes every 5 min)');
+      EventLog.add('info','Weather radar: NOAA MRMS latest mosaic (US)');
       // Auto-refresh every 5 minutes
       if(_radarTimer){clearTimeout(_radarTimer);_radarTimer=null}
       _radarTimer=setTimeout(()=>{_radarTimer=null;if(layers.weather)WxRadar.load()},300000);
@@ -4724,42 +4577,17 @@ const WxClouds={
   async load(){
     if(!V)return;this.destroy();
     try{
-      const data=await fetchRainViewer();
-      console.log('[BDOC Clouds] RainViewer response:',data);
-      const host=data.host||'https://tilecache.rainviewer.com';
-      const satFrames=data.satellite?.infrared||[];
-      if(satFrames.length===0){
-        // Phase 16 fix: when RainViewer returns no IR frames, fall back to NOAA GOES global infrared mosaic
-        console.warn('[BDOC Clouds] RainViewer infrared empty — falling back to NOAA GOES IR');
-        try{
-          const goesLayer=V.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({
-            // p163s: SSEC renamed the product; globalcomp_ir now 404s on every tile, globalir is the global IR mosaic.
-            url:'https://realearth.ssec.wisc.edu/api/image?products=globalir&x={x}&y={y}&z={z}',
-            maximumLevel:6,minimumLevel:0,credit:'NOAA GOES (SSEC)'
-          }));
-          goesLayer.alpha=this.opacity;goesLayer.brightness=1.4;goesLayer._isBDOCWeather=true;
-          this.frames.push({time:Date.now()/1000,layer:goesLayer});
-          af('var(--bl)','Cloud cover: NOAA GOES IR fallback active (static frame)');
-          EventLog.add('info','Cloud cover: NOAA GOES fallback');
-        }catch(e2){af('var(--yl)','Cloud cover: RainViewer empty + NOAA fallback failed ('+e2.message+')')}
-        return;
-      }
-      satFrames.forEach(f=>{
-        const layer=V.imageryLayers.addImageryProvider(
-          new Cesium.UrlTemplateImageryProvider({
-            url:`${host}${f.path}/512/{z}/{x}/{y}/0/0_0.png`,
-            maximumLevel:7,minimumLevel:2,credit:'RainViewer Satellite'
-          })
-        );
-        layer.alpha=0;layer.brightness=1.2;layer._isBDOCWeather=true;
-        this.frames.push({time:f.time,layer:layer});
-      });
-      this.current=this.frames.length-1;
-      this.frames[this.current].layer.alpha=this.opacity;
-      af('var(--bl)',`Cloud cover: ${this.frames.length} satellite frames loaded — animating`);
-      EventLog.add('info',`Cloud cover: ${this.frames.length} IR satellite frames`);
-      // Auto-play cloud animation
-      this.play();
+      // p210: RainViewer satellite frames removed (non-commercial terms). The GOES IR global
+      // mosaic that used to be the fallback is now the only source (single static frame).
+      const goesLayer=V.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({
+        // p163s: SSEC renamed the product; globalcomp_ir now 404s on every tile, globalir is the global IR mosaic.
+        url:'https://realearth.ssec.wisc.edu/api/image?products=globalir&x={x}&y={y}&z={z}',
+        maximumLevel:6,minimumLevel:0,credit:'NOAA GOES (SSEC RealEarth)'
+      }));
+      goesLayer.alpha=this.opacity;goesLayer.brightness=1.4;goesLayer._isBDOCWeather=true;
+      this.frames.push({time:Date.now()/1000,layer:goesLayer});
+      af('var(--bl)','Cloud cover: NOAA GOES infrared (global, latest)');
+      EventLog.add('info','Cloud cover: NOAA GOES IR via SSEC RealEarth');
     }catch(e){console.error('[Weather] Cloud load failed:',e);af('var(--yl)','Cloud cover: failed — '+esc(e.message))}
   },
   destroy(){
@@ -5710,78 +5538,18 @@ function disconnectAISstream(){
 }
 // Update vessel count stat every 5s when streaming
 setInterval(()=>{if(_aisWS&&_aisWS.readyState===WebSocket.OPEN){const el=document.getElementById('vesselV');if(el)el.textContent=_aisVesselMap.size.toLocaleString()}},5000);
-// ═══ NEWSAPI — TOP HEADLINES ═══
-async function loadNewsAPI(){
+// ═══ HEADLINES (GDELT) ═══
+// p210: NewsAPI removed. Its free Developer plan "cannot be used in a staging or production
+// environment" and the cheapest plan that covers a paid product is $449/mo. GDELT is free for
+// commercial use with citation and was already the fallback, so it is now the only source.
+async function loadHeadlines(){
   if(!V)return;
   headlineEnts.forEach(e=>V.entities.remove(e));headlineEnts=[];
-  try{
-    // NewsAPI top headlines — military, conflict, disaster focus
-    const queries=['military','war','disaster','attack','missile'];
-    const q=queries[Math.floor(Math.random()*queries.length)];
-    // Routed through Netlify Function — NewsAPI's free tier blocks browser-origin requests (CORS) and the key stays server-side.
-    const res=await fetch(`/api/proxy-news?q=${encodeURIComponent(q)}&sortBy=publishedAt&pageSize=50&language=en`,{signal:AbortSignal.timeout(15000)});
-    if(!res.ok)throw new Error('NewsAPI '+res.status);
-    const data=await res.json();
-    if(!data.articles||data.articles.length===0){af('var(--yl)','NewsAPI: no articles found');return}
-    // NewsAPI doesn't provide coordinates — geocode from title/description mentions
-    const geoKeywords={
-      'Ukraine':{lat:48.38,lon:31.17},'Kyiv':{lat:50.45,lon:30.52},'Russia':{lat:55.75,lon:37.62},'Moscow':{lat:55.76,lon:37.62},
-      'Israel':{lat:31.77,lon:35.23},'Gaza':{lat:31.50,lon:34.47},'Iran':{lat:35.69,lon:51.39},'Tehran':{lat:35.69,lon:51.39},
-      'China':{lat:39.90,lon:116.40},'Beijing':{lat:39.90,lon:116.40},'Taiwan':{lat:25.03,lon:121.57},'Taipei':{lat:25.03,lon:121.57},
-      'Syria':{lat:33.51,lon:36.29},'Damascus':{lat:33.51,lon:36.29},'Yemen':{lat:15.37,lon:44.19},
-      'North Korea':{lat:39.02,lon:125.75},'Pyongyang':{lat:39.02,lon:125.75},'South Korea':{lat:37.57,lon:126.98},'Seoul':{lat:37.57,lon:126.98},
-      'Afghanistan':{lat:34.53,lon:69.17},'Kabul':{lat:34.53,lon:69.17},'Iraq':{lat:33.31,lon:44.37},'Baghdad':{lat:33.31,lon:44.37},
-      'Pakistan':{lat:33.69,lon:73.04},'India':{lat:28.61,lon:77.21},'Japan':{lat:35.68,lon:139.69},'Tokyo':{lat:35.68,lon:139.69},
-      'Pentagon':{lat:38.87,lon:-77.06},'Washington':{lat:38.90,lon:-77.04},'New York':{lat:40.71,lon:-74.01},
-      'London':{lat:51.51,lon:-0.13},'Paris':{lat:48.86,lon:2.35},'Berlin':{lat:52.52,lon:13.41},
-      'Sudan':{lat:15.59,lon:32.53},'Libya':{lat:32.90,lon:13.18},'Somalia':{lat:2.05,lon:45.32},
-      'Myanmar':{lat:16.87,lon:96.20},'Philippines':{lat:14.60,lon:120.98},'Mexico':{lat:19.43,lon:-99.13},
-      'Turkey':{lat:39.93,lon:32.86},'Ankara':{lat:39.93,lon:32.86},'Egypt':{lat:30.04,lon:31.24},'Cairo':{lat:30.04,lon:31.24},
-      'Saudi Arabia':{lat:24.77,lon:46.74},'Riyadh':{lat:24.77,lon:46.74},'UAE':{lat:25.20,lon:55.27},'Dubai':{lat:25.20,lon:55.27},
-      'NATO':{lat:50.88,lon:4.42},'Brussels':{lat:50.85,lon:4.35},'Poland':{lat:52.23,lon:21.01},'Romania':{lat:44.43,lon:26.10},
-      'Hawaii':{lat:21.31,lon:-157.86},'Guam':{lat:13.44,lon:144.79},'Arctic':{lat:71.0,lon:25.0},'Antarctica':{lat:-75.0,lon:0.0},
-    };
-    let count=0;
-    const placed=new Set();
-    data.articles.forEach(art=>{
-      const text=(art.title||'')+' '+(art.description||'');
-      let geo=null;
-      for(const[kw,coords]of Object.entries(geoKeywords)){
-        if(text.includes(kw)){geo=coords;break}
-      }
-      if(!geo)return;
-      const key=`${geo.lat.toFixed(1)}_${geo.lon.toFixed(1)}`;
-      if(placed.has(key))return; // one marker per location
-      placed.add(key);
-      // Slight jitter to prevent overlap
-      const jlat=geo.lat+(Math.random()-0.5)*0.5;
-      const jlon=geo.lon+(Math.random()-0.5)*0.5;
-      const col='#9BA1A8';
-      const timeAgo=art.publishedAt?new Date(art.publishedAt).toLocaleString():'Unknown';
-      headlineEnts.push(V.entities.add({
-        position:Cesium.Cartesian3.fromDegrees(jlon,jlat),
-        billboard:{image:buildNewsSVG('#9BA1A8'),width:22,height:22,scaleByDistance:new Cesium.NearFarScalar(1e5,1,8e6,0.3),heightReference:Cesium.HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:5e6},
-        label:{text:(art.title||'').substring(0,30),font:'None11px JetBrains Mono',fillColor:Cesium.Color.fromCssColorString(col),outlineColor:Cesium.Color.BLACK,outlineWidth:2,style:Cesium.LabelStyle.FILL_AND_OUTLINE,verticalOrigin:Cesium.VerticalOrigin.TOP,pixelOffset:new Cesium.Cartesian2(0,14),scaleByDistance:new Cesium.NearFarScalar(2e5,1,5e6,0),disableDepthTestDistance:5e6},
-        description:`<div style="font-family:'JetBrains Mono',monospace;font-size:11px;max-width:420px;background:#0a0e14;padding:14px;border-radius:2px;border:1px solid ${col}22;color:#c8ccd6">
-          <div style="color:${col};font-size:13px;font-weight:700;line-height:1.4">${esc(art.title)}</div>
-          <div style="color:#4a5068;font-size:9px;margin-top:4px">${esc(art.source?.name||'Unknown')} \u2022 ${esc(timeAgo)}</div>
-          <div style="color:#7a8194;margin-top:8px;line-height:1.5;font-size:10px">${esc((art.description||'').substring(0,300))}</div>
-          ${art.url?'<a href="'+safeUrl(art.url)+'" target="_blank" rel="noopener noreferrer" style="display:block;margin-top:10px;padding:6px;text-align:center;background:#0a0e14;color:'+col+';border:1px solid '+col+'33;border-radius:2px;font-size:9px;text-decoration:none;letter-spacing:1px">READ FULL ARTICLE \u2197</a>':''}
-          <div style="margin-top:8px;font-size:7px;color:#1e2436;letter-spacing:1px;text-align:right">KITSUNE BDOC \u2014 NewsAPI</div>
-        </div>`,
-        show:layers.headlines
-      }));
-      count++;
-    });
-    document.getElementById('headlineV').textContent=count;
-    af('var(--pr)',`NewsAPI: ${count} geolocated headlines from ${data.articles.length} articles`);
-    EventLog.add('info',`NewsAPI headlines: ${count} plotted`);
-  }catch(e){
-    console.warn('[NewsAPI] Failed — falling back to GDELT:',e.message);
-    // Auto-fallback: load GDELT geocoded news into the headlines layer
+  {
+    // GDELT geocoded news into the headlines layer
     try{
       const gr=await fetch('/.netlify/functions/proxy-gdelt?query=war+OR+attack+OR+military+OR+disaster+OR+earthquake+OR+missile&timespan=24h&maxpoints=120',{signal:AbortSignal.timeout(15000)});
-      if(!gr.ok)throw new Error('GDELT fallback '+gr.status);
+      if(!gr.ok)throw new Error('GDELT '+gr.status);
       const gd=await gr.json();
       if(!gd.features||!gd.features.length){af('var(--yl)','Headlines: no events in GDELT 24h window');return;}
       const col='#9BA1A8';
@@ -5800,16 +5568,16 @@ async function loadNewsAPI(){
             <div style="color:${col};font-size:13px;font-weight:700;line-height:1.4">${esc(headline)}</div>
             <div style="color:#4a5068;font-size:9px;margin-top:4px">GDELT OSINT · ${esc(locName)}</div>
             ${link?'<a href="'+safeUrl(link)+'" target="_blank" rel="noopener noreferrer" style="display:block;margin-top:10px;padding:6px;text-align:center;background:#0a0e14;color:'+col+';border:1px solid '+col+'33;border-radius:2px;font-size:9px;text-decoration:none;letter-spacing:1px">READ FULL ARTICLE ↗</a>':''}
-            <div style="margin-top:8px;font-size:7px;color:#1e2436;letter-spacing:1px;text-align:right">KITSUNE BDOC — GDELT (NewsAPI fallback)</div>
+            <div style="margin-top:8px;font-size:7px;color:#1e2436;letter-spacing:1px;text-align:right">KITSUNE BDOC — GDELT Project (gdeltproject.org)</div>
           </div>`,
           show:layers.headlines
         }));
         count++;
       });
       document.getElementById('headlineV').textContent=count;
-      af('var(--pr)',`Headlines: ${count} GDELT events (NewsAPI unavailable — using OSINT fallback)`);
+      af('var(--pr)',`Headlines: ${count} GDELT events`);
     }catch(fe){
-      af('var(--yl)','Headlines: both NewsAPI and GDELT fallback failed');
+      af('var(--yl)','Headlines: GDELT did not answer — try again shortly');
       console.error('[Headlines fallback]',fe);
     }
   }
@@ -6746,11 +6514,10 @@ async function loadRadioStations(){
         </div>
         <b>City:</b> ${esc(s.city)}, ${esc(s.st)}<br>
         <b>Type:</b> ${isPolice?'Police/Sheriff Dispatch':'Fire/EMS Dispatch'}<br>
-        <b>Feed:</b> <span style="color:var(--bl)">Broadcastify Live Stream</span><br><br>
+        <b>Feed:</b> <span style="color:var(--bl)">Broadcastify (opens broadcastify.com)</span><br><br>
         <div style="background:rgba(255,68,68,0.1);padding:5px;border-radius:3px;font-size:9px">
-          Live police/fire/EMS radio scanner feed. Some feeds may require Broadcastify Premium subscription.
+          Live police/fire/EMS scanner audio plays on Broadcastify\u2019s own site. Some feeds need a Broadcastify Premium subscription.
         </div>
-        <button onclick="parent.bdocPlayScanner('${esc(s.feed)}','${esc(s.name)}','${col}')" style="display:block;width:100%;margin-top:10px;padding:8px;text-align:center;background:#1a0a0a;color:${col};border:1px solid ${col}44;border-radius:2px;cursor:pointer;font-family:var(--m);font-size:10px;letter-spacing:1px;font-weight:600">\u25B6 PLAY LIVE AUDIO</button>
         <a href="${safeUrl(s.feed)}" target="_blank" rel="noopener noreferrer" style="display:block;margin-top:5px;padding:5px;text-align:center;background:transparent;color:${col};border:1px solid ${col}22;border-radius:2px;text-decoration:none;font-size:9px;letter-spacing:1px">\u2197 Open on Broadcastify.com</a>
         <div style="margin-top:8px;font-size:7px;color:#1e2436;letter-spacing:1px;text-align:right">KITSUNE SIGINT \u2014 Public Safety Scanner</div>
       </div>`,
@@ -10448,7 +10215,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 });
 // ═══════════════════════════════════════════
 // IOC LAYER — ThreatFox C2 + Emerging Threats compromised IPs (geocoded)
-// proxy-cyber.js: ThreatFox API + ET rules + ip-api.com batch geocoding
+// proxy-cyber.js: ThreatFox API + ET rules, geocoded offline with IP2Location LITE (p210, country precision)
 // Individual lat/lon dots: red = C2 server, orange = compromised host
 // Phase 20a (2026-05-15)
 // ═══════════════════════════════════════════
@@ -10463,7 +10230,9 @@ async function loadIOCLayer(){
     const features=payload.features||[];
     if(!features.length){
       BDOC.layerLoadFx.done('ioc',false);
-      af('var(--yl)','IOC: no geocoded threat IPs returned');
+      // p210: say why — the offline IP2Location LITE file may not be built yet
+      const _g=(payload.sources||{}).geo;
+      af('var(--yl)',_g&&_g.status==='needs_db'?'IOC: threat IPs found, but the IP location database is not installed yet':'IOC: no geocoded threat IPs returned');
       return;
     }
     let c2Count=0,compCount=0;
@@ -10499,10 +10268,11 @@ async function loadIOCLayer(){
           +(f.malware?'<span style="color:#c8ccd6">Malware:</span> <b style="color:'+color+'">'+esc(f.malware)+'</b><br>':'')
           +(f.threat_type?'<span style="color:#888">Type:</span> '+esc(f.threat_type)+'<br>':'')
           +'<span style="color:#888">IP:</span> '+esc(f.ip)+(f.port?':'+f.port:'')+'<br>'
-          +(f.city||f.country?'<span style="color:#888">Location:</span> '+esc([f.city,f.country].filter(Boolean).join(', '))+'<br>':'')
+          +(f.city||f.country?'<span style="color:#888">Location:</span> '+esc([f.city,f.country].filter(Boolean).join(', '))+(f.precision==='country'?' <span style="color:#666">(country level)</span>':'')+'<br>':'')
           +(f.isp?'<span style="color:#888">ISP:</span> '+esc(f.isp)+'<br>':'')
           +'<span style="color:#888">Confidence:</span> '+(f.confidence||'?')+'%<br>'
-          +'<span style="color:#888;font-size:9px">Source: '+srcName+'</span>'
+          +'<span style="color:#888;font-size:9px">Source: '+srcName+'</span><br>'
+          +'<span style="color:#666;font-size:8px">This site or product includes IP2Location LITE data available from <a href="https://lite.ip2location.com" target="_blank" rel="noopener noreferrer" style="color:#888">lite.ip2location.com</a>.</span>'
           +'</div>',
         show:layers.ioc
       });
@@ -10879,7 +10649,7 @@ const VegIntel={
     document.getElementById('vegStatus').textContent='SCAN MODE';
     document.getElementById('vegStatus').style.color='#52b788';
     af('var(--gn)','VegIntel active — right-click any point → Scan Vegetation for terrain analysis');
-    EventLog.add('info','Vegetation Intelligence: scan mode active (Perenual + Plant.id + iNaturalist)');
+    EventLog.add('info','Vegetation Intelligence: scan mode active (Perenual + Plant.id + GBIF.org)');
   },
   deactivate(){
     if(this._ndviLayer){try{V.imageryLayers.remove(this._ndviLayer)}catch(x){}}
@@ -10995,7 +10765,7 @@ const VegIntel={
     });
     vegEnts.push(scanMarker);
 
-    // 4. iNaturalist — real species observations nearby (async, appends to species list)
+    // 4. GBIF.org — open-licence species observations nearby (async, appends to species list)
     this._enrichWithiNat(lat,lon);
 
     document.getElementById('vegStatus').textContent='SCAN COMPLETE';
@@ -11060,42 +10830,46 @@ const VegIntel={
     }
   },
 
-  // ── iNATURALIST — Real species observations near a coordinate ──
+  // ── GBIF — open-licence plant observations near a coordinate ──
+  // p210: was iNaturalist's API direct (per-observer licences, many CC BY-NC). GBIF.org returns
+  // the same research-grade iNaturalist records filtered to CC0 / CC BY 4.0, via proxy-hazardbio.
   async fetchNearbyObservations(lat,lon,radiusKm){
     radiusKm=radiusKm||10;
     try{
-      const url=`/api/proxy-inaturalist?path=observations&lat=${lat}&lng=${lon}&radius=${radiusKm}&per_page=20&order=desc&order_by=observed_on&quality_grade=research&iconic_taxa=Plantae`;
+      const url=`/.netlify/functions/proxy-hazardbio?category=plants&lat=${lat}&lng=${lon}&radius=${radiusKm}&limit=60`;
       const res=await fetch(url,{signal:AbortSignal.timeout(12000)});
-      if(!res.ok)throw new Error('iNaturalist: '+res.status);
+      if(!res.ok)throw new Error('GBIF: '+res.status);
       const data=await res.json();
-      return data.results||[];
+      return data.data||[];
     }catch(e){
-      console.error('[VegIntel] iNaturalist error:',e);
+      console.error('[VegIntel] GBIF error:',e);
       return[];
     }
   },
 
-  // ── iNATURALIST — Inject observations into scan point results ──
+  // ── GBIF — Inject observations into scan point results ──
   async _enrichWithiNat(lat,lon){
     const obs=await this.fetchNearbyObservations(lat,lon,15);
     if(!obs.length)return;
     const speciesEl=document.getElementById('vegSpeciesList');
+    if(!speciesEl)return;
     // Deduplicate by species
     const seen=new Set();
     const unique=[];
     obs.forEach(o=>{
-      const name=o.taxon?.preferred_common_name||o.taxon?.name||'Unknown';
+      const name=o.common||o.sci||'Unknown';
       if(!seen.has(name)){seen.add(name);unique.push(o)}
     });
-    let html='<div style="margin-bottom:6px;color:#c4933f;font-size:8px;font-weight:600;letter-spacing:1px">iNATURALIST OBSERVATIONS ('+unique.length+' species nearby)</div>';
+    let html='<div style="margin-bottom:6px;color:#c4933f;font-size:8px;font-weight:600;letter-spacing:1px">PLANT OBSERVATIONS ('+unique.length+' species nearby, GBIF.org)</div>';
     unique.slice(0,8).forEach(o=>{
-      const common=esc(o.taxon?.preferred_common_name||'');
-      const sci=esc(o.taxon?.name||'Unknown');
-      const when=o.observed_on||'';
-      const iconic=esc(o.taxon?.iconic_taxon_name||'');
+      const common=esc(o.common||'');
+      const sci=esc(o.sci||'Unknown');
+      const when=esc(o.date||'');
+      const by=esc(o.by||'observer');
+      const lic=esc(o.license||'');
       html+=`<div style="margin-bottom:3px;padding:2px 0;border-bottom:1px solid rgba(255,255,255,0.03)">
         <span style="color:#52b788;font-weight:600">${common||sci}</span>${common?' <span style="color:#4a5068">('+sci+')</span>':''}<br>
-        <span style="color:#7a8194">${iconic}${when?' · Observed '+when:''}</span>
+        <span style="color:#7a8194">${when?'Observed '+when+' · ':''}${by}, ${lic}</span>
       </div>`;
     });
     // Append after Perenual data rather than replacing
@@ -11147,7 +10921,7 @@ initMobile();
 msg('sy','<b>KITSUNE AI online.</b> Ask <b>sitrep iran</b>, <b>help</b>, or press <b>?</b> for shortcuts. A \u201cwhat changed\u201d brief follows once feeds arm.'); // p159d: one line, not three paragraphs of marketing
 af('var(--kf)','KGS BDOC v7.0 initialized \u2014 defense intelligence platform online');
 af('var(--bl)','LIVE INTEL \u2014 Monitoring '+CFG.regions.length+' surveillance regions across 7 geographic COCOM AORs');
-af('var(--ok)','FEEDS: USGS Seismic \u2022 NASA FIRMS \u2022 OpenSky \u2022 ADS-B \u2022 TeleGeography \u2022 CelesTrak \u2022 NIFC \u2022 NWS');
+af('var(--ok)','FEEDS: USGS Seismic \u2022 NASA FIRMS \u2022 ADS-B (adsb.lol) \u2022 OSM cables \u2022 CelesTrak \u2022 NIFC \u2022 NWS');
 af('var(--yl)','DOMAINS: Air \u2022 Space \u2022 Seismic \u2022 Fire \u2022 Maritime \u2022 Conflict \u2022 Cyber \u2022 Infrastructure');
 af('var(--pr)','Kitsune Global Solutions LLC \u2014 Service-Disabled Veteran-Owned Small Business');
 // Periodic ticker refresh — keeps bottom feed alive with current stats every 5 min
@@ -11915,72 +11689,71 @@ let landingEnts = [];
 layers.landings = false;
 
 async function loadCableLandings() {
+  // p210: cable ENDS from OpenStreetMap cable geometry (ODbL), replacing TeleGeography landing points.
   if (!V) return;
   landingEnts.forEach(e => V.entities.remove(e));
   landingEnts = [];
   try {
-    const res = await safeFetch('telegeography','cable_landings','/landing-point-geo.json',{feedType:'cables',staleOk:true});
-    if (!res.data || !res.data.features) return;
+    if (!window.BDOC_OsmCables) throw new Error('osm-cables.js not loaded');
+    const data = await window.BDOC_OsmCables.load(V);
     let count = 0;
-    res.data.features.forEach(f => {
-      if (!f.geometry || !f.geometry.coordinates) return;
-      const [lon, lat] = f.geometry.coordinates;
+    (data.landings || []).forEach(p => {
+      const lon = p[0], lat = p[1];
       if(typeof lon!=='number'||typeof lat!=='number'||!isFinite(lon)||!isFinite(lat))return;
-      const rawName = f.properties?.name || 'Landing Point';
+      const rawName = p[2] || 'Cable end';
       const safeName = esc(rawName);
       landingEnts.push(V.entities.add({
         position: Cesium.Cartesian3.fromDegrees(lon, lat),
         point: {pixelSize:7,color:Cesium.Color.fromCssColorString('#06B6D4'),outlineColor:Cesium.Color.fromCssColorString('#0d1117'),outlineWidth:2,scaleByDistance:new Cesium.NearFarScalar(5e4,1.2,8e6,0.4)},
         label: {text:rawName.length>25?rawName.substring(0,25)+'\u2026':rawName,font:'bold 11px JetBrains Mono',fillColor:Cesium.Color.fromCssColorString('#06B6D4'),outlineColor:Cesium.Color.BLACK,outlineWidth:3,style:Cesium.LabelStyle.FILL_AND_OUTLINE,verticalOrigin:Cesium.VerticalOrigin.BOTTOM,pixelOffset:new Cesium.Cartesian2(0,-10),scaleByDistance:new Cesium.NearFarScalar(1e4,1,5e6,0),distanceDisplayCondition:new Cesium.DistanceDisplayCondition(0,3000000)},
-        description:`<div style="font-family:monospace;font-size:13px;max-width:350px"><b style="color:#06B6D4">CABLE LANDING POINT</b><br><br><b>Name:</b> ${safeName}<br><b>Coordinates:</b> ${lat.toFixed(4)}\u00B0, ${lon.toFixed(4)}\u00B0<br><b>Source:</b> TeleGeography</div>`,
+        description:`<div style="font-family:monospace;font-size:13px;max-width:350px"><b style="color:#06B6D4">CABLE END</b><br><br><b>Cable:</b> ${safeName}<br><b>Coordinates:</b> ${lat.toFixed(4)}\u00B0, ${lon.toFixed(4)}\u00B0<br><b>Source:</b> OpenStreetMap cable geometry<br><br><span style="color:#8b949e">Where a mapped cable ends. Usually a landing site; a cable mapped only part way also ends offshore. \u00A9 OpenStreetMap contributors (ODbL).</span></div>`,
         show: layers.landings,
       }));
       count++;
     });
     const landingCountEl = document.getElementById('landingCount');
     if (landingCountEl) landingCountEl.textContent = count;
-    af('var(--kf)', `TeleGeography: ${count} cable landing points loaded`);
-    EventLog.add('info', `Cable landing points: ${count} loaded`);
+    af('var(--kf)', `Cable ends (OpenStreetMap): ${count} loaded`);
+    EventLog.add('info', `Cable ends: ${count} loaded`);
   } catch (e) {
-    console.warn('[v6 Patch] Cable landings failed:', e);
-    EventLog.add('warn', 'Cable landing points failed to load');
+    console.warn('[p210] Cable ends failed:', e);
+    af('var(--rd)', 'Cable ends: OpenStreetMap servers did not answer \u2014 zoom in on a coastline and toggle the layer again');
+    EventLog.add('warn', 'Cable ends failed to load');
   }
 }
 
 // ═══ CLOUDFLARE RADAR INTERNET HEALTH ═══
+// p210: Cloudflare Radar API data is CC BY-NC 4.0 (non-commercial), so BDOC no longer calls it
+// (proxy-cfradar deleted). Cloudflare's embeddable charts are CC BY 4.0: the Internet Health
+// layer opens a panel with the charts listed in /cf-radar-embeds.json, credited to Cloudflare.
 layers.internet = false;
 let internetHealthData = null;
 
 async function loadCloudflareRadar() {
+  let charts = [];
   try {
-    const endpoints = [{url:'/.netlify/functions/proxy-cfradar?endpoint=outages&limit=20',name:'outages'}];
-    let outages = [];
-    for (const ep of endpoints) {
-      try {
-        const res = await safeFetch('cf_radar','cf_'+ep.name,ep.url,{feedType:'default',staleOk:true,timeout:8000});
-        if (res.data && ep.name==='outages' && res.data.result) {
-          outages = res.data.result.annotations || [];
-        }
-      } catch (e) { console.warn('[CF Radar] Endpoint failed:', ep.name, e); }
-    }
-    internetHealthData = { outages, ts: Date.now() };
-    if (outages.length > 0) {
-      outages.slice(0,5).forEach(o => {
-        af('var(--gn)', `CF RADAR: ${esc(o.description||'Internet disruption')} \u2014 ${esc(o.locations||o.asns||'Unknown')}`);
-      });
-      msg('in', `<b>CLOUDFLARE RADAR \u2014 INTERNET HEALTH</b><br><br>${outages.length} recent outages/anomalies detected globally.<br><br>` +
-        outages.slice(0,5).map(o=>`\u2022 <b>${esc(o.locations||o.asns||'?')}</b>: ${esc((o.description||'disruption').substring(0,60))}`).join('<br>') +
-        `<br><br><span style="color:var(--t3)">Source: Cloudflare Radar API</span>`);
-      EventLog.add('info', `CF Radar: ${outages.length} outage annotations loaded`);
-    } else {
-      af('var(--gn)', 'CF RADAR: No major outages detected \u2014 internet health nominal');
-      EventLog.add('info', 'CF Radar: Internet health nominal');
-    }
-  } catch (e) {
-    console.warn('[CF Radar] Load failed:', e);
-    EventLog.add('warn', 'Cloudflare Radar integration failed');
-    af('var(--gn)', 'CF RADAR: API unavailable \u2014 check radar.cloudflare.com manually');
+    const r = await fetch('/cf-radar-embeds.json', { cache: 'no-cache', signal: AbortSignal.timeout(8000) });
+    if (r.ok) { const j = await r.json(); charts = (j && Array.isArray(j.charts)) ? j.charts : []; }
+  } catch (e) { console.warn('[CF Radar] embeds list failed:', e); }
+  charts = charts.filter(c => c && typeof c.src === 'string' && /^https:\/\/radar\.cloudflare\.com\/[^\s"'<>]*$/.test(c.src)).slice(0, 6);
+  internetHealthData = { charts: charts.length, ts: Date.now() };
+  let el = document.getElementById('bdocCfRadarPanel');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'bdocCfRadarPanel';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', 'Internet health charts from Cloudflare Radar');
+    el.style.cssText = 'position:fixed;right:12px;top:70px;width:min(460px,92vw);max-height:78vh;overflow:auto;z-index:9000;background:#0a0e14;border:1px solid #1e2436;border-radius:3px;padding:10px;font-family:JetBrains Mono,monospace;color:#c8ccd6';
+    document.body.appendChild(el);
   }
+  const head = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:11px;letter-spacing:1px;color:#58a6ff">INTERNET HEALTH \u2014 CLOUDFLARE RADAR</b><button type="button" aria-label="Close" onclick="this.closest(\'#bdocCfRadarPanel\').style.display=\'none\'" style="background:none;border:1px solid #30363d;color:#c8ccd6;cursor:pointer;font-size:11px;padding:1px 7px">\u00D7</button></div>';
+  const body = charts.length
+    ? charts.map(c => `<div style="margin-bottom:10px"><div style="font-size:9px;color:#8b949e;margin-bottom:3px">${esc(String(c.title || 'Cloudflare Radar chart').slice(0, 80))}</div><iframe src="${c.src}" title="${esc(String(c.title || 'Cloudflare Radar chart').slice(0, 80))}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:${Math.min(Math.max(parseInt(c.height, 10) || 360, 200), 600)}px;border:0;background:#0d1117"></iframe></div>`).join('')
+    : '<div style="font-size:10px;line-height:1.5;color:#8b949e;margin-bottom:8px">Live charts are not set up yet. Cloudflare Radar\u2019s own site shows global traffic, outages and attack trends now.</div>';
+  const foot = '<div style="font-size:8px;color:#4a5068;line-height:1.5">Charts \u00A9 Cloudflare, Inc. (Cloudflare Radar), CC BY 4.0. <a href="https://radar.cloudflare.com/" target="_blank" rel="noopener noreferrer" style="color:#58a6ff">Open Cloudflare Radar</a></div>';
+  el.innerHTML = head + body + foot;
+  el.style.display = layers.internet ? 'block' : 'none';
+  EventLog.add('info', `Internet health panel: ${charts.length} Cloudflare Radar chart(s)`);
 }
 
 // ═══ STRATEGIC CHOKEPOINTS ═══
@@ -12073,8 +11846,8 @@ const _bCount = (fn, key) => { const v = _bSafe(fn, 0); return v > 0 ? v : _CURA
 BRIEFS.chokepoints = ()=>`<b>STRATEGIC CHOKEPOINTS \u2014 GLOBAL MARITIME BOTTLENECKS</b><br><br>Chokepoints are narrow passages where shipping is forced through confined waters. Control or disruption of a single chokepoint can crash commodity prices, strand naval fleets, and trigger geopolitical crises. BDOC tracks threat level (1-5) based on current military activity, piracy, political instability, and historical incidents.<br><br><b>WHY THIS MATTERS:</b> 80% of global trade moves by sea. ~60% of world oil transits through at least one chokepoint. The 2021 Ever Given grounding blocked Suez for 6 days \u2014 cost $9.6B/day in trade. A deliberate closure of Hormuz would spike oil to $200+/barrel within hours.<br><br>` +
   _bSafe(()=>Object.entries(CHOKEPOINTS).map(([k,cp])=>`<b style="color:${cp.threat>=4?'var(--rd)':'var(--yl)'}">${cp.name}</b> [Threat: ${cp.threat}/5]<br>${cp.desc.substring(0,120)}...`).join('<br><br>'), '<i>Chokepoints data not yet loaded.</i>') +
   `<br><br><b>CROSS-DOMAIN:</b> Chokepoint monitoring integrates with AIS vessel tracking, submarine cable routes, and military base proximity. A naval buildup near a chokepoint + cable landing point = compound threat.<br><br>Click any chokepoint on the globe or use the nav panel to fly to location.`;
-BRIEFS.internet = ()=>`<b>INTERNET HEALTH \u2014 CLOUDFLARE RADAR INTELLIGENCE</b><br><br><b>SOURCE:</b> Cloudflare Radar API (radar.cloudflare.com). Cloudflare operates the world\u2019s largest CDN/security network \u2014 handling ~20% of all HTTP traffic across 310+ cities in 120+ countries. This gives unparalleled visibility into global internet health.<br><br><b>WHAT\u2019S MONITORED:</b><br>\u2022 <b>Country-level internet outages</b> \u2014 Traffic drops >50% from baseline = outage detected. Causes: government shutdowns (Iran, Myanmar, Ethiopia), undersea cable cuts, power grid failures, natural disasters.<br>\u2022 <b>BGP hijacks and route leaks</b> \u2014 Border Gateway Protocol anomalies where traffic is maliciously rerouted. Nation-states (China Telecom, Rostelecom) have hijacked US military and government prefixes.<br>\u2022 <b>DDoS attack volume</b> \u2014 Cloudflare mitigates 100+ Tbps of attacks. Spikes correlate with geopolitical events (Russia-Ukraine, Israel-Palestine).<br>\u2022 <b>DNS resolution failures</b> \u2014 Mass DNS failures indicate infrastructure attacks or misconfigurations (2021 Facebook 6-hour global outage was a BGP + DNS cascade).<br><br><b>INTELLIGENCE VALUE:</b><br>\u2022 Internet shutdowns precede military operations (Myanmar coup: internet cut 48hrs before, Sudan: cut during RSF offensives)<br>\u2022 Cable cuts correlate with naval/submarine activity (Red Sea Houthi damage to AAE-1, Seacom, EIG cables in 2024)<br>\u2022 BGP hijacks can redirect encrypted traffic through adversary infrastructure for interception<br>\u2022 DDoS surges against financial/government targets often accompany kinetic operations<br><br><b>CROSS-DOMAIN:</b> Internet outage data overlays with Power Outage layer, Submarine Cable layer, and Service Status monitor to distinguish between localized infrastructure failure and coordinated attack.`;
-BRIEFS.cables = ()=>`<b>SUBMARINE CABLE INFRASTRUCTURE \u2014 GLOBAL COMMUNICATIONS BACKBONE</b><br><br><b>${_bSafe(()=>cableEnts.length, 0)}</b> cable segments rendered from TeleGeography data (telegeography.com/submarine-cable-map).<br><br><b>SCALE:</b> ~550 submarine cables carry 97% of intercontinental data. Total length: 1.4 million km (enough to circle the Earth 35 times). Cables are 17-21mm diameter, laid on the ocean floor at depths up to 8,000m. Designed lifespan: 25 years. Cost: $30,000-$50,000/km to lay.<br><br><b>VULNERABILITY HIERARCHY:</b><br>\u2022 <b style="color:#DA3633">CRITICAL \u2014 Landing Points</b> \u2014 Where cables come ashore. Fixed, visible, physically accessible. A single landing station (e.g., Bude, UK or Marseille, France) may terminate 10+ cables. Sabotage here = maximum disruption per attack.<br>\u2022 <b style="color:#E8B339">HIGH \u2014 Chokepoint Crossings</b> \u2014 Strait of Malacca, Suez Canal, Strait of Hormuz, GIUK Gap. Cables bunch together through narrow passages. Anchor drags, seismic events, or deliberate cuts affect multiple cables simultaneously.<br>\u2022 <b style="color:#E8B339">MEDIUM \u2014 Deep Ocean Segments</b> \u2014 Harder to access but not impossible. Russia\u2019s Losharik special-purpose submarine and Yantar "research" vessel have been repeatedly observed near NATO cables in the Atlantic and Mediterranean.<br><br><b>RECENT INCIDENTS:</b><br>\u2022 2024: Red Sea cables (AAE-1, Seacom, EIG, TGN) damaged by Houthi-caused anchor drag from MV Rubymar sinking<br>\u2022 2023: Baltic Connector gas pipeline + Balticconnector telecom cable cut by Chinese vessel Yi Peng 3 anchor drag (suspected sabotage)<br>\u2022 2022: Nord Stream 1 & 2 gas pipelines sabotaged \u2014 raised awareness of all subsea infrastructure vulnerability<br>\u2022 2021: Tonga isolated for 5 weeks after volcanic eruption severed its single cable<br><br>Toggle "Cable Landing Points" in left panel to see shoreline infrastructure.`;
+BRIEFS.internet = ()=>`<b>INTERNET HEALTH \u2014 CLOUDFLARE RADAR INTELLIGENCE</b><br><br><b>SOURCE:</b> Cloudflare Radar embedded charts (radar.cloudflare.com, CC BY 4.0, \u00A9 Cloudflare). Cloudflare operates the world\u2019s largest CDN/security network \u2014 handling ~20% of all HTTP traffic across 310+ cities in 120+ countries. This gives unparalleled visibility into global internet health.<br><br><b>WHAT\u2019S MONITORED:</b><br>\u2022 <b>Country-level internet outages</b> \u2014 Traffic drops >50% from baseline = outage detected. Causes: government shutdowns (Iran, Myanmar, Ethiopia), undersea cable cuts, power grid failures, natural disasters.<br>\u2022 <b>BGP hijacks and route leaks</b> \u2014 Border Gateway Protocol anomalies where traffic is maliciously rerouted. Nation-states (China Telecom, Rostelecom) have hijacked US military and government prefixes.<br>\u2022 <b>DDoS attack volume</b> \u2014 Cloudflare mitigates 100+ Tbps of attacks. Spikes correlate with geopolitical events (Russia-Ukraine, Israel-Palestine).<br>\u2022 <b>DNS resolution failures</b> \u2014 Mass DNS failures indicate infrastructure attacks or misconfigurations (2021 Facebook 6-hour global outage was a BGP + DNS cascade).<br><br><b>INTELLIGENCE VALUE:</b><br>\u2022 Internet shutdowns precede military operations (Myanmar coup: internet cut 48hrs before, Sudan: cut during RSF offensives)<br>\u2022 Cable cuts correlate with naval/submarine activity (Red Sea Houthi damage to AAE-1, Seacom, EIG cables in 2024)<br>\u2022 BGP hijacks can redirect encrypted traffic through adversary infrastructure for interception<br>\u2022 DDoS surges against financial/government targets often accompany kinetic operations<br><br><b>CROSS-DOMAIN:</b> Internet outage data overlays with Power Outage layer, Submarine Cable layer, and Service Status monitor to distinguish between localized infrastructure failure and coordinated attack.`;
+BRIEFS.cables = ()=>`<b>SUBMARINE CABLE INFRASTRUCTURE \u2014 GLOBAL COMMUNICATIONS BACKBONE</b><br><br><b>${_bSafe(()=>cableEnts.length, 0)}</b> cable segments rendered from OpenStreetMap data (\u00A9 OpenStreetMap contributors, ODbL). OSM maps some cables only near shore.<br><br><b>SCALE:</b> ~550 submarine cables carry 97% of intercontinental data. Total length: 1.4 million km (enough to circle the Earth 35 times). Cables are 17-21mm diameter, laid on the ocean floor at depths up to 8,000m. Designed lifespan: 25 years. Cost: $30,000-$50,000/km to lay.<br><br><b>VULNERABILITY HIERARCHY:</b><br>\u2022 <b style="color:#DA3633">CRITICAL \u2014 Landing Points</b> \u2014 Where cables come ashore. Fixed, visible, physically accessible. A single landing station (e.g., Bude, UK or Marseille, France) may terminate 10+ cables. Sabotage here = maximum disruption per attack.<br>\u2022 <b style="color:#E8B339">HIGH \u2014 Chokepoint Crossings</b> \u2014 Strait of Malacca, Suez Canal, Strait of Hormuz, GIUK Gap. Cables bunch together through narrow passages. Anchor drags, seismic events, or deliberate cuts affect multiple cables simultaneously.<br>\u2022 <b style="color:#E8B339">MEDIUM \u2014 Deep Ocean Segments</b> \u2014 Harder to access but not impossible. Russia\u2019s Losharik special-purpose submarine and Yantar "research" vessel have been repeatedly observed near NATO cables in the Atlantic and Mediterranean.<br><br><b>RECENT INCIDENTS:</b><br>\u2022 2024: Red Sea cables (AAE-1, Seacom, EIG, TGN) damaged by Houthi-caused anchor drag from MV Rubymar sinking<br>\u2022 2023: Baltic Connector gas pipeline + Balticconnector telecom cable cut by Chinese vessel Yi Peng 3 anchor drag (suspected sabotage)<br>\u2022 2022: Nord Stream 1 & 2 gas pipelines sabotaged \u2014 raised awareness of all subsea infrastructure vulnerability<br>\u2022 2021: Tonga isolated for 5 weeks after volcanic eruption severed its single cable<br><br>Toggle "Cable Ends (OSM)" in left panel to see where mapped cables come ashore.`;
 BRIEFS.vessels = ()=>`<b>MARITIME AIS TRACKING \u2014 VESSEL INTELLIGENCE</b><br><br><b>SOURCE:</b> Digitraffic.fi (Finnish Transport Infrastructure Agency) public AIS feed. Real-time Automatic Identification System data broadcast by vessels per IMO SOLAS requirements. All commercial vessels >300GT and all passenger vessels must transmit AIS.<br><br><b>COVERAGE:</b> Baltic Sea, Gulf of Finland, Gulf of Bothnia, North Sea (partial). ~3,000-5,000 vessels visible at any time. Refresh rate: 60 seconds.<br><br><b>COLOR CODING BY VESSEL TYPE:</b><br>\u2022 <span style="color:#cc0000">\u25CF</span> <b>RED</b> \u2014 Tankers (crude oil, chemical, LPG, LNG) \u2014 highest strategic value<br>\u2022 <span style="color:#00aa44">\u25CF</span> <b>GREEN</b> \u2014 Cargo (container, bulk carrier, general cargo, ro-ro)<br>\u2022 <span style="color:#0066cc">\u25CF</span> <b>BLUE</b> \u2014 Passenger (cruise ships, ferries, yacht)<br>\u2022 <span style="color:#00bbbb">\u25CF</span> <b>CYAN</b> \u2014 Tug/Special (SAR, pilot boat, port operations, research vessels)<br>\u2022 <span style="color:#E8B339">\u25CF</span> <b>ORANGE</b> \u2014 High-speed craft (HSC, wing-in-ground)<br>\u2022 <span style="color:#888">\u25CF</span> <b>GRAY</b> \u2014 Other/Unknown/Unspecified<br><br><b>DATA PER VESSEL:</b> MMSI (unique ID), vessel name, callsign, ship type, destination, speed (knots), heading, draught, navigation status, position timestamp.<br><br><b>INTELLIGENCE INDICATORS:</b><br>\u2022 <b>AIS dark ships</b> \u2014 Vessels that turn off AIS transponders are hiding. Common for Russian shadow fleet tankers evading sanctions, Iranian oil transfers, and North Korean coal shipments. If a vessel disappears mid-voyage and reappears later = likely STS (ship-to-ship) transfer.<br>\u2022 <b>Unusual loitering</b> \u2014 Cargo vessels anchored for days near submarine cable routes or critical infrastructure = reconnaissance or pre-positioning (see: Yi Peng 3 Baltic cable incident).<br>\u2022 <b>Russian naval movements</b> \u2014 Baltic Fleet vessels transiting from Kaliningrad/Baltiysk or Northern Fleet vessels from Severomorsk through Norwegian Sea.<br>\u2022 <b>LNG tanker routing</b> \u2014 Post-Nord Stream, European LNG dependency shifted to US/Qatar tanker deliveries. Track tanker density for energy security assessment.<br>\u2022 <b>Draught changes</b> \u2014 A tanker\u2019s draught decreasing mid-voyage without entering port = STS oil transfer at sea (sanctions evasion).<br><br><b>COMPARABLE TO:</b> MarineTraffic, VesselFinder, FleetMon (commercial AIS platforms at $50-500/mo).`;
 BRIEFS.bases = ()=>`<b>MILITARY INSTALLATIONS \u2014 GLOBAL FORCE POSTURE</b><br><br><b>${_bCount(()=>MILBASES.length,'milbases')}</b> major military bases mapped globally. <b>${_bCount(()=>MILAIRFIELDS.length,'milairfields')}</b> military airfields mapped.<br><br><b>COLOR CODING:</b><br>\u2022 <b style="color:#00aaff">\u25CF BLUE</b> \u2014 US / NATO / Allied installations<br>\u2022 <b style="color:#DA3633">\u25CF RED</b> \u2014 Russian Federation (VKS, VMF, Ground Forces)<br>\u2022 <b style="color:#ff6600">\u25CF ORANGE</b> \u2014 People\u2019s Republic of China (PLA, PLAN, PLAAF)<br>\u2022 <b style="color:#00cc66">\u25CF GREEN</b> \u2014 Other nations (India, Pakistan, UK, France, etc.)<br><br><b>DATA INCLUDES:</b> Base name, country, branch/service, unit designations, aircraft types, personnel estimates, strategic significance, nuclear capability where applicable. Each entry averages 3-6 sentences of operational context.<br><br><b>COVERAGE:</b> US CONUS (17), US Europe/EUCOM (16), US Middle East/CENTCOM (9), US Pacific/INDOPACOM (13), US Africa/AFRICOM (3), Russian (17), Chinese (14), NATO allies (5), UK (3), French (4), German (2), Indian (4), Pakistani (3), Asia-Pacific partners (5).<br><br><b>INTELLIGENCE VALUE:</b> Base activity is a leading indicator. Increased flight operations, vehicle staging, temporary structures, or comm emissions at a base often precede military operations by 24-72 hours. BDOC cross-references base locations with Force Tracker aircraft data and seismic/anomaly detection.<br><br>Toggle layers in left panel under INFRASTRUCTURE / SIGINT.`;
 BRIEFS.nuclear = ()=>`<b>NUCLEAR TEST SITES \u2014 GLOBAL DETONATION HISTORY</b><br><br><b>${_bCount(()=>NUKESITES.length,'nukesites')}</b> test sites mapped worldwide. <b>${_bCount(()=>NUKESITES.reduce((a,s)=>a+s.tests,0),'nuketests')}</b> total nuclear detonations in recorded history (1945-present).<br><br><b>CONTEXT:</b> The Comprehensive Nuclear-Test-Ban Treaty (CTBT, 1996) has been signed by 187 nations but never entered into force \u2014 the US, China, Egypt, Iran, and Israel have signed but not ratified. North Korea conducted its last test in 2017 (claimed thermonuclear device, ~250kt yield). Russia and China maintain test-ready sites.<br><br><b>DETECTION:</b> Nuclear tests produce 4 observable signatures:<br>\u2022 <b>Seismic</b> \u2014 Underground tests register as shallow earthquakes with distinctive P-wave signatures (BDOC\u2019s seismic layer cross-correlates with known test sites)<br>\u2022 <b>Infrasound</b> \u2014 Atmospheric pressure waves detectable thousands of km away<br>\u2022 <b>Hydroacoustic</b> \u2014 Underwater sound propagation in the SOFAR channel<br>\u2022 <b>Radionuclide</b> \u2014 Xenon-133 and other fission products carried by atmospheric winds (definitive proof)<br><br>` +
@@ -12164,7 +11937,7 @@ togLy = function(el) {
   }
   if (ly==='landings'){el.classList.toggle('on');layers.landings=el.classList.contains('on');if(layers.landings&&landingEnts.length===0&&typeof loadCableLandings==='function'){loadCableLandings()}else{landingEnts.forEach(e=>e.show=layers.landings)}return}
   if (ly==='chokepoints'){el.classList.toggle('on');layers.chokepoints=el.classList.contains('on');chokepointEnts.forEach(e=>e.show=layers.chokepoints);return}
-  if (ly==='internet'){el.classList.toggle('on');layers.internet=el.classList.contains('on');if(layers.internet&&!internetHealthData)loadCloudflareRadar();return}
+  if (ly==='internet'){el.classList.toggle('on');layers.internet=el.classList.contains('on');if(layers.internet)loadCloudflareRadar();else{const p=document.getElementById('bdocCfRadarPanel');if(p)p.style.display='none'}return}
   // [2026-06-26] upgradeUSBranchIcons RE-ENABLED — tint no longer destroys SVG
   // detail (renderBranchIcon now renders emblems at full fidelity). US bases
   // upgrade from hand-drawn/2525 frames to REAL branch emblems (EGA, Navy, AF).
@@ -12206,7 +11979,7 @@ function injectAllUI() {
     // Landing points
     const landingLy = document.createElement('div');
     landingLy.className='ly';landingLy.dataset.layer='landings';landingLy.onclick=function(){togLy(this)};
-    landingLy.innerHTML=`<div class="sw"></div><div class="ly-d" style="background:#06B6D4"></div><span class="ly-n">Cable Landing Points</span><span class="ly-tg tg-l" id="landingCount">\u2014</span>`;
+    landingLy.innerHTML=`<div class="sw"></div><div class="ly-d" style="background:#06B6D4"></div><span class="ly-n">Cable Ends (OSM)</span><span class="ly-tg tg-l" id="landingCount">\u2014</span>`;
     cableLy.parentNode.insertBefore(landingLy, cableLy.nextSibling);
 
     // Chokepoints
@@ -13896,7 +13669,7 @@ WiresharkBridge.connect = async function() {
 })();
 </script>
 <!-- Cesium init MUST load AFTER inline shell so CFG and `let V` are defined -->
-<script src="js/cesium-init.js?v=p180"></script>
+<script src="js/cesium-init.js?v=p210"></script>
 <script src="js/deeplink.js?v=p206c"></script>
 <!-- P119: Section 508 / WCAG 2.1 AA remediation pass. Runtime-labels the 40+ layer
      switches, panels, buttons and the live intel feed; adds h1, skip link, focus
@@ -14427,7 +14200,7 @@ window.spotifyLogin=spotifyLogin;window.spotifyLogout=spotifyLogout;window.spLoa
 <script src="js/bdoc-offline-hud.js?v=p158f"></script>
 <!-- p178: every floating box / pop-up drags by its title bar; a covered box comes to the front when pressed -->
 <script src="js/bdoc-float.js?v=p186"></script>
-<script src="js/bdoc-layer-meter.js?v=p206"></script>
+<script src="js/bdoc-layer-meter.js?v=p210"></script>
 <script src="js/bdoc-layer-cull.js?v=p206"></script>
 </body>
 </html>
