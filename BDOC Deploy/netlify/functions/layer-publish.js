@@ -20,9 +20,12 @@ const LAYERS = {
   events:   { fn: 'proxy-gdeltevents', qs: { files: '12', img: '150' } },
   newsgeo:  { fn: 'proxy-newsgeo',     qs: { max: '120' } },
   firms:    { fn: 'proxy-firms',       qs: {} },
-  cyber:    { fn: 'proxy-cyber',       qs: {} },
-  outages:  { fn: 'proxy-carrier-outages', qs: {} },
   spacewx:  { fn: 'proxy-spaceweather', qs: {} }
+  // p212: 'cyber' (proxy-cyber, IOC layer) and 'outages' (proxy-carrier-outages) removed.
+  // Both are Operator layers, and layer-root / layer-snap serve snapshots to anyone, so
+  // publishing them handed paid data out free. No client read them (only 'events' is read,
+  // by layers-warlive.js). Only free (Recon) layers belong here; _snapshot.PUBLIC_LAYERS
+  // is the list layer-root and layer-snap will serve.
   // p210: 'cables' removed with proxy-cables (TeleGeography data is non-commercial);
   // undersea cables now come from the prebuilt OpenStreetMap file /osm-cables.json.
 };
@@ -33,7 +36,9 @@ async function runOne(id) {
   const t0 = Date.now();
   try {
     const mod = require('./' + cfg.fn);
-    const res = await mod.handler({
+    // p212: the proxies are wrapped in _lib/guard.js now; call the unwrapped handler
+    // in-process (no request headers here, so the guard has nothing to check).
+    const res = await (mod.inner || mod.handler)({
       queryStringParameters: cfg.qs,
       httpMethod: 'GET',
       headers: {}

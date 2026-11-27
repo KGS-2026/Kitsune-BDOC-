@@ -66,3 +66,9 @@ exports.handler = async (event) => {
 
   return { statusCode: 400, body: JSON.stringify({ error: 'unknown mode: ' + mode }) };
 };
+
+// p212: server-side paywall (netlify/functions/_lib/guard.js). Wind tiles (no token possible, see proxy-owm) and the free right-click forecast fallback.
+// `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
+// handlers in-process.
+module.exports.inner = module.exports.handler;
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-tomorrow', layer: null, rate: [600, 60] }, module.exports.inner);

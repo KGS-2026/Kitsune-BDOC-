@@ -482,8 +482,26 @@ const BDOC_Auth={
     if(this.client)await this.client.auth.signOut();
     this.user=null;this.profile=null;this.tier='recon';
     localStorage.removeItem('bdoc_user_tier');localStorage.removeItem('bdoc_tier_cache');
+    this.dropGatedCache();
     this.updateUI();this.markLockedLayers();
     const lb=document.getElementById('authLogout');if(lb)lb.style.display='none';
+  },
+  // p212: the service worker keeps paid-layer answers in their own cache (name ends in
+  // '-gated') and reads it only for signed-in requests. Signing out empties it, so the
+  // next person on this device cannot get paid data from the offline fallback.
+  dropGatedCache(){
+    try{if(typeof caches!=='undefined')caches.keys().then(ks=>ks.filter(k=>/-gated$/.test(k)).forEach(k=>caches.delete(k))).catch(()=>{})}catch(_){}
+  },
+  // p212: the server refused a paid layer with 402 (plan does not include it). The plan
+  // here is out of date: a lapsed subscription, or the 30-day offline tier cache. Re-read
+  // it from Supabase and re-lock layers. At most once a minute.
+  onTierDenied(){
+    if(!this.client||!this.user)return;
+    const now=Date.now();
+    if(this._tierDeniedAt&&now-this._tierDeniedAt<60000)return;
+    this._tierDeniedAt=now;
+    this._tierFromCache=false;
+    Promise.resolve(this.loadProfile()).then(()=>this.markLockedLayers()).catch(()=>{});
   },
   // Tier is always sourced from profiles.tier via Supabase; localStorage tier hack removed
   // so a user clearing browser data doesn't lose their paid tier. Use loadProfile() to refresh.
@@ -512,3 +530,5 @@ const BDOC_Auth={
 
 // Inline-handler bridge — see header note
 window.BDOC_Auth = BDOC_Auth;
+// p212: js/bdoc-auth-fetch.js raises this on the server paywall's 402.
+try{if(typeof window.addEventListener==='function')window.addEventListener('bdoc:tier-denied',()=>BDOC_Auth.onTierDenied())}catch(_){}

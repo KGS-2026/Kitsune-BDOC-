@@ -70,3 +70,9 @@ async function handler(event) {
 }
 
 module.exports = { handler, cleanHeartbeat };
+
+// p212: server-side paywall (netlify/functions/_lib/guard.js). Feed-health heartbeat every visitor POSTs; validates its own body (p204).
+// `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
+// handlers in-process.
+module.exports.inner = module.exports.handler;
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-supabase', layer: null, methods: ['POST', 'OPTIONS'], rate: [30, 60] }, module.exports.inner);

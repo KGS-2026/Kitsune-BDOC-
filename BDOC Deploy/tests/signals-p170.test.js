@@ -23,7 +23,8 @@ async function withFetch(reply, fn) {
   };
   try { return await fn(calls); } finally { global.fetch = real; }
 }
-const call = (mod, qs) => mod.handler({ httpMethod: 'GET', queryStringParameters: qs, headers: {} });
+// p212: proxies are wrapped in the server paywall; these tests exercise the handler inside it.
+const call = (mod, qs) => (mod.inner || mod.handler)({ httpMethod: 'GET', queryStringParameters: qs, headers: {} });
 const body = (r) => JSON.parse(r.body);
 
 test('only the three sources answer; anything else, prototype names included, is a 400 with no upstream call', async () => {

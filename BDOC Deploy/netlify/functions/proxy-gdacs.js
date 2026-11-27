@@ -67,3 +67,9 @@ exports.handler = async (event) => {
     };
   }
 };
+
+// p212: server-side paywall (netlify/functions/_lib/guard.js). Earthquakes stay free (Recon); floods, tsunamis, volcanoes and cyclones are Operator.
+// `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
+// handlers in-process.
+module.exports.inner = module.exports.handler;
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-gdacs', layer: (e) => ({ EQ: 'eq', FL: 'floods', TS: 'tsunamis', VO: 'volcanoes', TC: 'hurricanes' })[(e.queryStringParameters || {}).eventtype || 'EQ'] || 'floods' }, module.exports.inner);

@@ -8,12 +8,17 @@
 // client treats that as "no snapshot, fall back to the live proxy" rather than
 // having to distinguish an error from an empty state.
 
-const { readPointer, POINTER_HEADERS } = require('./_snapshot');
+const { readPointer, POINTER_HEADERS, PUBLIC_LAYERS } = require('./_snapshot');
 
 exports.handler = async (event) => {
   const layer = (event.queryStringParameters || {}).l || '';
   if (!/^[a-z0-9_-]{1,32}$/.test(layer)) {
     return { statusCode: 400, headers: POINTER_HEADERS, body: JSON.stringify({ error: 'bad layer' }) };
+  }
+  // p212: paid layers are never served from the public snapshot store; the client
+  // already treats baseUrl:null as "no snapshot, use the live (guarded) proxy".
+  if (!PUBLIC_LAYERS.includes(layer)) {
+    return { statusCode: 200, headers: POINTER_HEADERS, body: JSON.stringify({ baseUrl: null, generated: null, layer }) };
   }
   const ptr = await readPointer(layer);
   return {

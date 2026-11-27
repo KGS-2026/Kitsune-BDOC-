@@ -49,7 +49,7 @@ test('proxy-feed: SPC and Safecast entries are keyless, and an upstream error is
   global.fetch = async (u) => { urls.push(String(u)); return String(u).includes('safecast') ? resp(500, '{"error":"x"}') : resp(200, '{"type":"FeatureCollection","features":[]}'); };
   try {
     delete require.cache[require.resolve('../netlify/functions/proxy-feed.js')];
-    const h = require('../netlify/functions/proxy-feed.js').handler;
+    const h = require('../netlify/functions/proxy-feed.js').inner; // p212: inside the paywall wrap
     const a = await h({ httpMethod: 'GET', queryStringParameters: { feed: 'spc-day1-cat' } });
     assert.strictEqual(a.statusCode, 200);
     assert.match(a.headers['Cache-Control'], /public, max-age=900/);
@@ -69,7 +69,7 @@ test('proxy-feed: SPC and Safecast entries are keyless, and an upstream error is
 // ── proxy-ucdp ──
 function loadUcdp() {
   delete require.cache[require.resolve('../netlify/functions/proxy-ucdp.js')];
-  return require('../netlify/functions/proxy-ucdp.js').handler;
+  return require('../netlify/functions/proxy-ucdp.js').inner; // p212: inside the paywall wrap
 }
 test('proxy-ucdp: no token or version → 503 not_configured, no upstream call', async () => {
   const saved = global.fetch; delete process.env.UCDP_TOKEN; delete process.env.UCDP_VERSION;

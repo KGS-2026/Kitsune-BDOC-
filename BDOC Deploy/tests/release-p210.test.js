@@ -96,8 +96,9 @@ test('cables and cable ends read OpenStreetMap through osm-cables.js, loaded on 
   const AIR = read('js/modules/layers-air.js');
   assert.match(AIR, /window\.BDOC_OsmCables\.load\(V\)/);
   assert.match(HTML, /async function loadCableLandings\(\) \{[\s\S]{0,400}window\.BDOC_OsmCables\.load\(V\)/);
-  assert.ok(HTML.includes('<script src="js/osm-cables.js?v=p210"></script>'));
-  assert.ok(SW.includes("'/js/osm-cables.js?v=p210',"));
+  // p212 widened: osm-cables.js moved to ?v=p212 (for=cable on its Overpass call).
+  assert.ok(/<script src="js\/osm-cables\.js\?v=p21[02]"><\/script>/.test(HTML));
+  assert.ok(/'\/js\/osm-cables\.js\?v=p21[02]',/.test(SW));
   assert.ok(fs.existsSync(path.join(ROOT, 'tools', 'osm-cables', 'build-osm-cables.js')));
 });
 
@@ -112,7 +113,7 @@ test('proxy-hazardbio asks GBIF for CC0 and CC BY 4.0 only, and drops non-open r
     { key: 3, decimalLatitude: 34, decimalLongitude: -84, species: 'Dermacentor variabilis', license: 'http://creativecommons.org/licenses/by-nc/4.0/legalcode' }
   ] })); };
   try {
-    const h = fresh(path.join(FN, 'proxy-hazardbio.js')).handler;
+    const h = fresh(path.join(FN, 'proxy-hazardbio.js')).inner; // p212: inside the paywall wrap
     const r = await h({ httpMethod: 'GET', queryStringParameters: { category: 'ticks', nelat: '35', nelng: '-80', swlat: '30', swlng: '-86' } });
     assert.equal(r.statusCode, 200);
     assert.match(url, /^https:\/\/api\.gbif\.org\/v1\/occurrence\/search\?/);
@@ -132,7 +133,7 @@ test('proxy-hazardbio plants mode turns lat/lng/radius into a box', async () => 
   const saved = global.fetch; let url = '';
   global.fetch = async (u) => { url = String(u); return resp(200, '{"count":0,"results":[]}'); };
   try {
-    const h = fresh(path.join(FN, 'proxy-hazardbio.js')).handler;
+    const h = fresh(path.join(FN, 'proxy-hazardbio.js')).inner; // p212: inside the paywall wrap
     const r = await h({ httpMethod: 'GET', queryStringParameters: { category: 'plants', lat: '33.75', lng: '-84.39', radius: '15' } });
     assert.equal(r.statusCode, 200);
     assert.match(url, /scientificName=Plantae/);
@@ -165,7 +166,7 @@ test('air quality is paused and AOI Watch has no weather row', async () => {
   const saved = global.fetch; let n = 0; global.fetch = async () => { n++; return resp(200, '{}'); };
   try {
     const w = fresh(path.join(FN, 'proxy-watch.js'));
-    const r = await w.handler({ httpMethod: 'GET', queryStringParameters: { source: 'meteo' }, headers: {} });
+    const r = await w.inner({ httpMethod: 'GET', queryStringParameters: { source: 'meteo' }, headers: {} }); // p212: inside the paywall wrap
     assert.equal(r.statusCode, 400); assert.equal(n, 0);
   } finally { global.fetch = saved; }
 });

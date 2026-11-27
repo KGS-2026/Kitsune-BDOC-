@@ -34,3 +34,9 @@ exports.handler = async (event) => {
     return { statusCode: 502, body: JSON.stringify({ error: e.message, source: 'Abuse.ch Feodo Tracker' }) };
   }
 };
+
+// p212: server-side paywall (netlify/functions/_lib/guard.js). Feodo IOC feed, part of the IOC layer (Operator). No caller in the app today.
+// `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
+// handlers in-process.
+module.exports.inner = module.exports.handler;
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-abusech', layer: 'ioc' }, module.exports.inner);

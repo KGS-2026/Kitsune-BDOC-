@@ -30,3 +30,9 @@ exports.handler = async (event) => {
     };
   }
 };
+
+// p212: server-side paywall (netlify/functions/_lib/guard.js). CISA KEV panel and Outage Watch (always on, every visitor) are free.
+// `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
+// handlers in-process.
+module.exports.inner = module.exports.handler;
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-cisa', layer: null }, module.exports.inner);

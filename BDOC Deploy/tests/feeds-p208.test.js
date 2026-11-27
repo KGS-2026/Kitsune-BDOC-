@@ -32,7 +32,7 @@ test('proxy-cyber (p211): C2 from Feodo only, ThreatFox and C2IntelFeeds are nev
   try {
     require('../netlify/functions/_lib/ipgeo.js')._setData({ s: '0', c: 'US' }); // p210: offline LITE data, every IP -> US
     delete require.cache[require.resolve('../netlify/functions/proxy-cyber.js')];
-    const r = await require('../netlify/functions/proxy-cyber.js').handler({ httpMethod: 'GET' });
+    const r = await require('../netlify/functions/proxy-cyber.js').inner({ httpMethod: 'GET' });
     const j = JSON.parse(r.body);
     assert.strictEqual(r.statusCode, 200);
     assert.deepStrictEqual(Object.keys(j.sources).filter(k => k !== 'geo').sort(), ['et', 'feodo']);
@@ -54,7 +54,7 @@ test('proxy-cyber (p211): a down Feodo leg is reported, ET still plots', async (
   try {
     require('../netlify/functions/_lib/ipgeo.js')._setData({ s: '0', c: 'US' });
     delete require.cache[require.resolve('../netlify/functions/proxy-cyber.js')];
-    const j = JSON.parse((await require('../netlify/functions/proxy-cyber.js').handler({ httpMethod: 'GET' })).body);
+    const j = JSON.parse((await require('../netlify/functions/proxy-cyber.js').inner({ httpMethod: 'GET' })).body);
     assert.strictEqual(j.sources.feodo.status, 'error');
     assert.strictEqual(j.features[0].source, 'emerging_threats');
   } finally { global.fetch = saved; }
@@ -68,7 +68,7 @@ test('proxy-overpass: first good mirror wins; all-fail 502 names every mirror an
   };
   try {
     delete require.cache[require.resolve('../netlify/functions/proxy-overpass.js')];
-    const h = require('../netlify/functions/proxy-overpass.js').handler;
+    const h = require('../netlify/functions/proxy-overpass.js').inner; // p212: inside the paywall wrap
     const ok = await h({ httpMethod: 'POST', body: 'data=x' });
     assert.strictEqual(ok.statusCode, 200);
     assert.strictEqual(ok.headers['X-Overpass-Endpoint'], 'maps.mail.ru');

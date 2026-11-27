@@ -131,3 +131,9 @@ exports.handler = async (event) => {
     return json(502, { error: e.message, feed });
   }
 };
+
+// p212: server-side paywall (netlify/functions/_lib/guard.js). SPC storm outlook and Safecast radiation (Operator); unknown feeds count as paid.
+// `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
+// handlers in-process.
+module.exports.inner = module.exports.handler;
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-feed', layer: (e) => { const f = String((e.queryStringParameters || {}).feed || ''); return f === 'safecast' ? 'radiation' : f.startsWith('trefle') ? 'vegetation' : 'spcoutlook'; } }, module.exports.inner);

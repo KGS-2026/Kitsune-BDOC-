@@ -188,3 +188,9 @@ exports.handler = async (event) => {
   // Tier 3: graceful empty — client shows utility-map fallback links
   return { statusCode: 200, headers: { ...headers, 'Netlify-Vary': 'query', 'Cache-Control': 'public, max-age=60', 'X-Source-Tier': 'unavailable', 'X-EIA-Error': String(eiaError || '').slice(0, 140) }, body: JSON.stringify([]) };
 };
+
+// p212: server-side paywall (netlify/functions/_lib/guard.js). Power grid layer (Operator).
+// `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
+// handlers in-process.
+module.exports.inner = module.exports.handler;
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-outages', layer: 'outages' }, module.exports.inner);

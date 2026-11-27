@@ -3,7 +3,8 @@
 // Strategies: Cache-first for static assets, Stale-while-revalidate for API data.
 // Cache names include version so bumping SW_VERSION forces a cache refresh on deploy.
 
-const SW_VERSION = 'bdoc-v200';  // p211: three free open-data layers in js/modules/layers-open.js (SPC Day 1 outlook, Safecast radiation, UCDP events via new proxy-ucdp); ThreatFox and C2IntelFeeds removed from proxy-cyber (non-commercial terms); OpenFEMA disclaimer on sources.html; modules ?v=p211, auth.js ?v=p211, bdoc-layer-meter.js ?v=p211
+const SW_VERSION = 'bdoc-v201';  // p212: server paywall on all 42 proxies (guard.js), paid answers kept in their own -gated cache and read only for signed-in requests; Network Builder restored; no workspace or scanner names in analytics
+// (prev) const SW_VERSION = 'bdoc-v200';  // p211: three free open-data layers in js/modules/layers-open.js (SPC Day 1 outlook, Safecast radiation, UCDP events via new proxy-ucdp); ThreatFox and C2IntelFeeds removed from proxy-cyber (non-commercial terms); OpenFEMA disclaimer on sources.html; modules ?v=p211, auth.js ?v=p211, bdoc-layer-meter.js ?v=p211
 // (prev) const SW_VERSION = 'bdoc-v199';  // p210: licence clean-up step 1 — adsb.fi, OpenSky, NewsAPI, GNews, NewsData, WAQI, Cloudflare Radar API, TeleGeography and iNaturalist API calls removed; ip-api -> IP2Location LITE (country level); RainViewer -> NOAA MRMS; undersea cables from OpenStreetMap; wildlife and plants from GBIF CC0/CC BY; air quality and AOI weather off (Open-Meteo non-commercial); scanner audio opens broadcastify.com; aircraft photos in a free Tools > Aircraft Photo panel; Google 3D Photo off; map credit bar visible; config no longer returns a Google Maps key; LazyLoader + modules ?v=p210, data/kitsune-ai/layer-meter/cesium-init/bdoc.css ?v=p210
 // (prev) const SW_VERSION = 'bdoc-v198';  // p209: auth.js ?v=p209 (js/* is immutable for a year, so a changed file needs a new ?v=); annual plans back in the plans window (Operator $99.99/yr, Analyst $299.99/yr, Command $4,999/yr); auth.js no longer forces annual to monthly; stripe-checkout checks the yearly price is active recurring/year and answers 409 annual_unavailable otherwise (client then falls back to monthly)
 // (prev) const SW_VERSION = 'bdoc-v197';  // p208b: mesh-nodes answers 200 {status:'not_provisioned'} (was a 503 = red console error on every page load); mesh-globe-layer.js ?v=p208 stops polling on it
@@ -59,6 +60,9 @@ const SW_VERSION = 'bdoc-v200';  // p211: three free open-data layers in js/modu
 const STATIC_CACHE  = SW_VERSION + '-static';
 const CDN_CACHE     = SW_VERSION + '-cdn';
 const API_CACHE     = SW_VERSION + '-api';
+// p212: paid-layer answers (the server marks them X-BDOC-Gated) live here, apart from the
+// API cache, and are read back only for a signed-in request. auth.js logout() deletes it.
+const GATED_CACHE   = SW_VERSION + '-gated';
 const TILE_CACHE    = SW_VERSION + '-tiles';
 
 // All local assets to pre-cache on install
@@ -90,10 +94,10 @@ const STATIC_PRECACHE = [
   '/js/telemetry.js?v=p59',
   '/js/converters.js?v=p156g',
   '/js/data.js?v=p210',
-  '/js/osm-cables.js?v=p210',
+  '/js/osm-cables.js?v=p212',
   '/js/aircraft-photo.js?v=p210',
-  '/js/auth.js?v=p211',
-  '/js/bdoc-auth-fetch.js?v=p162',
+  '/js/auth.js?v=p212',
+  '/js/bdoc-auth-fetch.js?v=p212',
   '/js/filters.js?v=p154',
   '/js/kitsune-ai.js?v=p210',
   '/js/bdoc-atak.js?v=p186',
@@ -107,18 +111,18 @@ const STATIC_PRECACHE = [
   '/js/a11y.js?v=p119',
   '/js/mesh-globe-layer.js?v=p208',
   '/js/bdoc-plugin-renderer.js?v=p166',
-  '/js/modules/layers-military.js?v=p211',
-  '/js/modules/layers-conflict.js?v=p211',
-  '/js/modules/layers-infra.js?v=p211',
-  '/js/modules/layers-air.js?v=p211',
-  '/js/modules/layers-nuke.js?v=p211',
-  '/js/modules/nuke-sim.js?v=p211',
-  '/js/modules/layers-airfields.js?v=p211',
-  '/js/modules/net-builder.js?v=p211',
-  '/js/modules/mesh-world.js?v=p211',
-  '/js/modules/skybridge.js?v=p211',
-  '/js/modules/milsymbol-loader.js?v=p211',
-  '/js/modules/battle-symbols.js?v=p211',
+  '/js/modules/layers-military.js?v=p212',
+  '/js/modules/layers-conflict.js?v=p212',
+  '/js/modules/layers-infra.js?v=p212',
+  '/js/modules/layers-air.js?v=p212',
+  '/js/modules/layers-nuke.js?v=p212',
+  '/js/modules/nuke-sim.js?v=p212',
+  '/js/modules/layers-airfields.js?v=p212',
+  '/js/modules/net-builder.js?v=p212',
+  '/js/modules/mesh-world.js?v=p212',
+  '/js/modules/skybridge.js?v=p212',
+  '/js/modules/milsymbol-loader.js?v=p212',
+  '/js/modules/battle-symbols.js?v=p212',
   '/assets/fallout-shelters-us.kml?v=p31',
   '/usa_star.svg',
   '/usaf_wings.svg',
@@ -167,7 +171,7 @@ self.addEventListener('install', event => {
 
 // ── Activate: delete old caches ──────────────────────────────────────────────
 self.addEventListener('activate', event => {
-  const validCaches = [STATIC_CACHE, CDN_CACHE, API_CACHE, TILE_CACHE];
+  const validCaches = [STATIC_CACHE, CDN_CACHE, API_CACHE, TILE_CACHE, GATED_CACHE];
   event.waitUntil(
     caches.keys()
       .then(async keys => {
@@ -254,7 +258,7 @@ self.addEventListener('fetch', event => {
   // the cache exists only so the globe still has a picture when the grid is down.
   if (url.pathname.startsWith('/.netlify/functions/') ||
       url.pathname.startsWith('/api/')) {
-    event.respondWith(networkFirst(event.request, API_CACHE, 15000));
+    event.respondWith(networkFirstApi(event.request));
     return;
   }
 
@@ -324,6 +328,44 @@ async function networkFirst(request, cacheName, timeoutMs) {
     }
     return cached || offlineFallback(request);
   }
+}
+
+// p212: networkFirst for our functions, with the server paywall in mind. A paid answer
+// (X-BDOC-Gated: 1) is written to GATED_CACHE only, never API_CACHE, and the offline
+// fallback reads GATED_CACHE only when the request carries a token (bdoc-auth-fetch adds
+// it for a signed-in user). A guest, or anyone after sign-out, never gets a paid answer
+// off this device's disk, and a paying user who loses signal still keeps the last picture.
+async function networkFirstApi(request) {
+  const signedIn = request.headers.has('Authorization');
+  try {
+    const response = await fetch(request, { signal: AbortSignal.timeout(15000) });
+    if (response.ok) {
+      const gated = response.headers.get('X-BDOC-Gated') === '1';
+      const cache = await caches.open(gated ? GATED_CACHE : API_CACHE);
+      // Bare URL key when signed in: Cache Storage keeps request headers (p162, JWT).
+      cache.put(signedIn ? request.url : request, response.clone());
+    }
+    return response;
+  } catch (e) {
+    let cached = await matchOutsideGated(request, {});
+    if (!cached && new URL(request.url).origin === self.location.origin) {
+      cached = await matchOutsideGated(request, { ignoreSearch: true });
+    }
+    if (!cached && signedIn) {
+      cached = await (await caches.open(GATED_CACHE)).match(request.url);
+    }
+    return cached || offlineFallback(request);
+  }
+}
+
+// caches.match() across every cache except the paid-layer ones.
+async function matchOutsideGated(request, opts) {
+  for (const name of await caches.keys()) {
+    if (name.endsWith('-gated')) continue;
+    const hit = await (await caches.open(name)).match(request, opts);
+    if (hit) return hit;
+  }
+  return undefined;
 }
 
 function offlineFallback(request) {

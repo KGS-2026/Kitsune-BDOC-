@@ -61,3 +61,9 @@ exports.handler = async () => {
   if (!feats.length) return { statusCode: 502, headers: { ...headers, 'Cache-Control': 'no-store' }, body: JSON.stringify({ type: 'FeatureCollection', features: [], _errors: errs }) };
   return { statusCode: 200, headers, body: JSON.stringify({ type: 'FeatureCollection', features: feats, _count: feats.length, _video: feats.filter(f => f.properties.hls).length, _errors: errs, _generated: new Date().toISOString() }) };
 };
+
+// p212: server-side paywall (netlify/functions/_lib/guard.js). Live traffic cameras (Operator).
+// `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
+// handlers in-process.
+module.exports.inner = module.exports.handler;
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-cams', layer: 'webcams' }, module.exports.inner);

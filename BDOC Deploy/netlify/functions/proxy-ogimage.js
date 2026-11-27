@@ -181,3 +181,9 @@ exports.handler = async (event) => {
     return miss('err-' + (e.name || 'unknown'));
   }
 };
+
+// p212: server-side paywall (netlify/functions/_lib/guard.js). Article images for the free live war layer; loaded as <img>, so it can never carry a token.
+// `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
+// handlers in-process.
+module.exports.inner = module.exports.handler;
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-ogimage', layer: 'warlive', rate: [300, 60] }, module.exports.inner);

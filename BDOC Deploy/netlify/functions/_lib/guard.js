@@ -31,13 +31,36 @@ const { supabaseUrl, anonKey } = require('../_supabase');
 const ALLOWED_ORIGINS = (process.env.BDOC_ALLOWED_ORIGINS ||
   'https://kgsbdoc.netlify.app')
   .split(',').map(s => s.trim()).filter(Boolean);
+// p212: Netlify's own URLs for this deploy (set by Netlify, never by a request), so a
+// deploy preview's POSTs are not refused as cross-origin. A custom domain still goes in
+// BDOC_ALLOWED_ORIGINS.
+for (const v of [process.env.URL, process.env.DEPLOY_PRIME_URL, process.env.DEPLOY_URL]) {
+  const o = String(v || '').replace(/\/+$/, '');
+  if (/^https:\/\/[a-z0-9.-]+$/i.test(o) && !ALLOWED_ORIGINS.includes(o)) ALLOWED_ORIGINS.push(o);
+}
 
 const INTERNAL_SECRET = process.env.BDOC_INTERNAL_SECRET || '';
 
-// Mirror of Auth.canAccess() in js/auth.js. Server is now the source of truth;
-// if these drift, the server wins and the client just shows a lock.
-const RECON = ['eq', 'conf', 'warlive', 'cable', 'news', 'spaceweather',
+// Mirror of Auth.TIERS / Auth.canAccess() in js/auth.js. Server is now the source of
+// truth; if these drift, the server wins and the client just shows a lock.
+// p212: copied list for list from js/auth.js (the p157 copy had lost 'incidents' and had
+// no Operator list, so it let Operator into the Analyst-only layers). Functions cannot
+// read js/auth.js at runtime, so tests/release-p212.test.js fails the gate if the two
+// ever differ.
+const RECON = ['eq', 'conf', 'warlive', 'incidents', 'cable', 'news', 'spaceweather',
   'community', 'borders', 'alerts', 'fire'];
+
+const OPERATOR = ['eq', 'conf', 'cable', 'news', 'spaceweather', 'community', 'headlines',
+  'mesh', 'milbases', 'nukes', 'milairfields', 'air', 'gpsjam', 'fire', 'firedanger', 'sat',
+  'weather', 'clouds', 'temp', 'hurricanes', 'alerts', 'wind', 'forecastradar', 'lightning',
+  'airquality', 'vessels', 'outages', 'downdetect', 'forcetrack', 'territory', 'landings',
+  'chokepoints', 'celltowers', 'deflock', 'internet', 'radio', 'webcams', 'deforest',
+  'sentinel', 'imint', 'alliances', 'powerplants', 'oilgas', 'sanctions', 'vegetation',
+  'cyber', 'floods', 'tsunamis', 'volcanoes', 'nucranges', 'hillshade', 'popdensity',
+  'borders', 'embassies', 'wireshark', 'econintel', 'darkships', 'ioc', 'google3d', 'fallout',
+  'hazardbio', 'gridinfra', 'substations', 'pipelines', 'metar', 'dartbuoys', 'fireperims',
+  'warlive', 'incidents', 'meshworld', 'netbuilder', 'skybridge',
+  'spcoutlook', 'radiation', 'ucdp'];
 
 const TIER_RANK = { recon: 0, operator: 1, analyst: 2, enterprise: 3 };
 
@@ -84,12 +107,14 @@ async function verifyUser(token) {
 
 function tierAllows(tier, layer) {
   if (isReconLayer(layer)) return true;
+  if (!Object.prototype.hasOwnProperty.call(TIER_RANK, tier)) return false;
   const rank = TIER_RANK[tier];
-  if (rank === undefined) return false;
-  // analyst / enterprise = all layers; operator = everything except nothing
-  // special today, but kept explicit so adding an analyst-only layer is a
-  // one-line change instead of a rewrite.
-  return rank >= TIER_RANK.operator;
+  // Analyst and Command (enterprise) get every layer, as in js/auth.js ('*').
+  if (rank >= TIER_RANK.analyst) return true;
+  // Operator gets its own list; anything not on it (Signals, Cam Wall, AOI Watch,
+  // EU warnings, CEMS, or a layer nobody listed) needs Analyst. Fails closed.
+  if (rank === TIER_RANK.operator) return OPERATOR.includes(layer);
+  return false;
 }
 
 // ── per-instance rate limit (speed bump, not a guarantee) ──────────────────
@@ -126,11 +151,100 @@ function corsHeaders(origin) {
 }
 
 function deny(status, error, origin, extra) {
+  // p212: X-BDOC-Guard tells js/bdoc-auth-fetch.js which refusal this was: 'auth' (no
+  // or bad token: retry once with the session), 'tier' (signed in, plan too low: re-read
+  // the plan and lock the layer), anything else (nothing to retry).
+  const kind = status === 401 ? 'auth' : status === 402 ? 'tier' : 'deny';
   return {
     statusCode: status,
-    headers: { ...corsHeaders(origin), 'Cache-Control': 'no-store', ...(extra || {}) },
+    headers: { ...corsHeaders(origin), 'Cache-Control': 'no-store', 'X-BDOC-Guard': kind, ...(extra || {}) },
     body: JSON.stringify({ error, _bdoc: { degraded: true, at: new Date().toISOString() } })
   };
+}
+
+// ── p212: headers on the inner handler's own response ──────────────────────
+// The proxies were written to be called by anyone, so they answer with
+// `Access-Control-Allow-Origin: *` and public CDN caching. Both are wrong once a
+// layer is paid:
+//   - A gated 200 cached by URL is handed to the next caller WITHOUT running this
+//     guard: Netlify's CDN (Cache-Control public / Netlify-CDN-Cache-Control), the
+//     browser HTTP cache (seen in p162 testing: a guest got a signed-in response),
+//     and the service worker. Gated answers become `private, no-store`, carry
+//     `Vary: Authorization`, and are marked X-BDOC-Gated so the worker keeps them
+//     in a separate cache it only reads for signed-in requests.
+//   - `ACAO: *` lets any website read whatever the CDN caches. Every answer now names
+//     our own origin, or none.
+function headerKey(h, name) {
+  const low = name.toLowerCase();
+  return Object.keys(h).find(k => k.toLowerCase() === low);
+}
+function dropHeader(h, name) {
+  for (const k of Object.keys(h)) if (k.toLowerCase() === name.toLowerCase()) delete h[k];
+}
+function fixCors(h, origin) {
+  const k = headerKey(h, 'Access-Control-Allow-Origin');
+  if (!k) return;
+  delete h[k];
+  if (origin && ALLOWED_ORIGINS.includes(origin)) h['Access-Control-Allow-Origin'] = origin;
+}
+function markGated(res, origin) {
+  const h = { ...(res.headers || {}) };
+  for (const n of ['Cache-Control', 'Netlify-CDN-Cache-Control', 'CDN-Cache-Control',
+    'Surrogate-Control', 'Netlify-Vary', 'Vary', 'Expires']) dropHeader(h, n);
+  h['Cache-Control'] = 'private, no-store';
+  h['Vary'] = 'Authorization, Origin';
+  h['X-BDOC-Gated'] = '1';
+  fixCors(h, origin);
+  return { ...res, headers: h };
+}
+function fixOpen(res, origin) {
+  if (!res || !res.headers) return res;
+  const h = { ...res.headers };
+  fixCors(h, origin);
+  return { ...res, headers: h };
+}
+
+// ── p212: per-instance memo for gated GETs ────────────────────────────────
+// Dropping CDN caching on paid layers means each paid request reaches the function.
+// Without this, a dozen subscribers on Vessels would each hit Digitraffic (and
+// FlightRadar24, Windy, FIRMS...) on every poll. The memo keeps the proxy's own
+// freshness window (its s-maxage / max-age, capped at 5 min), keyed by function and
+// query only, and is consulted ONLY after the caller passed the tier check. Layer data
+// is the same for every subscriber; no proxy reads event.bdocUser.
+const MEMO_MAX_TTL = 300;           // seconds
+const MEMO_MAX_BODY = 1500000;      // bytes; bigger answers are not kept
+const MEMO_MAX_ENTRIES = 200;
+const memo = new Map();
+function memoKey(name, event) {
+  const q = event.queryStringParameters || {};
+  const qs = Object.keys(q).sort().map(k => k + '=' + q[k]).join('&');
+  return name + '?' + qs;
+}
+function freshFor(headers) {
+  const h = headers || {};
+  const read = (n) => { const k = headerKey(h, n); return k ? String(h[k]) : ''; };
+  const all = [read('Netlify-CDN-Cache-Control'), read('CDN-Cache-Control'), read('Cache-Control')];
+  for (const v of all) {
+    if (!v) continue;
+    if (/no-store|no-cache|private/i.test(v)) return 0;
+    const m = /s-maxage=(\d+)/i.exec(v) || /max-age=(\d+)/i.exec(v);
+    if (m) return Math.min(parseInt(m[1], 10), MEMO_MAX_TTL);
+  }
+  return 0;
+}
+function memoGet(key) {
+  const e = memo.get(key);
+  if (!e) return null;
+  if (e.exp <= Date.now()) { memo.delete(key); return null; }
+  return e.res;
+}
+function memoPut(key, res) {
+  if (!res || res.statusCode !== 200 || typeof res.body !== 'string') return;
+  if (res.body.length > MEMO_MAX_BODY) return;
+  const ttl = freshFor(res.headers);
+  if (!ttl) return;
+  memo.set(key, { res, exp: Date.now() + ttl * 1000 });
+  while (memo.size > MEMO_MAX_ENTRIES) memo.delete(memo.keys().next().value);
 }
 
 /**
@@ -199,9 +313,17 @@ function wrap(opts, inner) {
         }
         event.bdocUser = who.user;
         event.bdocTier = who.tier;
+
+        // p212: paid answer. Serve this instance's memo if fresh, never cache it by URL.
+        const key = method === 'GET' ? memoKey(o.name || layer || 'fn', event) : null;
+        const hit = key && memoGet(key);
+        if (hit) return markGated(hit, origin);
+        const res = await inner(event, context);
+        if (key) memoPut(key, res);
+        return markGated(res, origin);
       }
 
-      return await inner(event, context);
+      return fixOpen(await inner(event, context), origin);
     } catch (e) {
       // Full detail stays in Netlify logs; the client learns nothing useful.
       console.error(`[guard:${o.name || 'fn'}]`, (e && e.stack) || e);
@@ -210,4 +332,5 @@ function wrap(opts, inner) {
   };
 }
 
-module.exports = { wrap, verifyUser, tierAllows, isReconLayer, ALLOWED_ORIGINS, RECON, TIER_RANK };
+module.exports = { wrap, verifyUser, tierAllows, isReconLayer, ALLOWED_ORIGINS, RECON, OPERATOR, TIER_RANK,
+  _freshFor: freshFor, _memo: memo, _tokenCache: tokenCache };

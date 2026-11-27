@@ -35,3 +35,9 @@ exports.handler = async (event) => {
     return { statusCode: 502, body: JSON.stringify({ error: e.message }) };
   }
 };
+
+// p212: server-side paywall (netlify/functions/_lib/guard.js). The assistant's 'ip' and 'my ip' commands are free. Uses the ip2location key, so the per-IP limit is tight.
+// `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
+// handlers in-process.
+module.exports.inner = module.exports.handler;
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-ip2location', layer: null, rate: [30, 60] }, module.exports.inner);

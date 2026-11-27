@@ -97,3 +97,9 @@ exports.handler = async (event) => {
     };
   }
 };
+
+// p212: server-side paywall (netlify/functions/_lib/guard.js). Space launches, part of Satellites (Operator). No caller in the app today.
+// `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
+// handlers in-process.
+module.exports.inner = module.exports.handler;
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-launches', layer: 'sat' }, module.exports.inner);

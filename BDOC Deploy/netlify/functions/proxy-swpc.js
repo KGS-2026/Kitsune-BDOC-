@@ -74,3 +74,9 @@ exports.handler = async (event) => {
     };
   }
 };
+
+// p212: server-side paywall (netlify/functions/_lib/guard.js). Space weather panel is free (Recon).
+// `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
+// handlers in-process.
+module.exports.inner = module.exports.handler;
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-swpc', layer: 'spaceweather' }, module.exports.inner);

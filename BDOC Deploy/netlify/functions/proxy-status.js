@@ -39,3 +39,9 @@ exports.handler = async (event) => {
     return j(502, { error: e.message });
   }
 };
+
+// p212: server-side paywall (netlify/functions/_lib/guard.js). Outage Watch runs for every visitor at boot, so status pages stay free.
+// `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
+// handlers in-process.
+module.exports.inner = module.exports.handler;
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-status', layer: null }, module.exports.inner);

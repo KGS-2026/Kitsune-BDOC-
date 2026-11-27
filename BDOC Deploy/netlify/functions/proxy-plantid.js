@@ -36,3 +36,9 @@ exports.handler = async (event) => {
     return { statusCode: 502, body: JSON.stringify({ error: e.message }) };
   }
 };
+
+// p212: server-side paywall (netlify/functions/_lib/guard.js). Plant photo ID, part of Vegetation (Operator). Paid per-call Plant.id key; no caller in the app today.
+// `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
+// handlers in-process.
+module.exports.inner = module.exports.handler;
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-plantid', layer: 'vegetation', methods: ['POST', 'OPTIONS'] }, module.exports.inner);

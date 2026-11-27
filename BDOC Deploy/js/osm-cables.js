@@ -69,7 +69,8 @@
           if (e > w && (e - w) <= 40 && (n - s) <= 40) bbox = [s, w, n, e];
         }
       } catch (_) {}
-      var res = await fetch('/.netlify/functions/proxy-overpass', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(query(bbox)), signal: AbortSignal.timeout(25000) });
+      // p212: for=cable tells the server paywall this is the free cable layer (DeFlock and cell towers use the same proxy and are Operator).
+      var res = await fetch('/.netlify/functions/proxy-overpass?for=cable', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(query(bbox)), signal: AbortSignal.timeout(25000) });
       if (!res.ok) { var err = new Error('Overpass ' + res.status); err.status = res.status; throw err; }
       var out = toGeo(await res.json(), { source: bbox ? 'live-view' : 'live-planet' });
       return out;

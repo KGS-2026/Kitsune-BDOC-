@@ -53,3 +53,9 @@ exports.handler = async (event) => {
     body: text
   };
 };
+
+// p212: server-side paywall (netlify/functions/_lib/guard.js). Wildfire layer is free (Recon). county-brief and zone-alerts-tick call it server to server, hence the higher limit.
+// `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
+// handlers in-process.
+module.exports.inner = module.exports.handler;
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-firms', layer: 'fire', rate: [600, 60] }, module.exports.inner);

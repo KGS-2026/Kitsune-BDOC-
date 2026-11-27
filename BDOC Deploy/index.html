@@ -430,7 +430,7 @@ if('serviceWorker' in navigator){
 </div>
 <!-- TOPBAR -->
 <div class="tb">
-<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p211</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
+<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p212</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
 <!-- MENU BAR (Google Earth-style) -->
 <div class="menu-bar" id="menuBar">
 <div class="menu-item">
@@ -1566,13 +1566,13 @@ if(!window.Cesium){
 <script src="js/modules/icon-factory.js?v=p116"></script>
 <script src="js/converters.js?v=p156g"></script>
 <script src="js/data.js?v=p210"></script>
-<script src="js/osm-cables.js?v=p210"></script>
+<script src="js/osm-cables.js?v=p212"></script>
 <script src="js/aircraft-photo.js?v=p210"></script>
-<script src="js/auth.js?v=p211"></script>
+<script src="js/auth.js?v=p212"></script>
 <!-- p157: must load AFTER auth.js (needs window.BDOC_Auth.client) and BEFORE any
      layer module that fetches. Attaches the Supabase JWT to our own function
      calls so the server can enforce tier; see netlify/functions/_lib/guard.js. -->
-<script src="js/bdoc-auth-fetch.js?v=p162"></script>
+<script src="js/bdoc-auth-fetch.js?v=p212"></script>
 <script src="js/bdoc-wire-boot.js?v=p160" defer></script>
 <script src="js/filters.js?v=p154"></script>
 <!-- layers-military.js is lazy-loaded on first toggle of milbases (Phase 3 Turn 7) -->
@@ -1688,7 +1688,7 @@ window.addEventListener('error',ev=>{
 window.BDOC = window.BDOC || {};
 BDOC.LazyLoader = {
   _basePath: 'js/modules/',     // change here if folder layout shifts
-  _version: 'p211',            // MUST bump on ANY js/modules/* change. MUST ALSO MATCH the ?v= on every
+  _version: 'p212',            // MUST bump on ANY js/modules/* change. MUST ALSO MATCH the ?v= on every
                                  // /js/modules/* entry in service-worker.js PRECACHE, or the SW
                                  // serves a stale copy / misses entirely. p149 = aircraft silhouettes.
   _cache: Object.create(null),  // name → Promise<true>
@@ -3159,7 +3159,8 @@ BDOC.workspace={
       });
       if(typeof af==='function')af('var(--kf)',`Workspace loaded: "${esc(name)}" — ${on} new layers activated`);
       if(typeof EventLog!=='undefined')EventLog.add('info',`Workspace loaded: ${name} (${on} layers)`);
-      if(typeof plausible==='function')plausible('Workspace Load',{props:{name:name}});
+      // p212: was {name:name}, the name the user typed for the workspace, sent to plausible.io. Count only.
+      if(typeof plausible==='function')plausible('Workspace Load',{props:{layers:on}});
       return true;
     }catch(e){console.warn('[Workspace.load]',e);return false}
   },
@@ -3220,11 +3221,19 @@ function bdocPlayScanner(feedUrl,name){
     const idMatch=String(feedUrl||'').match(/feed\/(\d+)/);
     const listenUrl=idMatch?'https://www.broadcastify.com/listen/feed/'+idMatch[1]:'https://www.broadcastify.com/';
     window.open(listenUrl,'_blank','noopener,noreferrer');
-    if(typeof plausible==='function')plausible('Scanner Opened',{props:{name:String(name||''),feed_id:idMatch?idMatch[1]:'unknown'}});
+    // p212: no feed name or id. Either one says which county's police or fire radio this user listens to.
+    if(typeof plausible==='function')plausible('Scanner Opened');
   }catch(e){console.warn('[Scanner]',e)}
 }
 // Phase 5C (2026-05-04): Changelog popup wired to top-bar BUILD pill — deploy verification at a glance.
 const _BDOC_CHANGELOG=[
+  {ver:'p212 (2026-11-28) — PAID LAYERS CHECKED ON THE SERVER, NETWORK BUILDER BACK',items:[
+    'Paid data layers are now checked against your plan on our server on every request, not only in your browser (weather map imagery is locked to this site instead)',
+    'If your plan changes, locked layers update on their own the next time a paid layer is refused',
+    'Signing out clears paid layer data saved on this device for offline use',
+    'Network Builder opens again: place network gear on the globe, cable it, and watch live or simulated packets move',
+    'Analytics no longer receives the names you give saved workspaces or which scanner feed you open'
+  ]},
   {ver:'p211 (2026-11-27) — THREE FREE OPEN-DATA LAYERS',items:[
     'Severe Storm Outlook: the NOAA Storm Prediction Center Day 1 risk areas for the US, from marginal to high, in the Environment list and the Disasters and Emergency presets',
     'Radiation Readings: Safecast volunteer readings from the last year near the area you are viewing, shown in microsieverts per hour',

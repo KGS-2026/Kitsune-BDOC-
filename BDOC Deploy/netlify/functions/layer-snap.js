@@ -11,7 +11,7 @@
 // with zero staleness risk, and the app can replay history by requesting an
 // older key through the exact same code path as "live".
 
-const { readSnapshot, IMMUTABLE_HEADERS, POINTER_HEADERS } = require('./_snapshot');
+const { readSnapshot, IMMUTABLE_HEADERS, POINTER_HEADERS, PUBLIC_LAYERS } = require('./_snapshot');
 
 exports.handler = async (event) => {
   const key = (event.queryStringParameters || {}).k || '';
@@ -19,6 +19,10 @@ exports.handler = async (event) => {
   // this becoming a general-purpose read primitive over the blob store.
   if (!/^[a-z0-9_-]{1,32}\/\d{8}_\d{4}\.json$/.test(key)) {
     return { statusCode: 400, headers: POINTER_HEADERS, body: JSON.stringify({ error: 'bad key' }) };
+  }
+  // p212: only free layers' snapshots are served (see _snapshot.PUBLIC_LAYERS).
+  if (!PUBLIC_LAYERS.includes(key.split('/')[0])) {
+    return { statusCode: 404, headers: { ...POINTER_HEADERS, 'Cache-Control': 'public, max-age=10' }, body: JSON.stringify({ error: 'no snapshot' }) };
   }
   const body = await readSnapshot(key);
   if (!body) {

@@ -44,3 +44,9 @@ exports.handler = async (event) => {
     return { statusCode: 502, body: JSON.stringify({ error: e.message, source: 'OSRM Routing API' }) };
   }
 };
+
+// p212: server-side paywall (netlify/functions/_lib/guard.js). Navigation panel is free.
+// `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
+// handlers in-process.
+module.exports.inner = module.exports.handler;
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-osrm', layer: null }, module.exports.inner);

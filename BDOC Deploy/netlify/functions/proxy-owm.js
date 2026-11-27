@@ -25,3 +25,9 @@ exports.handler = async (event) => {
     body: ''
   };
 };
+
+// p212: server-side paywall (netlify/functions/_lib/guard.js). Weather map tiles. Cesium loads tiles without fetch(), so they can never carry a token: same-origin lock and rate limit only.
+// `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
+// handlers in-process.
+module.exports.inner = module.exports.handler;
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-owm', layer: null, rate: [1500, 60] }, module.exports.inner);

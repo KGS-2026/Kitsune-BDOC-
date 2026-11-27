@@ -455,3 +455,9 @@ exports.handler = async (event) => {
     body: JSON.stringify(payload)
   };
 };
+
+// p212: server-side paywall (netlify/functions/_lib/guard.js). Live war layer is free (Recon).
+// `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
+// handlers in-process.
+module.exports.inner = module.exports.handler;
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-newsgeo', layer: 'warlive' }, module.exports.inner);

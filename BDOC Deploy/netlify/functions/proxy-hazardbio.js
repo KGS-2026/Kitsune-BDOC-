@@ -101,3 +101,9 @@ exports.handler = async (event) => {
     return { statusCode: 502, headers, body: JSON.stringify({ error: e.message, source: 'GBIF.org' }) };
   }
 };
+
+// p212: server-side paywall (netlify/functions/_lib/guard.js). Scan Vegetation (right-click, free) reads category=plants; the Bio Hazard layer is Operator.
+// `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
+// handlers in-process.
+module.exports.inner = module.exports.handler;
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-hazardbio', layer: (e) => (e.queryStringParameters || {}).category === 'plants' ? null : 'hazardbio' }, module.exports.inner);

@@ -122,3 +122,9 @@ exports.handler = async (event) => {
     return out(502, { status: 'error', error: String(e.message || e).slice(0, 160) }, false);
   }
 };
+
+// p212: server-side paywall (netlify/functions/_lib/guard.js). UCDP organized violence (Operator).
+// `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
+// handlers in-process.
+module.exports.inner = module.exports.handler;
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-ucdp', layer: 'ucdp' }, module.exports.inner);

@@ -193,3 +193,9 @@ exports.handler = async (event) => {
     return { statusCode: 502, headers, body: JSON.stringify({ error: e.message, source: p.source }) };
   }
 };
+
+// p212: server-side paywall (netlify/functions/_lib/guard.js). AOI Watch (Analyst).
+// `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
+// handlers in-process.
+module.exports.inner = module.exports.handler;
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-watch', layer: 'aoiwatch' }, module.exports.inner);

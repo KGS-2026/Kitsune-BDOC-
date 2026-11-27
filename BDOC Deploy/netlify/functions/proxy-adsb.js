@@ -74,3 +74,9 @@ exports.handler = async (event) => {
     body: JSON.stringify({ error: 'All ADS-B upstreams failed', detail: errors.join(', ') })
   };
 };
+
+// p212: server-side paywall (netlify/functions/_lib/guard.js). Aircraft layer (Operator). The phone dashboard's military count shows a dash for guests.
+// `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
+// handlers in-process.
+module.exports.inner = module.exports.handler;
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-adsb', layer: 'air' }, module.exports.inner);

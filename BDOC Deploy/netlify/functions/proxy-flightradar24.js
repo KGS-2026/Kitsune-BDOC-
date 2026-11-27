@@ -89,3 +89,9 @@ exports.handler = async (event) => {
     };
   }
 };
+
+// p212: server-side paywall (netlify/functions/_lib/guard.js). Aircraft layer (Operator). Paid FlightRadar24 key.
+// `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
+// handlers in-process.
+module.exports.inner = module.exports.handler;
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-flightradar24', layer: 'air' }, module.exports.inner);

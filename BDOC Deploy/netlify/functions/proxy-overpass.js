@@ -71,3 +71,9 @@ exports.handler = async (event) => {
     };
   }
 };
+
+// p212: server-side paywall (netlify/functions/_lib/guard.js). Undersea cables (Recon, js/osm-cables.js sends for=cable) stay free; DeFlock and cell towers are Operator. for=cable only buys public OpenStreetMap data, the same as calling Overpass directly.
+// `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
+// handlers in-process.
+module.exports.inner = module.exports.handler;
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-overpass', layer: (e) => (e.queryStringParameters || {}).for === 'cable' ? 'cable' : 'deflock', methods: ['GET', 'POST', 'OPTIONS'] }, module.exports.inner);

@@ -185,3 +185,9 @@ function geocodeLocal(ips) {
   }
   return out;
 }
+
+// p212: server-side paywall (netlify/functions/_lib/guard.js). Threat IOC layer (Operator).
+// `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
+// handlers in-process.
+module.exports.inner = module.exports.handler;
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-cyber', layer: 'ioc' }, module.exports.inner);

@@ -122,7 +122,13 @@ async function prune(layer, keep) {
   } catch (_) { return 0; }
 }
 
+// p212: the only snapshot layers layer-root and layer-snap will serve. Snapshots are
+// public (no sign-in, edge-cached for a year), so only free (Recon) data may be listed.
+// 'cyber' and 'outages' were published until p212 and their old blobs may still exist;
+// without this list they stayed readable by anyone.
+const PUBLIC_LAYERS = ['events', 'newsgeo', 'firms', 'spacewx'];
+
 module.exports = {
   stamp, publish, readPointer, readSnapshot, prune,
-  POINTER_HEADERS, IMMUTABLE_HEADERS, STORE
+  POINTER_HEADERS, IMMUTABLE_HEADERS, STORE, PUBLIC_LAYERS
 };

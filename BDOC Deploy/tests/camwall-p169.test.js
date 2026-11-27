@@ -21,7 +21,8 @@ async function withFetch(reply, fn) {
   };
   try { return await fn(calls); } finally { global.fetch = real; }
 }
-const call = (mod, qs) => mod.handler({ httpMethod: 'GET', queryStringParameters: qs, headers: {} });
+// p212: proxies are wrapped in the server paywall; these tests exercise the handler inside it.
+const call = (mod, qs) => (mod.inner || mod.handler)({ httpMethod: 'GET', queryStringParameters: qs, headers: {} });
 async function noKeys(fn) {
   const saved = { y: process.env.YOUTUBE_API_KEY, w: process.env.WINDY_API_KEY };
   delete process.env.YOUTUBE_API_KEY; delete process.env.WINDY_API_KEY;

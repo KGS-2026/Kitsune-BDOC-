@@ -164,3 +164,9 @@ exports.handler = async (event) => {
 };
 
 exports._test = { COUNTRIES, parseAtom, ring, xml };
+
+// p212: server-side paywall (netlify/functions/_lib/guard.js). EU warnings and Copernicus EMS (Analyst).
+// `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
+// handlers in-process.
+module.exports.inner = module.exports.handler;
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-eu', layer: (e) => (e.queryStringParameters || {}).source === 'cems' ? 'cems' : 'euwarn' }, module.exports.inner);
