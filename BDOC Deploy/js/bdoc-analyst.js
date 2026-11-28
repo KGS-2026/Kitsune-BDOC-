@@ -200,6 +200,7 @@
       '<button style="' + BTN + '" onclick="BDOCAnalyst.ui.fit()">SHOW ALL</button>' +
       '<button style="' + BTN + '" onclick="BDOCAnalyst.ui.rule(\'new\')">ALERT ON NEW</button>' +
       '<button style="' + BTN + '" onclick="BDOCAnalyst.ui.rule(\'count\')">ALERT ON COUNT</button>' +
+      '<button style="' + BTN + '" onclick="BDOCAnalyst.ui.textMe()" title="Alerts by Telegram, ntfy, email or webhook, with BDOC closed">TEXT ME</button>' +
       '<button style="' + BTN + '" onclick="BDOCAnalyst.ui.exp(\'geojson\')">GEOJSON</button>' +
       '<button style="' + BTN + '" onclick="BDOCAnalyst.ui.exp(\'kml\')">KML</button>' +
       '<button style="' + BTN + '" onclick="BDOCAnalyst.ui.exp(\'csv\')">CSV</button>' +
@@ -267,6 +268,13 @@
       toast('var(--gn)', 'Rule saved: ' + escH(out.rule.name) + (mode === 'count' ? ' (alerts at ' + threshold + '+)' : ' (alerts on each new match)') + '. Checked every minute while BDOC is open. Type <b>rules</b> in Kitsune AI to manage.');
       return out.rule;
     },
+    // p218: the same area as a radius alert that reaches the person with BDOC closed.
+    textMe() {
+      if (!root.BDOCAlerts) return;
+      const pre = _last ? root.BDOCAlerts.fromQuery(_last.bql, _last.ctx.places || {}) : {};
+      if (_last && /near:me\b/i.test(_last.bql) && _last.ctx.me) { pre.lat = _last.ctx.me.lat; pre.lon = _last.ctx.me.lon; pre.name = 'Near me'; }
+      root.BDOCAlerts.open(pre);
+    },
     exp(kind) {
       if (!_last) return;
       const m = _last.res.matches, name = 'bdoc-' + stamp();
@@ -297,6 +305,7 @@
   function chatHook(q) {
     const say = (h) => { if (typeof root.msg === 'function') root.msg('sy', h); };
     const ql = String(q || '').trim().toLowerCase();
+    if (root.BDOCAlerts && root.BDOCAlerts.chatHook(q)) return true;   // p218: "text me alerts"
     if (!RULES()) return false;
     if (ql === 'rules' || ql === 'alerts' || ql === 'my rules' || ql === 'list rules') {
       const rs = RULES().store().list();

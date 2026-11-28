@@ -3,7 +3,8 @@
 // Strategies: Cache-first for static assets, Stale-while-revalidate for API data.
 // Cache names include version so bumping SW_VERSION forces a cache refresh on deploy.
 
-const SW_VERSION = 'bdoc-v205';  // p217: analyst core: BQL + plain-English queries over every live layer (js/bdoc-query.js, bdoc-ontology.js, bdoc-rules.js, bdoc-analyst.js ?v=p217), alert rules with history, case file export (GeoJSON/KML/CSV/Markdown); search bar geocodes on Enter only; kitsune-ai.js ?v=p217.
+const SW_VERSION = 'bdoc-v206';  // p218: radius alerts by Telegram, ntfy, email, Discord, Slack, signed webhook (Signal and SMS when switched on): js/bdoc-alerts.js ?v=p218, TEXT ME on search results, js/bdoc-analyst.js ?v=p218.
+// (prev) const SW_VERSION = 'bdoc-v205';  // p217: analyst core: BQL + plain-English queries over every live layer (js/bdoc-query.js, bdoc-ontology.js, bdoc-rules.js, bdoc-analyst.js ?v=p217), alert rules with history, case file export (GeoJSON/KML/CSV/Markdown); search bar geocodes on Enter only; kitsune-ai.js ?v=p217.
 // (prev) const SW_VERSION = 'bdoc-v204';  // p216: phone view (js/bdoc-lite.js ?v=p216, css/bdoc-lite.css ?v=p216: county brief, launch-notes form, NWS alert count); /pricing and /vets pages (not precached, network-first like every page); ?subscribe= plan links
 // (prev) const SW_VERSION = 'bdoc-v203';  // p214: ships worldwide through the droplet relay (proxy-ais; no AISStream key in the page); satellite mosaic layer is NASA GIBS Blue Marble instead of EOX; bdoc-layer-meter.js ?v=p214
 // (prev) const SW_VERSION = 'bdoc-v202';  // p213: GDELT 24 h store (gdelt-gkg-tick.mjs) with story clustering; cyber incidents without Google News (GDELT + CERT-FR, CERT-EU, FBI IC3), state-actor and named-target rules; feed health strip (js/bdoc-feed-health.js ?v=p213, css ?v=p213, feed-health.mjs); bdoc-cyber-map.js ?v=p213; modules stay p212
@@ -111,7 +112,8 @@ const STATIC_PRECACHE = [
   '/js/bdoc-query.js?v=p217',
   '/js/bdoc-ontology.js?v=p217',
   '/js/bdoc-rules.js?v=p217',
-  '/js/bdoc-analyst.js?v=p217',
+  '/js/bdoc-analyst.js?v=p218',
+  '/js/bdoc-alerts.js?v=p218',
   '/js/bdoc-atak.js?v=p186',
   '/js/cesium-init.js?v=p210',
   '/js/deeplink.js?v=p206c',

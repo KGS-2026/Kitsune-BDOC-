@@ -447,7 +447,7 @@ if('serviceWorker' in navigator){
 </div>
 <!-- TOPBAR -->
 <div class="tb">
-<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p216</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
+<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p218</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
 <!-- MENU BAR (Google Earth-style) -->
 <div class="menu-bar" id="menuBar">
 <div class="menu-item">
@@ -868,6 +868,8 @@ if('serviceWorker' in navigator){
 <label class="set-chk"><input type="checkbox" id="setPushWx" checked onchange="window.BDOCPush&&BDOCPush.setPrefs({weather:this.checked})"> NWS weather warnings (US)</label>
 <label class="set-chk"><input type="checkbox" id="setPushFire" checked onchange="window.BDOCPush&&BDOCPush.setPrefs({fire:this.checked})"> Wildfires (satellite detections)</label>
 <label class="set-chk"><input type="checkbox" id="setPushNational" checked onchange="window.BDOCPush&&BDOCPush.setPrefs({national:this.checked})"> FEMA national alerts and tests (US, every device)</label>
+<div class="set-row"><label>Text me alerts</label><button type="button" id="setTextAlerts" onclick="window.BDOCAlerts&&BDOCAlerts.open()" style="padding:4px 10px;background:rgba(45,114,210,0.15);border:1px solid rgba(45,114,210,0.4);border-radius:8px;color:var(--t1);font-family:var(--m);font-size:9px;cursor:pointer">Telegram, email, webhook…</button></div>
+<div style="font-family:var(--m);font-size:9px;color:var(--t3);margin:2px 0 6px 20px;line-height:1.4">No app install needed. Alerts for an area you pick go to Telegram, the ntfy app, email, Discord, Slack or your own webhook, with BDOC closed.</div>
 <div style="font-family:var(--m);font-size:9px;color:var(--t3);margin:4px 0 0 20px;line-height:1.4">Add a zone: right-click the map, then Watch This Area. To check your zones while BDOC is closed, the server keeps each zone's center and radius with this device's alert address. They are not linked to your account, and turning alerts off deletes them.</div>
 </div>
 <div class="set-section">
@@ -1603,7 +1605,8 @@ if(!window.Cesium){
 <script src="js/bdoc-query.js?v=p217"></script>
 <script src="js/bdoc-ontology.js?v=p217"></script>
 <script src="js/bdoc-rules.js?v=p217"></script>
-<script src="js/bdoc-analyst.js?v=p217"></script>
+<script src="js/bdoc-analyst.js?v=p218"></script>
+<script src="js/bdoc-alerts.js?v=p218"></script>
 <script src="js/bdoc-atak.js?v=p186"></script>
 <script>
 // ╔═══════════════════════════════════════════════════════╗
@@ -3256,6 +3259,13 @@ function bdocPlayScanner(feedUrl,name){
 }
 // Phase 5C (2026-05-04): Changelog popup wired to top-bar BUILD pill — deploy verification at a glance.
 const _BDOC_CHANGELOG=[
+  {ver:'p218 (2026-11-30) — SEARCH THAT ANSWERS, TEXT ME ALERTS',items:[
+    'Search answers questions: type tankers near Norfolk, or quakes over 5 in the last day, and get the matches, a cited brief, a case file, and GeoJSON, KML or CSV',
+    'Alert rules on any search: on each new match, or when the count passes a number, checked every minute while BDOC is open',
+    'Text me alerts: earthquakes, NWS warnings, wildfires, emergency squawks and reported violence near an area you pick, sent to Telegram, the ntfy app, email, Discord, Slack or your own webhook, with BDOC closed',
+    'Every route is confirmed with a code or the Telegram Start button before anything is sent, and every alert carries a one-tap stop',
+    'The search bar looks places up when you press Enter, not on every keystroke'
+  ]},
   {ver:'p216 (2026-11-28) — PLANS PAGE, VETERANS PAGE, PHONE VIEW',items:[
     'New plans page at /pricing and a veterans page at /vets, with the same four plans and prices as inside the app',
     'A plan button on either page goes straight to checkout, signing you in first if needed, and the veterans page applies the 50% discount',

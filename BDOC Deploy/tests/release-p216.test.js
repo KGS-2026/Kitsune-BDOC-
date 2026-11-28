@@ -228,7 +228,7 @@ test('versions: SW bdoc-v204 (v203 kept as prev), lite files precached, pill and
   assert.ok(SW.includes("'/js/bdoc-lite.js?v=p216',"));
   assert.ok(SW.includes("'/css/bdoc-lite.css?v=p216',"));
   assert.ok(HTML.includes("_version: 'p212',"), 'no js/modules change in p216');
-  assert.ok(HTML.includes('>BUILD p216</span>'));
+  assert.match(HTML, />BUILD p21[6-9]<\/span>/);  // p218: or later
   const start = HTML.indexOf("{ver:'p216 (2026-11-28) — ");
   assert.ok(start > 0, 'no p216 changelog entry');
   const entry = HTML.slice(start, HTML.indexOf(']}', start));

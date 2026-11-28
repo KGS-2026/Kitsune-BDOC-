@@ -352,5 +352,5 @@ function wrap(opts, inner) {
   };
 }
 
-module.exports = { wrap, verifyUser, tierAllows, isReconLayer, ALLOWED_ORIGINS, RECON, OPERATOR, TIER_RANK,
+module.exports = { wrap, verifyUser, rateLimited, tierAllows, isReconLayer, ALLOWED_ORIGINS, RECON, OPERATOR, TIER_RANK,
   _freshFor: freshFor, _memo: memo, _tokenCache: tokenCache };

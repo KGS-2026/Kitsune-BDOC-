@@ -269,7 +269,8 @@ test('interpret: chat leaves bare layer words to the existing briefs', () => {
 
 // ---------- wiring ----------
 test('page wiring: scripts after kitsune-ai, precached, service worker bumped', () => {
-  const order = ['js/kitsune-ai.js?v=p217', 'js/bdoc-query.js?v=p217', 'js/bdoc-ontology.js?v=p217', 'js/bdoc-rules.js?v=p217', 'js/bdoc-analyst.js?v=p217'];
+  // p218: bdoc-analyst.js moved on to ?v=p218 (TEXT ME button); the order still holds.
+  const order = ['js/kitsune-ai.js?v=p217', 'js/bdoc-query.js?v=p217', 'js/bdoc-ontology.js?v=p217', 'js/bdoc-rules.js?v=p217', 'js/bdoc-analyst.js?v=p218'];
   let at = -1;
   for (const s of order) {
     const i = HTML.indexOf('<script src="' + s + '"></script>');
@@ -278,7 +279,7 @@ test('page wiring: scripts after kitsune-ai, precached, service worker bumped', 
     assert.ok(SW.includes(`'/${s}',`), s + ' precached');
   }
   assert.ok(!HTML.includes('kitsune-ai.js?v=p210'));
-  assert.match(SW, /^const SW_VERSION = 'bdoc-v205';  \/\/ p217:[^\n]*\n\/\/ \(prev\) const SW_VERSION = 'bdoc-v204';  \/\/ p216:/m);
+  assert.match(SW, /^(?:\/\/ \(prev\) )?const SW_VERSION = 'bdoc-v205';  \/\/ p217:[^\n]*\n\/\/ \(prev\) const SW_VERSION = 'bdoc-v204';  \/\/ p216:/m);
   assert.equal((SW.match(/^const SW_VERSION = /gm) || []).length, 1);
   assert.match(AI, /BDOCAnalyst\.chatHook\(q\)/);
   // loaders hand their raw record to the index
