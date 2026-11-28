@@ -1,0 +1,48 @@
+# BDOC weather worker (p221). Same droplet, same sandbox rules and same key file as the
+# LIVE WIRE collector (tools/wire/bdoc-wire.service): a throwaway user, outbound only,
+# no port, nothing writable but its state directory.
+#
+# Install (once, on the droplet):
+#   sudo mkdir -p /opt/bdoc-wx && sudo cp wxlib.py wx_worker.py requirements.txt /opt/bdoc-wx/
+#   sudo python3 -m venv /opt/bdoc-wx/venv && sudo /opt/bdoc-wx/venv/bin/pip install -r /opt/bdoc-wx/requirements.txt
+#   sudo cp bdoc-wx.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now bdoc-wx
+# WIRE_INGEST_KEY is read from /etc/bdoc-wire/env, which the wire relay already has.
+
+[Unit]
+Description=BDOC weather worker (HRRR future radar, GOES lightning and imagery, GFS wind)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStart=/opt/bdoc-wx/venv/bin/python3 -I /opt/bdoc-wx/wx_worker.py
+WorkingDirectory=/opt/bdoc-wx
+EnvironmentFile=/etc/bdoc-wire/env
+Restart=always
+RestartSec=20
+TimeoutStopSec=15
+
+DynamicUser=yes
+StateDirectory=bdoc-wx
+UMask=0077
+MemoryMax=900M
+CPUQuota=60%
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

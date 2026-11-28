@@ -99,6 +99,10 @@
     [/proxy-maritime|proxy-ais|\/api\/ais|digitraffic\.fi|aisstream/, ['vessels', 'darkships']],
     [/proxy-spaceweather|proxy-swpc|swpc\.noaa\.gov/, ['spaceweather']],
     [/proxy-weather|api\.weather\.gov/, ['alerts', 'hurricanes', 'lightning']],
+    [/proxy-wx\?what=lightning/, ['lightning']],                         // p221: the rebuilt weather layers
+    [/proxy-wx\?what=wind/, ['wind']],
+    [/proxy-wx\?what=aqi/, ['airquality']],
+    [/proxy-wx\?what=(manifest|frame)/, ['weather']],
     [/proxy-gdacs|gdacs\.org/, ['floods', 'tsunamis']],
     [/proxy-owm|openweathermap\.org/, ['weather', 'clouds', 'temp', 'wind']],
     [/proxy-tomorrow|tomorrow\.io/, ['forecastradar']],

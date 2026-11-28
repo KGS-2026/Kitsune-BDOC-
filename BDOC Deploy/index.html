@@ -664,18 +664,18 @@ if('serviceWorker' in navigator){
 <div class="ly" data-layer="fire" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:var(--kf)"></div><span class="ly-n">Active Fires (NASA)</span><span class="ly-tg tg-l">LIVE</span></div>
 <div class="ly" data-layer="fireperims" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#FF4500"></div><span class="ly-n">Fire Perimeters (WFIGS)</span><span class="ly-tg tg-l">LIVE</span></div>
 <div class="ly" data-layer="firedanger" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#ff7828"></div><span class="ly-n" title="Worldwide Fire Weather Index from ECMWF forecasts, today and the next 6 days: how easily a fire would start and spread. Copernicus EMS / GWIS (EU), CC BY 4.0.">Fire Danger Forecast (GWIS)</span><span class="ly-tg tg-l">7-DAY</span></div>
-<div class="ly" data-layer="weather" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#00cc00"></div><span class="ly-n">Weather Radar</span><span class="ly-tg tg-l">LIVE</span></div>
+<div class="ly" data-layer="weather" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#00cc00"></div><span class="ly-n" title="The last 70 minutes of NOAA MRMS radar and the next 6 hours of NOAA HRRR forecast radar in one loop. Lower 48 states.">Weather Radar + Future (US)</span><span class="ly-tg tg-l">LIVE</span></div>
 <div class="ly" data-layer="clouds" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#aabbcc"></div><span class="ly-n">Cloud Cover (IR Sat)</span><span class="ly-tg tg-l">LIVE</span></div>
-<div class="ly" data-layer="temp" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#0044ff"></div><span class="ly-n">IR Thermal (Satellite)</span><span class="ly-tg tg-l">LIVE</span></div>
+<div class="ly" data-layer="temp" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#0044ff"></div><span class="ly-n" title="Air temperature near the ground, OpenWeatherMap model tiles (CC BY-SA 4.0). Not a satellite thermal image.">Surface Temperature (OWM)</span><span class="ly-tg tg-l">LIVE</span></div>
 <div class="ly" data-layer="hurricanes" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#ff4488"></div><span class="ly-n">Hurricanes / Cyclones</span><span class="ly-tg tg-l">LIVE</span></div>
 <div class="ly" data-layer="alerts" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#ff2222"></div><span class="ly-n">Severe Weather Alerts</span><span class="ly-tg tg-l">LIVE</span></div>
 <div class="ly" data-layer="euwarn" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#FF8C1A"></div><span class="ly-n" title="Official yellow, orange and red weather warnings from the national weather services of 39 European countries (Meteoalarm, CC BY 4.0).">EU Weather Warnings (Meteoalarm)</span><span class="ly-tg tg-l">LIVE</span></div>
-<div class="ly" data-layer="wind" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#88ccff"></div><span class="ly-n">Wind Speed</span><span class="ly-tg tg-l">LIVE</span></div>
+<div class="ly" data-layer="wind" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#88ccff"></div><span class="ly-n" title="NOAA GFS 10 m wind worldwide: speed shading and moving particles in the area you are looking at.">Wind (GFS, animated)</span><span class="ly-tg tg-l">LIVE</span></div>
 <div class="ly" data-layer="metar" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#3FB950"></div><span class="ly-n">METAR Stations (Live Obs)</span><span class="ly-tg tg-l">NOAA</span></div>
 <div class="ly" data-layer="forecastradar" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#00cc00"></div><span class="ly-n" title="NOAA forecast rainfall, next 48 hours in 6-hour steps. Lower 48 states.">Forecast Rain (48h, US)</span><span class="ly-tg tg-l">LIVE</span></div>
-<div class="ly" data-layer="lightning" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#ffff00"></div><span class="ly-n">Lightning</span><span class="ly-tg tg-l">LIVE</span></div>
+<div class="ly" data-layer="lightning" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#ffff00"></div><span class="ly-n" title="Every lightning flash seen by the GOES-19 and GOES-18 Geostationary Lightning Mappers in the last 15 minutes, the Americas and the Pacific. Refreshes every minute.">Lightning (GOES GLM)</span><span class="ly-tg tg-l">LIVE</span></div>
 <div class="ly" data-layer="spcoutlook" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#FFA366"></div><span class="ly-n" title="NOAA Storm Prediction Center Day 1 severe thunderstorm outlook: marginal to high risk areas for today. Lower 48 states. A forecast, not a warning.">Severe Storm Outlook (SPC, US)</span><span class="ly-tg tg-l">NOAA</span></div>
-<div class="ly" data-layer="airquality" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#00cc00"></div><span class="ly-n">Air Quality (AQI)</span><span class="ly-tg tg-l">PAUSED</span></div>
+<div class="ly" data-layer="airquality" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#00cc00"></div><span class="ly-n" title="Ozone and PM2.5 from US EPA AirNow monitors (US, Canada, Mexico). Preliminary data, not verified by the reporting agencies.">Air Quality (AirNow)</span><span class="ly-tg tg-l">LIVE</span></div>
 <div class="ly" data-layer="floods" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#E8B349"></div><span class="ly-n">Floods (GDACS)</span><span class="ly-tg tg-l">LIVE</span></div>
 <div class="ly" data-layer="tsunamis" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#00CED1"></div><span class="ly-n">Tsunamis (GDACS)</span><span class="ly-tg tg-l">LIVE</span></div>
 <div class="ly" data-layer="dartbuoys" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#00ddff"></div><span class="ly-n">DART Tsunami Buoys</span><span class="ly-tg tg-l">NOAA</span></div>
@@ -3779,11 +3779,11 @@ function togLy(el){
   if(ly==='weather'){if(layers.weather){WxRadar.load();document.getElementById('wxLegend').style.display='block'}else{WxRadar.destroy();removeWeatherLayer('_radarLayer');document.getElementById('wxLegend').style.display='none';document.getElementById('wxPlaybar').style.display='none'}}
   if(ly==='clouds'){if(layers.clouds)WxClouds.load();else{WxClouds.destroy();removeWeatherLayer('_cloudsLayer')}}
   if(ly==='temp'){if(layers.temp)loadTempLayer();else removeWeatherLayer('_tempLayer')}
-  if(ly==='hurricanes'){if(layers.hurricanes){BDOC.layerLoadFx.start('hurricanes');loadHurricanes();}else{hurricaneEnts.forEach(e=>V.entities.remove(e));hurricaneEnts=[]}}
+  if(ly==='hurricanes'){if(layers.hurricanes){BDOC.layerLoadFx.start('hurricanes');loadHurricanes().then(()=>BDOC.LazyLoader.load('wx-suite')).then(()=>layers.hurricanes?window.BDOCWx.cone.load():[]).then(a=>{if(layers.hurricanes)hurricaneEnts.push(...a);else a.forEach(e=>V.entities.remove(e))}).catch(e=>console.warn('[NHC cone]',e))}else{hurricaneEnts.forEach(e=>V.entities.remove(e));hurricaneEnts=[]}}
   if(ly==='alerts'){if(layers.alerts)loadSevereAlerts();else{alertEnts.forEach(e=>V.entities.remove(e));alertEnts=[]}}
-  if(ly==='wind'){if(layers.wind)loadWindLayer();else removeWeatherLayer('_windLayer')}
+  if(ly==='wind'){if(layers.wind){BDOC.LazyLoader.load('wx-suite').then(()=>layers.wind?window.BDOCWx.wind.load():true).catch(e=>{console.warn('[GFS wind]',e);if(layers.wind)loadWindLayer()})}else{if(window.BDOCWx)window.BDOCWx.wind.destroy();removeWeatherLayer('_windLayer')}}
   if(ly==='forecastradar'){if(layers.forecastradar)loadForecastRadar();else{WxForecast.destroy();removeWeatherLayer('_forecastLayer')}}
-  if(ly==='lightning'){if(layers.lightning)loadLightning();else _origRemoveLightning()}
+  if(ly==='lightning'){if(layers.lightning){BDOC.LazyLoader.load('wx-suite').then(()=>layers.lightning?window.BDOCWx.lightning.load():true).then(ok=>{if(!ok&&layers.lightning)loadLightning()}).catch(()=>{if(layers.lightning)loadLightning()})}else{if(window.BDOCWx)window.BDOCWx.lightning.destroy();_origRemoveLightning()}}
   if(ly==='vessels'){const vl=document.getElementById('vesselLegend');if(layers.vessels){loadVessels();connectAISstream();if(vl)vl.style.display='block'}else{disconnectAISstream();_aisVesselMap.forEach(v=>{if(v.ent&&V.entities.contains(v.ent))V.entities.remove(v.ent)});_aisVesselMap.clear();vesselEnts.forEach(e=>V.entities.remove(e));vesselEnts=[];if(vl)vl.style.display='none'}}
   if(ly==='darkships'){if(layers.darkships){if(darkshipEnts.length===0)loadDarkShips();else darkshipEnts.forEach(e=>e.show=true)}else{darkshipEnts.forEach(e=>e.show=false)}}
   if(ly==='cyber'){const ch=document.getElementById('cyberHud');if(layers.cyber){loadCyberAttacks();if(ch)ch.style.display='block'}else{if(window.BDOCCyberMap)BDOCCyberMap.clear();cyberEnts.forEach(e=>V.entities.remove(e));cyberEnts=[];if(window._cyberRefreshTimer){clearTimeout(window._cyberRefreshTimer);window._cyberRefreshTimer=null}if(ch)ch.style.display='none'}}
@@ -3794,7 +3794,7 @@ function togLy(el){
   if(ly==='deforest'){if(layers.deforest)loadDeforestAlerts();else removeWeatherLayer('_deforestLayer')}
   if(ly==='sentinel'){if(layers.sentinel)loadSentinelLayer();else removeWeatherLayer('_sentinelLayer')}
   if(ly==='econintel'){if(layers.econintel)loadEconIntel();else hideEconWidget()}
-  if(ly==='airquality'){if(layers.airquality)loadAirQuality();else{aqiEnts.forEach(e=>V.entities.remove(e));aqiEnts=[]}}
+  if(ly==='airquality'){if(layers.airquality)loadAirQuality();else{aqiEnts.forEach(e=>V.entities.remove(e));aqiEnts=[];if(window.BDOCWx)window.BDOCWx.aqi.destroy()}}
   if(ly==='news'){if(layers.news){BDOC.layerLoadFx.start('news');loadGDELTNews();}else{newsEnts.forEach(e=>V.entities.remove(e));newsEnts=[];document.getElementById('newsV').textContent='--';if(loadGDELTNews._interval){clearInterval(loadGDELTNews._interval);loadGDELTNews._interval=null}}}
   if(ly==='headlines'){if(layers.headlines)loadHeadlines();else{headlineEnts.forEach(e=>V.entities.remove(e));headlineEnts=[];document.getElementById('headlineV').textContent='--'}}
   if(ly==='spaceweather'){if(layers.spaceweather)loadSpaceWeather();else{spwxEnts.forEach(e=>V.entities.remove(e));spwxEnts=[];document.getElementById('spwxV').textContent='--'}}
@@ -4327,14 +4327,14 @@ function aqiLevel(aqi){
   return 'HAZARDOUS';
 }
 async function loadAirQuality(){
-  // p210: OFF. Both sources this layer used forbid paid apps: WAQI ("The data can not be used in
-  // paid applications or services", aqicn.org/api/tos) and Open-Meteo's free API ("for
-  // non-commercial use"; the commercial plan is $29/mo). proxy-waqi was deleted. The layer comes
-  // back when it runs on a source licensed for a paid app (US EPA AirNow is the candidate).
+  // p221: back on, from US EPA AirNow through proxy-wx (AirNow sets no commercial limit; credit
+  // the reporting agencies and label the data preliminary). Needs AIRNOW_API_KEY in Netlify;
+  // until it is set the layer says so. WAQI and the Open-Meteo free API (p210: both bar paid
+  // apps) stay out.
   if(!V)return;
   aqiEnts.forEach(e=>V.entities.remove(e));aqiEnts=[];
-  af('var(--yl)','Air quality is paused while it moves to a data source licensed for paid apps');
-  try{EventLog.add('info','AQI layer paused (p210 licence clean-up)')}catch(_){}
+  try{await BDOC.LazyLoader.load('wx-suite');if(layers.airquality)await window.BDOCWx.aqi.load()}
+  catch(e){af('var(--yl)','Air quality failed to load: '+esc(e.message))}
 }
 // [Phase 2 Turn 9] loadConflicts moved to js/modules/layers-conflict.js
 // ═══ GDELT NEWS EVENTS (Phase 4a) ═══
@@ -4576,7 +4576,32 @@ const WxRadar={
   interval:null,
   speed:1,          // playback speed multiplier
   opacity:0.75,
+  // p221: the past 70 minutes of MRMS plus up to 6 hours of HRRR future radar (wx-suite.js).
+  // If that module or NOAA's frame list fails, _loadLatestOnly() shows the single latest mosaic as before.
   async load(){
+    if(!V)return;
+    const wasPlaying=this.playing;
+    this.destroy();
+    try{
+      await BDOC.LazyLoader.load('wx-suite');
+      const r=await window.BDOCWx.radar.fill(this);
+      if(!layers.weather){this.destroy();return}
+      const slider=document.getElementById('wxSlider');
+      if(slider){slider.max=Math.max(0,this.frames.length-1);slider.value=this.current}
+      this._updateTimeLabel();
+      document.getElementById('wxPlaybar').style.display='block';
+      const msg='Weather radar: '+r.past+' observed frames (NOAA MRMS)'+(r.future?' + '+r.future+' forecast frames (NOAA HRRR)':'')+r.note;
+      af('var(--gn)',msg);
+      EventLog.add('info',msg);
+      if(wasPlaying)this.play();
+      if(_radarTimer){clearTimeout(_radarTimer);_radarTimer=null}
+      _radarTimer=setTimeout(()=>{_radarTimer=null;if(layers.weather)WxRadar.load()},300000);
+    }catch(e){
+      console.warn('[Weather] radar loop unavailable, showing the latest mosaic only:',e);
+      this._loadLatestOnly();
+    }
+  },
+  _loadLatestOnly(){
     if(!V)return;
     this.destroy();
     try{
@@ -4615,7 +4640,8 @@ const WxRadar={
   destroy(){
     this.stop();
     this.frames.forEach(f=>{if(f.layer&&V)try{V.imageryLayers.remove(f.layer)}catch(e){}});
-    this.frames=[];this.current=0;
+    this.frames=[];this.current=0;this._nowSec=0;this._nowIdx=-1;
+    if(window.BDOCWx)window.BDOCWx.radar.release();
     if(_radarTimer){clearTimeout(_radarTimer);_radarTimer=null}
     document.getElementById('wxPlaybar').style.display='none';
   },
@@ -4633,6 +4659,13 @@ const WxRadar={
   _updateTimeLabel(){
     const f=this.frames[this.current];
     if(!f)return;
+    if(this._nowSec&&window.BDOCWx){
+      const el=document.getElementById('wxFrameTime');
+      if(el){el.textContent=new Date(f.time*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});el.style.color=f.future?'#E8B339':'#3FB950'}
+      const lbl=document.getElementById('wxFrameLabel');
+      if(lbl){lbl.textContent=window.BDOCWx.radar.label(f,this);lbl.style.color=f.future?'#E8B339':'#8b949e'}
+      return;
+    }
     const d=new Date(f.time*1000);
     const h=d.getUTCHours().toString().padStart(2,'0');
     const m=d.getUTCMinutes().toString().padStart(2,'0');
@@ -4655,7 +4688,8 @@ const WxRadar={
       if(next>=this.frames.length)next=0; // loop
       this._showFrame(next);
       // Pause longer on the latest frame to show current conditions
-      const delay=next===this.frames.length-1?(baseDelay/this.speed)*3:(baseDelay/this.speed);
+      const hold=next===this.frames.length-1||next===this._nowIdx;
+      const delay=hold?(baseDelay/this.speed)*3:(baseDelay/this.speed);
       this.interval=setTimeout(tick,delay);
     };
     tick();
@@ -5121,7 +5155,13 @@ function loadWindLayer(){
   }
 }
 // ═══ NWS POINT FORECAST (right-click → Weather Forecast) ═══
+// p221: the card is built by wx-suite.js (now, next 2 hours of rain, 48-hour chart, days ahead,
+// alerts; NWS in the US, MET Norway elsewhere). The text-only card below is the fallback.
 async function fetchNWSForecast(lat,lon){
+  try{await BDOC.LazyLoader.load('wx-suite');return await window.BDOCWx.forecast(lat,lon)}
+  catch(e){console.warn('[forecast] card failed, using the text forecast:',e);return _fetchNWSForecastText(lat,lon)}
+}
+async function _fetchNWSForecastText(lat,lon){
   af('var(--bl)',`Fetching NWS forecast for ${lat.toFixed(4)}°, ${lon.toFixed(4)}°...`);
   try{
     // Step 1: Get grid office + coordinates from lat/lon
@@ -14424,7 +14464,7 @@ window.spotifyLogin=spotifyLogin;window.spotifyLogout=spotifyLogout;window.spLoa
 <script src="js/bdoc-offline-hud.js?v=p158f"></script>
 <!-- p178: every floating box / pop-up drags by its title bar; a covered box comes to the front when pressed -->
 <script src="js/bdoc-float.js?v=p186"></script>
-<script src="js/bdoc-layer-meter.js?v=p214"></script>
+<script src="js/bdoc-layer-meter.js?v=p221"></script>
 <!-- p213: FEEDS strip, last good pull per source (/.netlify/functions/feed-health) -->
 <script src="js/bdoc-feed-health.js?v=p213"></script>
 <script src="js/bdoc-layer-cull.js?v=p206"></script>

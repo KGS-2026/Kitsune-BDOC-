@@ -480,8 +480,10 @@ test('mosaic: loads GIBS WMTS, and after repeated tile errors switches once to G
 test('versions: SW bdoc-v203 (v202 kept as prev), meter ?v=p214, modules stay p212, pill and changelog p214', () => {
   assert.match(SW, /^(?:\/\/ \(prev\) )?const SW_VERSION = 'bdoc-v203';  \/\/ p214:[^\n]*\n\/\/ \(prev\) const SW_VERSION = 'bdoc-v202';/m);  // p216: kept as prev
   assert.equal((SW.match(/^const SW_VERSION = /gm) || []).length, 1);
-  assert.ok(HTML.includes('<script src="js/bdoc-layer-meter.js?v=p214"></script>'));
-  assert.ok(SW.includes("'/js/bdoc-layer-meter.js?v=p214',"));
+  // p221 bumped the meter for the proxy-wx rules; the page and the SW must still agree
+  const mv = (HTML.match(/<script src="js\/bdoc-layer-meter\.js\?v=(p2\d\d)"><\/script>/) || [])[1];
+  assert.ok(mv && mv >= 'p214', 'layer meter script tag');
+  assert.ok(SW.includes("'/js/bdoc-layer-meter.js?v=" + mv + "',"));
   assert.ok(HTML.includes("_version: 'p212',"), 'no js/modules change in p214');
   assert.match(HTML, />BUILD p21[4-9]<\/span>/);  // p216: or later
   const start = HTML.indexOf("{ver:'p214 (2026-11-28) — ");

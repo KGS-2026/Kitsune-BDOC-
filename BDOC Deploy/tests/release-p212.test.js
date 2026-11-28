@@ -83,8 +83,9 @@ test('tierAllows: Operator is refused the Analyst-only layers, Analyst and Comma
 const PROXIES = fs.readdirSync(FN).filter(f => /^proxy-.*\.js$/.test(f)).map(f => f.slice(0, -3));
 
 // p214 added proxy-ais (ships worldwide from the droplet relay), gated like proxy-maritime.
-test('all 43 proxies are wrapped by _lib/guard.js and still export the unwrapped handler', () => {
-  assert.equal(PROXIES.length, 43);
+// p221 added proxy-wx (the weather worker's frames, lightning, wind; MET Norway; AirNow).
+test('all 44 proxies are wrapped by _lib/guard.js and still export the unwrapped handler', () => {
+  assert.equal(PROXIES.length, 44);
   for (const n of PROXIES) {
     const src = fs.readFileSync(path.join(FN, n + '.js'), 'utf8');
     assert.ok(src.includes("require('./_lib/guard').wrap({ name: '" + n + "'"), n + ' not wrapped');
@@ -125,6 +126,12 @@ const CASES = [
   ['proxy-weather', { type: 'hurricanes' }, 'GET', true],
   ['proxy-weather', { type: 'storms' }, 'GET', true],
   ['proxy-weather', { type: 'lightning' }, 'GET', true],
+  ['proxy-weather', { type: 'cone' }, 'GET', true],
+  ['proxy-wx', { what: 'manifest', layer: 'future' }, 'GET', true],
+  ['proxy-wx', { what: 'frame', layer: 'goes19-conus', id: 'goes19-conus-20261128T2141Z' }, 'GET', true],
+  ['proxy-wx', { what: 'lightning' }, 'GET', true],
+  ['proxy-wx', { what: 'wind' }, 'GET', true],
+  ['proxy-wx', { what: 'aqi', bbox: '-90,30,-80,40' }, 'GET', true],
   ['proxy-gdacs', { eventtype: 'FL' }, 'GET', true],
   ['proxy-gdacs', { eventtype: 'TS' }, 'GET', true],
   ['proxy-gdacs', { eventtype: 'VO' }, 'GET', true],
@@ -155,6 +162,7 @@ const CASES = [
   ['proxy-ip2location', { ip: '8.8.8.8' }, 'GET', false],
   ['proxy-owm', { layer: 'wind_new', z: '1', x: '0', y: '0' }, 'GET', false],
   ['proxy-tomorrow', { mode: 'forecast', lat: '33.7', lon: '-84.4' }, 'GET', false],
+  ['proxy-wx', { what: 'forecast', lat: '59.91', lon: '10.75' }, 'GET', false],
   ['proxy-supabase', { table: 'heartbeats' }, 'POST', false]
 ];
 

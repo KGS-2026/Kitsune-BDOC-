@@ -2,9 +2,64 @@
 // p210: the RainViewer 'maps' case is gone. RainViewer's API is free for personal or
 // educational use only; radar now comes straight from NOAA (client-side, no proxy).
 // Centralizes weather data fetching and adds caching headers
-exports.handler = async (event) => {
+// p221: type=cone — the NHC forecast cone and forecast track for every active storm, as
+// GeoJSON (CurrentStorms.json -> each storm's trackCone.kmzFile and forecastTrack.kmzFile,
+// unzipped by _lib/kmz.js). NHC is US government work, public domain.
+const kmz = require('./_lib/kmz');
+const NHC_UA = 'KITSUNE-BDOC/8.0 (kgsbdoc.netlify.app)';
+const NHC_KMZ = /^https:\/\/www\.nhc\.noaa\.gov\/[A-Za-z0-9_\/.-]+\.kmz$/;
+
+async function cone(fetchFn) {
+  const f = fetchFn || fetch;
+  const h = { 'User-Agent': NHC_UA, Accept: 'application/json' };
+  const res = await f('https://www.nhc.noaa.gov/CurrentStorms.json', { headers: h, signal: AbortSignal.timeout(12000) });
+  if (!res.ok) throw new Error('NHC CurrentStorms ' + res.status);
+  const cur = await res.json();
+  const storms = Array.isArray(cur && cur.activeStorms) ? cur.activeStorms.slice(0, 12) : [];
+  const features = [];
+  const errors = [];
+  for (const st of storms) {
+    const base = {
+      storm: String(st.id || '').slice(0, 12), name: String(st.name || '').slice(0, 40),
+      classification: String(st.classification || '').slice(0, 8), intensityKt: Number(st.intensity) || null,
+      pressureMb: Number(st.pressure) || null, advisory: String((st.trackCone && st.trackCone.advNum) || (st.publicAdvisory && st.publicAdvisory.advNum) || '').slice(0, 6),
+      issued: String((st.trackCone && st.trackCone.issuance) || st.lastUpdate || '').slice(0, 30)
+    };
+    if (Number.isFinite(st.latitudeNumeric) && Number.isFinite(st.longitudeNumeric)) {
+      features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [st.longitudeNumeric, st.latitudeNumeric] },
+        properties: Object.assign({ part: 'center', movementDir: st.movementDir, movementSpeedMph: st.movementSpeed }, base) });
+    }
+    for (const [part, src] of [['cone', st.trackCone], ['track', st.forecastTrack]]) {
+      const url = src && src.kmzFile;
+      if (!url || !NHC_KMZ.test(url)) continue;   // only NHC's own host, never a link from elsewhere
+      try {
+        const r = await f(url, { headers: { 'User-Agent': NHC_UA }, signal: AbortSignal.timeout(12000) });
+        if (!r.ok) throw new Error(String(r.status));
+        const kml = kmz.firstKml(Buffer.from(await r.arrayBuffer()));
+        for (const ft of kmz.kmlToFeatures(kml, 200)) {
+          if (part === 'cone' && ft.geometry.type !== 'Polygon') continue;
+          ft.properties = Object.assign({ part }, base, { label: ft.properties.name, desc: ft.properties.desc });
+          features.push(ft);
+        }
+      } catch (e) { errors.push(base.storm + ' ' + part + ': ' + String(e && e.message).slice(0, 60)); }
+    }
+  }
+  return { type: 'FeatureCollection', features, storms: storms.length, errors,
+    _bdoc: { source: 'www.nhc.noaa.gov', type: 'cone', fetched_at: new Date().toISOString(), count: features.length, degraded: errors.length > 0 } };
+}
+
+exports.handler = async (event, deps = {}) => {
   const params = event.queryStringParameters || {};
   const type = params.type || '';
+  if (type === 'cone') {
+    try {
+      const fc = await cone(deps && deps.fetch);
+      return { statusCode: 200, headers: { 'Content-Type': 'application/json', 'Netlify-Vary': 'query', 'Cache-Control': 'public, max-age=600', 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(fc) };
+    } catch (e) {
+      return { statusCode: 502, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
+        body: JSON.stringify({ error: String(e && e.message).slice(0, 120), _bdoc: { source: 'www.nhc.noaa.gov', type: 'cone', fetched_at: new Date().toISOString(), degraded: true } }) };
+    }
+  }
 
   let url;
   let cacheTime = 300; // 5 min default
@@ -137,3 +192,4 @@ exports.handler = async (event) => {
 // handlers in-process.
 module.exports.inner = module.exports.handler;
 module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-weather', layer: (e) => { const t = (e.queryStringParameters || {}).type; return t === 'alerts' ? 'alerts' : t === 'lightning' ? 'lightning' : 'hurricanes'; } }, module.exports.inner);
+module.exports._cone = cone;

@@ -159,8 +159,11 @@ test('ipgeo: country-level lookup from the built IP2Location table, credit line 
 });
 
 // ── off switches and link-outs ──
-test('air quality is paused and AOI Watch has no weather row', async () => {
-  assert.match(HTML, /async function loadAirQuality\(\)\{\n  \/\/ p210: OFF\./);
+test('air quality uses no non-commercial source and AOI Watch has no weather row', async () => {
+  // p221: the layer is back on US EPA AirNow (proxy-wx); WAQI and the Open-Meteo free API stay out
+  const aq = HTML.slice(HTML.indexOf('async function loadAirQuality(){'), HTML.indexOf('// [Phase 2 Turn 9] loadConflicts'));
+  assert.match(aq, /BDOCWx\.aqi\.load\(\)/);
+  assert.ok(!/waqi|aqicn|open-meteo/i.test(aq.replace(/\/\/[^\n]*/g, '')), 'no WAQI or Open-Meteo call');
   assert.ok(!/functions\/proxy-waqi/.test(HTML), 'no call to the deleted WAQI proxy');
   assert.ok(!/id: 'wx'/.test(read('js/modules/aoi-watch.js')) && !/poll_wx/.test(read('js/modules/aoi-watch.js')));
   const saved = global.fetch; let n = 0; global.fetch = async () => { n++; return resp(200, '{}'); };
