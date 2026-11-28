@@ -1,0 +1,48 @@
+# BDOC SatDump bridge (p222): a host node's finished SatDump pictures -> BDOC's NATS bus.
+# SatDump itself runs as its own service (unmodified, its own user); this unit only reads
+# the folder SatDump writes. Outbound only, no port, nothing writable but its state dir.
+#
+# Install (once, on the host node, e.g. a Raspberry Pi 5 beside the dish):
+#   sudo mkdir -p /opt/bdoc-satdump-bridge && sudo cp satdump_bridge.py /opt/bdoc-satdump-bridge/
+#   sudo install -m 600 /dev/null /etc/bdoc-satdump-bridge.env
+#   # then put BDOC_NATS_USER / BDOC_NATS_PASS (or BDOC_NATS_TOKEN) in that file yourself
+#   sudo cp bdoc-satdump-bridge.service /etc/systemd/system/ && sudo systemctl daemon-reload
+#   sudo systemctl enable --now bdoc-satdump-bridge
+# Edit STATION, the NATS address and SatDump's output folder below to match the node.
+
+[Unit]
+Description=BDOC SatDump bridge (ground station pictures to NATS)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+Environment=STATION=station01
+Environment=NATS_URL=tls://nats.example.invalid:4222
+Environment=SATDUMP_OUT=/srv/satdump/live_output
+ExecStart=/usr/bin/python3 -I /opt/bdoc-satdump-bridge/satdump_bridge.py --root ${SATDUMP_OUT} --station ${STATION} --nats ${NATS_URL}
+EnvironmentFile=/etc/bdoc-satdump-bridge.env
+Restart=always
+RestartSec=20
+
+DynamicUser=yes
+StateDirectory=bdoc-satdump-bridge
+ReadOnlyPaths=/srv/satdump
+UMask=0077
+MemoryMax=300M
+CPUQuota=25%
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

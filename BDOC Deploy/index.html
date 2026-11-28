@@ -665,7 +665,7 @@ if('serviceWorker' in navigator){
 <div class="ly" data-layer="fireperims" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#FF4500"></div><span class="ly-n">Fire Perimeters (WFIGS)</span><span class="ly-tg tg-l">LIVE</span></div>
 <div class="ly" data-layer="firedanger" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#ff7828"></div><span class="ly-n" title="Worldwide Fire Weather Index from ECMWF forecasts, today and the next 6 days: how easily a fire would start and spread. Copernicus EMS / GWIS (EU), CC BY 4.0.">Fire Danger Forecast (GWIS)</span><span class="ly-tg tg-l">7-DAY</span></div>
 <div class="ly" data-layer="weather" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#00cc00"></div><span class="ly-n" title="The last 70 minutes of NOAA MRMS radar and the next 6 hours of NOAA HRRR forecast radar in one loop. Lower 48 states.">Weather Radar + Future (US)</span><span class="ly-tg tg-l">LIVE</span></div>
-<div class="ly" data-layer="clouds" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#aabbcc"></div><span class="ly-n">Cloud Cover (IR Sat)</span><span class="ly-tg tg-l">LIVE</span></div>
+<div class="ly" data-layer="clouds" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#aabbcc"></div><span class="ly-n" title="GOES-East, GOES-West, Himawari every 10 min; Meteosat hourly; US every 5 min; storm sectors every 1 min">Satellite IR Loop (GOES/Himawari/Meteosat)</span><span class="ly-tg tg-l">LIVE</span></div>
 <div class="ly" data-layer="temp" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#0044ff"></div><span class="ly-n" title="Air temperature near the ground, OpenWeatherMap model tiles (CC BY-SA 4.0). Not a satellite thermal image.">Surface Temperature (OWM)</span><span class="ly-tg tg-l">LIVE</span></div>
 <div class="ly" data-layer="hurricanes" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#ff4488"></div><span class="ly-n">Hurricanes / Cyclones</span><span class="ly-tg tg-l">LIVE</span></div>
 <div class="ly" data-layer="alerts" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#ff2222"></div><span class="ly-n">Severe Weather Alerts</span><span class="ly-tg tg-l">LIVE</span></div>
@@ -3759,7 +3759,7 @@ function togLy(el){
   if(ly==='air'||ly==='forcetrack'){try{if(window._acRenderLegend)window._acRenderLegend()}catch(_){}}
   if(ly==='air'){if(layers.air&&airEnts.length===0&&milEnts.length===0){BDOC.layerLoadFx.start('air');BDOC.LazyLoader.loadMany(['motion-model','milsymbol-loader','layers-air']).then(()=>{if(window.loadAircraft)window.loadAircraft();BDOC.layerLoadFx.done('air',true)}).catch(e=>{console.warn('[lazy layers-air]',e);BDOC.layerLoadFx.done('air',false)})}airEnts.forEach(e=>e.show=layers.air);milEnts.forEach(e=>e.show=layers.air||layers.forcetrack)}
   if(ly==='eq'){if(layers.eq&&eqEnts.length===0){BDOC.layerLoadFx.start('eq');loadEQ();}eqEnts.forEach(e=>e.show=layers.eq)}
-  if(ly==='fire'){if(layers.fire&&fireEnts.length===0){BDOC.layerLoadFx.start('fire');loadFires();}fireEnts.forEach(e=>e.show=layers.fire);firePerimEnts.forEach(e=>e.show=layers.fire)}
+  if(ly==='fire'){if(layers.fire&&fireEnts.length===0){BDOC.layerLoadFx.start('fire');loadFires();}fireEnts.forEach(e=>e.show=layers.fire);firePerimEnts.forEach(e=>e.show=layers.fire);if(layers.fire)BDOC.LazyLoader.load('geosat').then(()=>layers.fire?window.BDOCGeo.frp.load():null).catch(e=>console.warn('[Meteosat FRP]',e));else if(window.BDOCGeo)window.BDOCGeo.frp.destroy()}
   if(ly==='conf'){if(layers.conf){if(confEnts.length===0){BDOC.layerLoadFx.start('conf');BDOC.LazyLoader.load('layers-conflict').then(()=>{if(window.loadConflicts)window.loadConflicts();BDOC.layerLoadFx.done('conf',true)}).catch(e=>{console.warn('[lazy layers-conflict]',e);BDOC.layerLoadFx.done('conf',false)})}else{confEnts.forEach(e=>e.show=true)}}else{confEnts.forEach(e=>e.show=false)}}
   // P80: WAR ROOM — live 24h conflict fusion (GDELT reporting + FIRMS thermal in war-zone AOIs)
   if(ly==='gpsjam'){if(layers.gpsjam){BDOC.layerLoadFx.start('gpsjam');BDOC.LazyLoader.load('layers-gpsjam').then(()=>window.loadGpsJam?window.loadGpsJam():null).then(()=>BDOC.layerLoadFx.done('gpsjam',true)).catch(e=>{console.warn('[lazy layers-gpsjam]',e);BDOC.layerLoadFx.done('gpsjam',false)})}else if(window.unloadGpsJam){window.unloadGpsJam()}}
@@ -3777,13 +3777,13 @@ function togLy(el){
   if(ly==='territory'){if(layers.territory){BDOC.layerLoadFx.start('territory');BDOC.LazyLoader.load('layers-conflict').then(()=>{territoryEnts.forEach(e=>e.show=true);if(window._territoryDataSource)window._territoryDataSource.entities.values.forEach(e=>e.show=true);if(territoryEnts.length===0&&!window._territoryDataSource&&window.loadTerritoryControl)window.loadTerritoryControl();BDOC.layerLoadFx.done('territory',true)}).catch(e=>{console.warn('[lazy layers-conflict]',e);BDOC.layerLoadFx.done('territory',false)})}else{territoryEnts.forEach(e=>e.show=false);if(window._territoryDataSource)window._territoryDataSource.entities.values.forEach(e=>e.show=false)}}
   if(ly==='imint'){imintEnts.forEach(e=>e.show=layers.imint);if(layers.imint&&imintEnts.length===0)loadIMINT()}
   if(ly==='weather'){if(layers.weather){WxRadar.load();document.getElementById('wxLegend').style.display='block'}else{WxRadar.destroy();removeWeatherLayer('_radarLayer');document.getElementById('wxLegend').style.display='none';document.getElementById('wxPlaybar').style.display='none'}}
-  if(ly==='clouds'){if(layers.clouds)WxClouds.load();else{WxClouds.destroy();removeWeatherLayer('_cloudsLayer')}}
+  if(ly==='clouds'){if(layers.clouds){BDOC.layerLoadFx.start('clouds');BDOC.LazyLoader.load('geosat').then(()=>layers.clouds?window.BDOCGeo.sat.load():null).then(r=>{if(!r||r.cancelled)return;if(!layers.clouds){window.BDOCGeo.sat.destroy();return}window.BDOCGeo.announce(r);BDOC.layerLoadFx.done('clouds',true)}).catch(e=>{console.warn('[geosat]',e);if(window.BDOCGeo)window.BDOCGeo.sat.destroy();if(layers.clouds)WxClouds.load()})}else{if(window.BDOCGeo)window.BDOCGeo.sat.destroy();WxClouds.destroy();removeWeatherLayer('_cloudsLayer')}}
   if(ly==='temp'){if(layers.temp)loadTempLayer();else removeWeatherLayer('_tempLayer')}
   if(ly==='hurricanes'){if(layers.hurricanes){BDOC.layerLoadFx.start('hurricanes');loadHurricanes().then(()=>BDOC.LazyLoader.load('wx-suite')).then(()=>layers.hurricanes?window.BDOCWx.cone.load():[]).then(a=>{if(layers.hurricanes)hurricaneEnts.push(...a);else a.forEach(e=>V.entities.remove(e))}).catch(e=>console.warn('[NHC cone]',e))}else{hurricaneEnts.forEach(e=>V.entities.remove(e));hurricaneEnts=[]}}
   if(ly==='alerts'){if(layers.alerts)loadSevereAlerts();else{alertEnts.forEach(e=>V.entities.remove(e));alertEnts=[]}}
   if(ly==='wind'){if(layers.wind){BDOC.LazyLoader.load('wx-suite').then(()=>layers.wind?window.BDOCWx.wind.load():true).catch(e=>{console.warn('[GFS wind]',e);if(layers.wind)loadWindLayer()})}else{if(window.BDOCWx)window.BDOCWx.wind.destroy();removeWeatherLayer('_windLayer')}}
   if(ly==='forecastradar'){if(layers.forecastradar)loadForecastRadar();else{WxForecast.destroy();removeWeatherLayer('_forecastLayer')}}
-  if(ly==='lightning'){if(layers.lightning){BDOC.LazyLoader.load('wx-suite').then(()=>layers.lightning?window.BDOCWx.lightning.load():true).then(ok=>{if(!ok&&layers.lightning)loadLightning()}).catch(()=>{if(layers.lightning)loadLightning()})}else{if(window.BDOCWx)window.BDOCWx.lightning.destroy();_origRemoveLightning()}}
+  if(ly==='lightning'){if(layers.lightning){BDOC.LazyLoader.load('wx-suite').then(()=>layers.lightning?window.BDOCWx.lightning.load():true).then(ok=>{if(!ok&&layers.lightning)loadLightning()}).catch(()=>{if(layers.lightning)loadLightning()});BDOC.LazyLoader.load('geosat').then(()=>layers.lightning?window.BDOCGeo.li.load():null).catch(e=>console.warn('[Meteosat LI]',e))}else{if(window.BDOCWx)window.BDOCWx.lightning.destroy();if(window.BDOCGeo)window.BDOCGeo.li.destroy();_origRemoveLightning()}}
   if(ly==='vessels'){const vl=document.getElementById('vesselLegend');if(layers.vessels){loadVessels();connectAISstream();if(vl)vl.style.display='block'}else{disconnectAISstream();_aisVesselMap.forEach(v=>{if(v.ent&&V.entities.contains(v.ent))V.entities.remove(v.ent)});_aisVesselMap.clear();vesselEnts.forEach(e=>V.entities.remove(e));vesselEnts=[];if(vl)vl.style.display='none'}}
   if(ly==='darkships'){if(layers.darkships){if(darkshipEnts.length===0)loadDarkShips();else darkshipEnts.forEach(e=>e.show=true)}else{darkshipEnts.forEach(e=>e.show=false)}}
   if(ly==='cyber'){const ch=document.getElementById('cyberHud');if(layers.cyber){loadCyberAttacks();if(ch)ch.style.display='block'}else{if(window.BDOCCyberMap)BDOCCyberMap.clear();cyberEnts.forEach(e=>V.entities.remove(e));cyberEnts=[];if(window._cyberRefreshTimer){clearTimeout(window._cyberRefreshTimer);window._cyberRefreshTimer=null}if(ch)ch.style.display='none'}}
@@ -4723,42 +4723,31 @@ const WxRadar={
 async function loadWeatherRadar(){WxRadar.load()}
 // ═══ ANIMATED CLOUD/SATELLITE ENGINE ═══
 const WxClouds={
-  frames:[],current:0,playing:false,interval:null,speed:1,opacity:0.5,
+  // p222: fallback only. The live loop is js/modules/geosat.js; if that module or its time
+  // list fails, this shows one NASA GIBS frame from an hour ago for GOES-East, GOES-West and
+  // Himawari (an hour back so every tile exists). SSEC RealEarth was dropped: its terms for
+  // a paid app were never confirmed.
+  frames:[],current:0,playing:false,interval:null,speed:1,opacity:0.6,
   async load(){
     if(!V)return;this.destroy();
     try{
-      // p210: RainViewer satellite frames removed (non-commercial terms). The GOES IR global
-      // mosaic that used to be the fallback is now the only source (single static frame).
-      const goesLayer=V.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({
-        // p163s: SSEC renamed the product; globalcomp_ir now 404s on every tile, globalir is the global IR mosaic.
-        url:'https://realearth.ssec.wisc.edu/api/image?products=globalir&x={x}&y={y}&z={z}',
-        maximumLevel:6,minimumLevel:0,credit:'NOAA GOES (SSEC RealEarth)'
-      }));
-      goesLayer.alpha=this.opacity;goesLayer.brightness=1.4;goesLayer._isBDOCWeather=true;
-      this.frames.push({time:Date.now()/1000,layer:goesLayer});
-      af('var(--bl)','Cloud cover: NOAA GOES infrared (global, latest)');
-      EventLog.add('info','Cloud cover: NOAA GOES IR via SSEC RealEarth');
-    }catch(e){console.error('[Weather] Cloud load failed:',e);af('var(--yl)','Cloud cover: failed — '+esc(e.message))}
+      const t=new Date(Math.floor((Date.now()-3600000)/600000)*600000).toISOString().replace('.000Z','Z');
+      const sats=[['Himawari_AHI_Band13_Clean_Infrared',62,180,'JMA Himawari via NASA GIBS'],['GOES-West_ABI_Band13_Clean_Infrared',-180,-106.1,'NOAA GOES-West via NASA GIBS'],['GOES-East_ABI_Band13_Clean_Infrared',-106.1,6,'NOAA GOES-East via NASA GIBS']];
+      sats.forEach(([id,w,e,credit])=>{
+        const prov=new Cesium.UrlTemplateImageryProvider({url:'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/'+id+'/default/'+t+'/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png',maximumLevel:6,credit});
+        prov.errorEvent.addEventListener(()=>{});
+        const layer=new Cesium.ImageryLayer(prov,{rectangle:Cesium.Rectangle.fromDegrees(w,-81.3,e,81.3),alpha:this.opacity});
+        layer._isBDOCWeather=true;V.imageryLayers.add(layer);
+        this.frames.push({time:Date.parse(t)/1000,layer});
+      });
+      af('var(--bl)','Satellite: one infrared frame from about an hour ago (live loop unavailable)');
+      EventLog.add('info','Satellite fallback: GIBS single frame '+t);
+    }catch(e){console.error('[Weather] Cloud load failed:',e);af('var(--yl)','Satellite: failed: '+esc(e.message))}
   },
   destroy(){
     this.stop();
     this.frames.forEach(f=>{if(f.layer&&V)try{V.imageryLayers.remove(f.layer)}catch(e){}});
     this.frames=[];this.current=0;
-  },
-  _showFrame(idx){
-    if(idx<0||idx>=this.frames.length)return;
-    if(this.frames[this.current])this.frames[this.current].layer.alpha=0;
-    this.current=idx;
-    this.frames[this.current].layer.alpha=this.opacity;
-  },
-  play(){
-    if(this.frames.length<2)return;this.stop();this.playing=true;
-    const tick=()=>{
-      let next=this.current+1;
-      if(next>=this.frames.length)next=0;
-      this._showFrame(next);
-      this.interval=setTimeout(tick,next===this.frames.length-1?2000:700);
-    };tick();
   },
   stop(){this.playing=false;if(this.interval){clearTimeout(this.interval);this.interval=null}}
 };

@@ -13,6 +13,13 @@
 //                                for every plan.
 //   aqi&bbox=w,s,e,n          -> US EPA AirNow monitor readings (ozone, PM2.5), needs
 //                                AIRNOW_API_KEY in Netlify env.
+//   geotimes                  -> (p222) the frames each geostationary satellite can show
+//                                now: GOES-East/West and Himawari times from NASA GIBS
+//                                (the browser then loads GIBS tiles itself), Meteosat slots
+//                                for each EUMETSAT product. See _lib/geosat.js.
+//   eumet&product=..&t=ISO    -> (p222) one Meteosat picture of the 0° disk as image/png,
+//                                fetched from EUMETView. Only frames that are EUMETSAT Core
+//                                data are served (hourly infrared; 10-min lightning and fire).
 // Licences, checked 2026-11-28:
 //   NOAA HRRR / GOES / GLM / GFS: US government work, public domain (17 USC 105).
 //   MET Norway: CC BY 4.0 and NLOD 2.0, commercial use allowed with the credit
@@ -25,6 +32,7 @@
 'use strict';
 
 const wx = require('./_lib/wx');
+const geo = require('./_lib/geosat');
 const blobstore = require('./_lib/blobstore');
 
 const UA = 'KITSUNE-BDOC/8.0 (kgsbdoc.netlify.app)';
@@ -154,12 +162,77 @@ async function aqi(q, deps, now) {
   return out(200, body, 600);
 }
 
+// ── p222 geostationary satellites ─────────────────────────────────────────
+async function geotimes(q, deps, now) {
+  const hit = cacheGet('geotimes', now);
+  if (hit) return out(200, hit, 120);
+  const f = deps.fetch || fetch;
+  const sats = {};
+  await Promise.all(Object.keys(geo.SATS).map(async (k) => {
+    const S = geo.SATS[k];
+    let times = [], error = null;
+    try {
+      const r = await f(geo.describeUrl(k, now), { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(8000) });
+      if (!r.ok) error = 'GIBS ' + r.status;
+      else times = geo.settledTimes(await r.text(), now);
+      if (!error && !times.length) error = 'no settled frames';
+    } catch (e) { error = 'GIBS unreachable'; }
+    sats[k] = { times, latest: times.length ? times[times.length - 1] : null, error, lon: S.lon, strip: S.strip, alone: S.alone, full: S.full,
+      credit: S.credit, maxZoom: 6, tiles: times.length ? geo.tileTemplate(k, '{time}') : null };
+  }));
+  const eumet = {};
+  for (const k of Object.keys(geo.EUMET_PRODUCTS)) {
+    const P = geo.EUMET_PRODUCTS[k];
+    const t = geo.eumetSlots(k, now);
+    eumet[k] = { times: t, stepMin: P.stepMin, box: geo.EUMET_BOX, label: P.label, credit: geo.eumetCredit(t[t.length - 1] || geo.iso(now)) };
+  }
+  const anyOk = Object.values(sats).some(s => s.times.length);
+  const body = { ok: anyOk, updated: geo.iso(now), settleMin: geo.SETTLE_MIN, sats, eumet };
+  // a failed GIBS answer is retried after a minute, a good one is reused for two
+  cachePut('geotimes', body, now + (anyOk ? 120e3 : 60e3));
+  return out(200, body, anyOk ? 120 : 30);
+}
+
+// Meteosat pictures are about 1 MB, so they get their own short list (guard.js only memos
+// answers up to 1.5 MB, and a frame for a given time never changes).
+const imgCache = (globalThis.__bdocEumetCache = globalThis.__bdocEumetCache || new Map());
+const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+async function eumet(q, deps, now) {
+  const product = String(q.product || '');
+  const t = String(q.t || '');
+  if (!geo.EUMET_PRODUCTS[product]) return out(400, { error: 'product= meteosat-ir | meteosat-lightning | meteosat-fire' });
+  if (!geo.eumetAllowed(product, t, now)) return out(400, { error: 'that time is not one of the frames on offer (see what=geotimes)' });
+  const key = product + '@' + t;
+  let png = imgCache.get(key);
+  if (!png) {
+    const f = deps.fetch || fetch;
+    let r;
+    try { r = await f(geo.eumetUrl(product, t), { headers: { 'User-Agent': UA, Accept: 'image/png' }, signal: AbortSignal.timeout(15000) }); }
+    catch (e) { return out(502, { ok: false, error: 'EUMETView unreachable' }); }
+    if (!r.ok) return out(502, { ok: false, error: 'EUMETView ' + r.status });
+    png = Buffer.from(await r.arrayBuffer());
+    // GeoServer answers an error as XML with status 200; only a real PNG is passed on
+    if (png.length < 67 || png.length > 4500000 || !png.subarray(0, 8).equals(PNG_SIG)) return out(502, { ok: false, error: 'EUMETView gave no picture' });
+    imgCache.set(key, png);
+    while (imgCache.size > 24) imgCache.delete(imgCache.keys().next().value);
+  }
+  return {
+    statusCode: 200,
+    headers: { 'Content-Type': 'image/png', 'Netlify-Vary': 'query', 'Cache-Control': 'public, max-age=300',
+      'X-BDOC-Bounds': geo.EUMET_BOX.join(','), 'X-BDOC-Credit': geo.eumetCredit(t) },
+    body: png.toString('base64'),
+    isBase64Encoded: true
+  };
+}
+
 async function inner(event, deps = {}) {
   const q = (event && event.queryStringParameters) || {};
   const now = deps.now || Date.now();
   const what = String(q.what || '');
   if (what === 'forecast') return forecast(q, deps, now);
   if (what === 'aqi') return aqi(q, deps, now);
+  if (what === 'geotimes') return geotimes(q, deps, now);
+  if (what === 'eumet') return eumet(q, deps, now);
 
   const store = deps.store !== undefined ? deps.store : blobstore.store(wx.STORE, event);
   const read = async (k) => { if (!store) return null; try { return await store.get(k, { type: 'json' }); } catch (_) { return null; } };
@@ -195,7 +268,7 @@ async function inner(event, deps = {}) {
     const ageS = Math.round((now - Date.parse(w.updated || w.run)) / 1000);
     return out(200, Object.assign({ ok: true, _stale: ageS > STALE_S.wind, ageS }, w), 600);
   }
-  return out(400, { error: 'what= manifest | frame | lightning | wind | forecast | aqi' });
+  return out(400, { error: 'what= manifest | frame | lightning | wind | forecast | aqi | geotimes | eumet' });
 }
 
 // Which paywall layer a request sits behind (guard.js). The forecast card stays free, as
@@ -207,6 +280,8 @@ function layerOf(event) {
   if (what === 'aqi') return 'airquality';
   if (what === 'lightning') return 'lightning';
   if (what === 'wind') return 'wind';
+  if (what === 'geotimes') return 'clouds';
+  if (what === 'eumet') { const P = geo.EUMET_PRODUCTS[String(q.product || '')]; return P ? P.guard : 'clouds'; }
   const L = wx.LAYERS[q.layer];
   return L ? L.guard : 'weather';
 }
@@ -216,5 +291,6 @@ module.exports.layerOf = layerOf;
 module.exports._shapeMetno = shapeMetno;
 module.exports._shapeAirnow = shapeAirnow;
 module.exports._cache = cache;
+module.exports._imgCache = imgCache;
 // 300 a minute: one radar loop is 13 NOAA frames from the browser plus up to 25 of ours.
 module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-wx', layer: layerOf, rate: [300, 60] }, (event) => inner(event));
