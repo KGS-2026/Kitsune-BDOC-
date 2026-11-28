@@ -471,7 +471,7 @@ test('js/auth.js and the layer meter are re-versioned in the page and the servic
   assert.equal(av, 'p223');
   assert.ok(SW.includes(`'/js/auth.js?v=${av}',`));
   const mv = /src="js\/bdoc-layer-meter\.js\?v=(\w+)"/.exec(HTML)[1];
-  assert.equal(mv, 'p223');
+  assert.ok(mv >= 'p223', 'layer meter ?v=p223 or later');  // p224 bumped it again for proxy-fused
   assert.ok(SW.includes(`'/js/bdoc-layer-meter.js?v=${mv}',`));
 });
 

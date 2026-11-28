@@ -485,7 +485,7 @@ test('versions: SW bdoc-v203 (v202 kept as prev), meter ?v=p214, modules stay p2
   assert.ok(mv && mv >= 'p214', 'layer meter script tag');
   assert.ok(SW.includes("'/js/bdoc-layer-meter.js?v=" + mv + "',"));
   assert.ok(HTML.includes("_version: 'p212',"), 'no js/modules change in p214');
-  assert.match(HTML, />BUILD p21[4-9]<\/span>/);  // p216: or later
+  assert.match(HTML, />BUILD p2(?:1[4-9]|2\d)<\/span>/);  // p216: or later
   const start = HTML.indexOf("{ver:'p214 (2026-11-28) — ");
   assert.ok(start > 0, 'no p214 changelog entry');
   const entry = HTML.slice(start, HTML.indexOf(']}', start));

@@ -540,7 +540,7 @@ test('page wiring: script after the analyst, precached, TEXT ME and Settings ent
   assert.ok(SW.includes("'/js/bdoc-analyst.js?v=p218',"));
   assert.match(SW, /^(?:\/\/ \(prev\) )?const SW_VERSION = 'bdoc-v206';  \/\/ p218:[^\n]*\n\/\/ \(prev\) const SW_VERSION = 'bdoc-v205';  \/\/ p217:/m);
   assert.equal((SW.match(/^const SW_VERSION = /gm) || []).length, 1);
-  assert.match(HTML, />BUILD p21[89]<\/span>/);
+  assert.match(HTML, />BUILD p2(?:1[89]|2\d)<\/span>/);  // p224: or later
   const start = HTML.indexOf("{ver:'p218 (2026-11-30) — ");
   assert.ok(start > 0, 'changelog entry');
   assert.ok(!HTML.slice(start, HTML.indexOf(']}', start)).includes('\\'));

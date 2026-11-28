@@ -85,8 +85,9 @@ const PROXIES = fs.readdirSync(FN).filter(f => /^proxy-.*\.js$/.test(f)).map(f =
 // p214 added proxy-ais (ships worldwide from the droplet relay), gated like proxy-maritime.
 // p221 added proxy-wx (the weather worker's frames, lightning, wind; MET Norway; AirNow).
 // p223 added proxy-sensors (NWPS river gauges, HMS smoke, FAA airport status, NDBC buoys).
-test('all 45 proxies are wrapped by _lib/guard.js and still export the unwrapped handler', () => {
-  assert.equal(PROXIES.length, 45);
+// p224 added proxy-fused (county risk, road weather and flood risk maps per county).
+test('all 46 proxies are wrapped by _lib/guard.js and still export the unwrapped handler', () => {
+  assert.equal(PROXIES.length, 46);
   for (const n of PROXIES) {
     const src = fs.readFileSync(path.join(FN, n + '.js'), 'utf8');
     assert.ok(src.includes("require('./_lib/guard').wrap({ name: '" + n + "'"), n + ' not wrapped');
@@ -143,6 +144,11 @@ const CASES = [
   ['proxy-sensors', { what: 'buoys' }, 'GET', true],
   ['proxy-sensors', { what: 'nope' }, 'GET', true],
   ['proxy-sensors', { what: '__proto__' }, 'GET', true],
+  ['proxy-fused', { what: 'counties' }, 'GET', true],
+  ['proxy-fused', { what: 'roads' }, 'GET', true],
+  ['proxy-fused', { what: 'flood' }, 'GET', true],
+  ['proxy-fused', { what: 'nope' }, 'GET', true],
+  ['proxy-fused', { what: '__proto__' }, 'GET', true],
   ['proxy-gdacs', { eventtype: 'FL' }, 'GET', true],
   ['proxy-gdacs', { eventtype: 'TS' }, 'GET', true],
   ['proxy-gdacs', { eventtype: 'VO' }, 'GET', true],
@@ -513,7 +519,7 @@ test('versions: SW bdoc-v201 (v200 kept as prev), LazyLoader and every module p2
   const av = (/<script src="js\/auth\.js\?v=(p2(?:1[2-9]|[2-9]\d))"><\/script>/.exec(HTML) || [])[1];
   assert.ok(av, 'js/auth.js html pin p212 or later');
   assert.ok(SW.includes(`'/js/auth.js?v=${av}',`), 'js/auth.js sw pin');
-  assert.match(HTML, /BUILD p21[2-9]\b/);  // p213: or later
+  assert.match(HTML, /BUILD p2(?:1[2-9]|2\d)\b/);  // p213: or later
   const start = HTML.indexOf("{ver:'p212 ");
   assert.ok(start > 0, 'no p212 changelog entry');
   const entry = HTML.slice(start, HTML.indexOf(']}', start));

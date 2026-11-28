@@ -26,6 +26,8 @@
   // p223: the sensor layers keep their entities inside js/modules/sensors.js, which loads on
   // first use, so they are read through its API rather than a page-level array.
   function sensorEnts(k) { const S = window.BDOCSensors; return S && S[k] ? [S[k].ents()] : []; }
+  // p224: the fused county layers live in js/modules/fused-layers.js the same way.
+  function fusedEnts(k) { const F = window.BDOCFused; return F && F[k] ? [F[k].ents()] : []; }
 
   /* eslint-disable no-undef */
   const ENTS = {
@@ -88,7 +90,10 @@
     rivers: () => sensorEnts('rivers'),     // p223
     smoke: () => sensorEnts('smoke'),
     airports: () => sensorEnts('airports'),
-    buoys: () => sensorEnts('buoys')
+    buoys: () => sensorEnts('buoys'),
+    countyrisk: () => fusedEnts('countyrisk'),   // p224
+    roadwx: () => fusedEnts('roadwx'),
+    floodrisk: () => fusedEnts('floodrisk')
   };
   /* eslint-enable no-undef */
 
@@ -142,6 +147,9 @@
     [/proxy-sensors\?what=smoke/, ['smoke']],
     [/proxy-sensors\?what=airports/, ['airports']],
     [/proxy-sensors\?what=buoys/, ['buoys']],
+    [/proxy-fused\?what=counties/, ['countyrisk']],  // p224
+    [/proxy-fused\?what=roads/, ['roadwx']],
+    [/proxy-fused\?what=flood/, ['floodrisk']],
     [/sentinel|copernicus|BlueMarble_NextGeneration/, ['sentinel']],  // p214: the satellite mosaic is NASA GIBS Blue Marble
     [/services\d*\.arcgis\.com|arcgis\.com\/arcgis\/rest|\/FeatureServer|\/MapServer\/\d/, ['volcanoes', 'gridinfra', 'substations', 'pipelines', 'metar', 'dartbuoys', 'fireperims', 'powerplants', 'oilgas']]
   ];
