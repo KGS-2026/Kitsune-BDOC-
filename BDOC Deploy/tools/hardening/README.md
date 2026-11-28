@@ -46,6 +46,8 @@ The Telegram message lists what changed. Look at it on the droplet:
 - `NEW PROGRAM …`: a program path that has never run here before. Alerts once, then is learned.
 - `SUSPICIOUS PROGRAM …`: something running from `/tmp`, `/dev/shm` or a deleted file. Always alerts. Treat as an intrusion until proven otherwise.
 - `BLOCKED OUTBOUND …`: the firewall stopped the droplet connecting out to that address and port. If a legitimate new feature needs it, add a `ufw allow out` rule to `apply-firewall.sh` and re-run it.
+  (p215) Not paged: a blocked TCP packet sent *from* a port the accepted baseline listens on (sshd's 22) that is not a bare SYN. Those are sshd's late replies (last FIN or RST) to scanners, often just banned by fail2ban, after the firewall's connection tracking forgot the login. They caused the run of pages that started Nov 23. The OK ping body counts them (`clean; ignored N blocked late replies from served port 22`). A program connecting out sends a bare SYN from a random high port, so that still pages.
+  `bdoc-tripwire egress [hours]` prints how the last N hours (default 72) of blocked packets are judged: `out` pages, `reply` is ignored. Read-only; it sends nothing.
 
 If the change was expected (you installed something, rotated a key), run `bdoc-tripwire accept`.
 Port, key, account, sshd, service and cron changes keep alerting every 5 minutes until accepted.
