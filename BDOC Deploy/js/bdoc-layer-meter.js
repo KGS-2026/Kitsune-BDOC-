@@ -23,6 +23,10 @@
 
   // ── Which entity arrays belong to which layer ──────────────────────────────────────────────
   // Each getter returns an array of collections (arrays, Sets, or Cesium DataSources).
+  // p223: the sensor layers keep their entities inside js/modules/sensors.js, which loads on
+  // first use, so they are read through its API rather than a page-level array.
+  function sensorEnts(k) { const S = window.BDOCSensors; return S && S[k] ? [S[k].ents()] : []; }
+
   /* eslint-disable no-undef */
   const ENTS = {
     eq: () => [eqEnts],
@@ -80,7 +84,11 @@
     celltowers: () => [cellTowerEnts],
     milbases: () => [milbaseEnts],
     milairfields: () => [milairfieldEnts],
-    nukes: () => [nukeEnts]
+    nukes: () => [nukeEnts],
+    rivers: () => sensorEnts('rivers'),     // p223
+    smoke: () => sensorEnts('smoke'),
+    airports: () => sensorEnts('airports'),
+    buoys: () => sensorEnts('buoys')
   };
   /* eslint-enable no-undef */
 
@@ -102,6 +110,12 @@
     [/proxy-wx\?what=lightning/, ['lightning']],                         // p221: the rebuilt weather layers
     [/proxy-wx\?what=wind/, ['wind']],
     [/proxy-wx\?what=aqi/, ['airquality']],
+    [/proxy-wx\?what=(manifest|frame)&layer=goes/, ['clouds']],          // p222: the live satellite layer
+    [/proxy-wx\?what=geotimes/, ['clouds']],
+    [/proxy-wx\?what=eumet&product=meteosat-lightning/, ['lightning']],
+    [/proxy-wx\?what=eumet&product=meteosat-fire/, ['fire']],
+    [/proxy-wx\?what=eumet/, ['clouds']],
+    [/gibs\.earthdata\.nasa\.gov\/.*(GOES-(East|West)|Himawari)_/, ['clouds']],
     [/proxy-wx\?what=(manifest|frame)/, ['weather']],
     [/proxy-gdacs|gdacs\.org/, ['floods', 'tsunamis']],
     [/proxy-owm|openweathermap\.org/, ['weather', 'clouds', 'temp', 'wind']],
@@ -124,6 +138,10 @@
     [/proxy-feed\?feed=spc-/, ['spcoutlook']],      // p211
     [/proxy-feed\?feed=safecast/, ['radiation']],   // p211
     [/proxy-ucdp/, ['ucdp']],                         // p211
+    [/proxy-sensors\?what=rivers/, ['rivers']],     // p223
+    [/proxy-sensors\?what=smoke/, ['smoke']],
+    [/proxy-sensors\?what=airports/, ['airports']],
+    [/proxy-sensors\?what=buoys/, ['buoys']],
     [/sentinel|copernicus|BlueMarble_NextGeneration/, ['sentinel']],  // p214: the satellite mosaic is NASA GIBS Blue Marble
     [/services\d*\.arcgis\.com|arcgis\.com\/arcgis\/rest|\/FeatureServer|\/MapServer\/\d/, ['volcanoes', 'gridinfra', 'substations', 'pipelines', 'metar', 'dartbuoys', 'fireperims', 'powerplants', 'oilgas']]
   ];

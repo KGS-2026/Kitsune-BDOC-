@@ -387,7 +387,9 @@ const BDOC_Auth={
       // county emergency managers. Signals, Cam Wall, AOI Watch, EU warnings and CEMS stay Analyst.
       operator:['eq','conf','cable','news','spaceweather','community','headlines','mesh','milbases','nukes','milairfields','air','gpsjam','fire','firedanger','sat','weather','clouds','temp','hurricanes','alerts','wind','forecastradar','lightning','airquality','vessels','outages','downdetect','forcetrack','territory','landings','chokepoints','celltowers','deflock','internet','radio','webcams','deforest','sentinel','imint','alliances','powerplants','oilgas','sanctions','vegetation','cyber','floods','tsunamis','volcanoes','nucranges','hillshade','popdensity','borders','embassies','wireshark','econintel','darkships','ioc','google3d','fallout','hazardbio','gridinfra','substations','pipelines','metar','dartbuoys','fireperims','warlive','incidents','meshworld','netbuilder','skybridge',
         // p211: free open-data layers — SPC Day 1 severe-storm outlook, Safecast radiation readings, UCDP organized violence
-        'spcoutlook','radiation','ucdp'],
+        'spcoutlook','radiation','ucdp',
+        // p223: U.S. sensor feeds — NWPS river gauges, HMS smoke, FAA airport status, NDBC buoys
+        'rivers','smoke','airports','buoys'],
       analyst:['*'],
       enterprise:['*']
   },

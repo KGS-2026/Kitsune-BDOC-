@@ -60,7 +60,9 @@ const OPERATOR = ['eq', 'conf', 'cable', 'news', 'spaceweather', 'community', 'h
   'borders', 'embassies', 'wireshark', 'econintel', 'darkships', 'ioc', 'google3d', 'fallout',
   'hazardbio', 'gridinfra', 'substations', 'pipelines', 'metar', 'dartbuoys', 'fireperims',
   'warlive', 'incidents', 'meshworld', 'netbuilder', 'skybridge',
-  'spcoutlook', 'radiation', 'ucdp'];
+  'spcoutlook', 'radiation', 'ucdp',
+  // p223: U.S. sensor feeds (NWPS river gauges, HMS smoke, FAA airport status, NDBC buoys)
+  'rivers', 'smoke', 'airports', 'buoys'];
 
 const TIER_RANK = { recon: 0, operator: 1, analyst: 2, enterprise: 3 };
 

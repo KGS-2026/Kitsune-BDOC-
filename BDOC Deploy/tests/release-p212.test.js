@@ -84,8 +84,9 @@ const PROXIES = fs.readdirSync(FN).filter(f => /^proxy-.*\.js$/.test(f)).map(f =
 
 // p214 added proxy-ais (ships worldwide from the droplet relay), gated like proxy-maritime.
 // p221 added proxy-wx (the weather worker's frames, lightning, wind; MET Norway; AirNow).
-test('all 44 proxies are wrapped by _lib/guard.js and still export the unwrapped handler', () => {
-  assert.equal(PROXIES.length, 44);
+// p223 added proxy-sensors (NWPS river gauges, HMS smoke, FAA airport status, NDBC buoys).
+test('all 45 proxies are wrapped by _lib/guard.js and still export the unwrapped handler', () => {
+  assert.equal(PROXIES.length, 45);
   for (const n of PROXIES) {
     const src = fs.readFileSync(path.join(FN, n + '.js'), 'utf8');
     assert.ok(src.includes("require('./_lib/guard').wrap({ name: '" + n + "'"), n + ' not wrapped');
@@ -136,6 +137,12 @@ const CASES = [
   ['proxy-wx', { what: 'eumet', product: 'meteosat-ir', t: '2026-11-28T21:00:00Z' }, 'GET', true],
   ['proxy-wx', { what: 'eumet', product: 'meteosat-lightning', t: '2026-11-28T21:50:00Z' }, 'GET', true],
   ['proxy-wx', { what: 'eumet', product: '__proto__' }, 'GET', true],
+  ['proxy-sensors', { what: 'rivers', bbox: '-90,30,-80,40' }, 'GET', true],
+  ['proxy-sensors', { what: 'smoke' }, 'GET', true],
+  ['proxy-sensors', { what: 'airports' }, 'GET', true],
+  ['proxy-sensors', { what: 'buoys' }, 'GET', true],
+  ['proxy-sensors', { what: 'nope' }, 'GET', true],
+  ['proxy-sensors', { what: '__proto__' }, 'GET', true],
   ['proxy-gdacs', { eventtype: 'FL' }, 'GET', true],
   ['proxy-gdacs', { eventtype: 'TS' }, 'GET', true],
   ['proxy-gdacs', { eventtype: 'VO' }, 'GET', true],
@@ -498,10 +505,14 @@ test('versions: SW bdoc-v201 (v200 kept as prev), LazyLoader and every module p2
   const mods = [...SW.matchAll(/'\/js\/modules\/[^']+\?v=([a-z0-9]+)'/g)].map(m => m[1]);
   assert.ok(mods.length >= 10);
   assert.deepStrictEqual([...new Set(mods)], ['p212']);
-  for (const f of ['js/auth.js', 'js/bdoc-auth-fetch.js', 'js/osm-cables.js']) {
+  for (const f of ['js/bdoc-auth-fetch.js', 'js/osm-cables.js']) {
     assert.ok(HTML.includes(`<script src="${f}?v=p212"></script>`), f + ' html pin');
     assert.ok(SW.includes(`'/${f}?v=p212',`), f + ' sw pin');
   }
+  // p223: js/auth.js gained the sensor layers, so its pin moved on; page and worker must still agree
+  const av = (/<script src="js\/auth\.js\?v=(p2(?:1[2-9]|[2-9]\d))"><\/script>/.exec(HTML) || [])[1];
+  assert.ok(av, 'js/auth.js html pin p212 or later');
+  assert.ok(SW.includes(`'/js/auth.js?v=${av}',`), 'js/auth.js sw pin');
   assert.match(HTML, /BUILD p21[2-9]\b/);  // p213: or later
   const start = HTML.indexOf("{ver:'p212 ");
   assert.ok(start > 0, 'no p212 changelog entry');
