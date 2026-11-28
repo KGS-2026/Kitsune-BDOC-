@@ -68,6 +68,12 @@
   function placeName(p) { return p.name + (p.state && p.level !== 'state' ? ', ' + p.state : ''); }
   // An origin line needs a named attacker and a victim with a pin.
   function arcable(x) { return !!(x.origin && x.origin.cc && isFinite(x.origin.lat) && isFinite(x.origin.lon) && mappable(x.place)); }
+  // p213: how far to trust it. official = a government CERT or agency; single = one outlet so far.
+  function trust(x) {
+    if (x.confidence === 'official') return ' · <span style="color:#6fd19a">OFFICIAL</span>';
+    if (x.confidence === 'single') return ' · <span style="color:#e0b45c">1 OUTLET · UNCONFIRMED</span>';
+    return '';
+  }
   function originLine(x) { return 'From ' + x.origin.name + ' (as reported: “' + x.origin.why + '”)'; }
 
   // ── map ────────────────────────────────────────────────────
@@ -171,12 +177,12 @@
   function describe(p, list) {
     var h = '<div style="font-family:system-ui,sans-serif;font-size:12px;color:#d6dae3;background:#0b0f16;padding:12px;max-width:440px">' +
       '<div style="font:600 10px/1.4 monospace;letter-spacing:.08em;color:#8b93a7;margin-bottom:8px">CYBER INCIDENTS · ' + esc(placeName(p).toUpperCase()) +
-      ' · PLACED BY ' + esc(PRECISION[p.level] || p.level).toUpperCase() + '</div>';
+      ' · PLACED BY ' + esc(p.via === 'target' ? 'named target' : (PRECISION[p.level] || p.level)).toUpperCase() + '</div>';
     list.slice(0, 20).forEach(function (x) {
       var link = safeUrl(x.link);
       h += '<div style="border-left:3px solid ' + COLOR[x.sector] + ';padding:4px 0 6px 8px;margin-bottom:8px">' +
         '<div style="font:600 9px monospace;color:' + COLOR[x.sector] + ';letter-spacing:.06em">' + esc(LABEL[x.sector].toUpperCase()) + ' · ' + esc(day(x.published)) +
-        (x.reports > 1 ? ' · ' + x.reports + ' REPORTS' : '') + '</div>' +
+        (x.reports > 1 ? ' · ' + x.reports + ' REPORTS' : '') + trust(x) + '</div>' +
         '<div style="margin:2px 0 3px;line-height:1.35">' + (link ? '<a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer" style="color:#e6e9ee">' + esc(x.title) + '</a>' : esc(x.title)) + '</div>' +
         (x.origin ? '<div style="font-size:10px;color:' + originColor(x.origin.cc) + ';margin-bottom:2px">' + esc(originLine(x)) + '</div>' : '') +
         '<div style="font-size:10px;color:#8b93a7">' + (x.sources || []).slice(0, 6).map(function (s) {

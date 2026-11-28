@@ -478,7 +478,7 @@ test('analytics never receives a workspace name or which scanner feed was opened
 
 // ── 9. versions ────────────────────────────────────────────────────────────
 test('versions: SW bdoc-v201 (v200 kept as prev), LazyLoader and every module p212, changed scripts p212, pill, changelog', () => {
-  assert.match(SW, /^const SW_VERSION = 'bdoc-v201';/m);
+  assert.match(SW, /^(?:\/\/ \(prev\) )?const SW_VERSION = 'bdoc-v201';/m);  // p213: kept as prev
   assert.match(SW, /^\/\/ \(prev\) const SW_VERSION = 'bdoc-v200';/m);
   assert.ok(HTML.includes("_version: 'p212',"));
   const mods = [...SW.matchAll(/'\/js\/modules\/[^']+\?v=([a-z0-9]+)'/g)].map(m => m[1]);
@@ -488,7 +488,7 @@ test('versions: SW bdoc-v201 (v200 kept as prev), LazyLoader and every module p2
     assert.ok(HTML.includes(`<script src="${f}?v=p212"></script>`), f + ' html pin');
     assert.ok(SW.includes(`'/${f}?v=p212',`), f + ' sw pin');
   }
-  assert.ok(HTML.includes('BUILD p212'));
+  assert.match(HTML, /BUILD p21[2-9]\b/);  // p213: or later
   const start = HTML.indexOf("{ver:'p212 ");
   assert.ok(start > 0, 'no p212 changelog entry');
   const entry = HTML.slice(start, HTML.indexOf(']}', start));

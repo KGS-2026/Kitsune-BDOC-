@@ -202,6 +202,7 @@ if('serviceWorker' in navigator){
 <link rel="stylesheet" href="css/bdoc-p159.css?v=p159">
 <link rel="stylesheet" href="css/bdoc-p159d.css?v=p159d">
 <link rel="stylesheet" href="css/bdoc-layer-meter.css?v=p206">
+<link rel="stylesheet" href="css/bdoc-feed-health.css?v=p213">
 <!-- Phase 4A.1 (2026-05-04): preload heaviest blocking script so browser starts fetch in parallel with stylesheet/CSS parse -->
 <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/cesium/1.146.0/Cesium.js" as="script" integrity="sha384-1lWK5deN/B+lLaUw4lk6xKp/L19ii/98SZLk6K8YthDskgvc+GbdixLzbCnSS2Wn" crossorigin="anonymous">
 <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js" as="script" integrity="sha384-+VfUPEb0PdtChMwmBcBmykRMDd+v6D/oFmB3rZM/puCMDYcIvF968OimRh4KQY9a" crossorigin="anonymous">
@@ -430,7 +431,7 @@ if('serviceWorker' in navigator){
 </div>
 <!-- TOPBAR -->
 <div class="tb">
-<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p212</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
+<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p213</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
 <!-- MENU BAR (Google Earth-style) -->
 <div class="menu-bar" id="menuBar">
 <div class="menu-item">
@@ -2358,13 +2359,16 @@ const SituationManager=(()=>{
     if(_tab!==0){el.innerHTML=`<div style="padding:24px 12px;font-family:var(--m);font-size:9px;color:var(--t3);text-align:center;letter-spacing:0.08em">NO ${_tab===1?'OPERATIONS':'CONTENT'} CONFIGURED</div>`;return;}
     el.innerHTML=`<div style="padding:6px 10px 3px;font-family:var(--m);font-size:7px;color:var(--t3);letter-spacing:0.12em">── ANALYST BRIEFS ──</div>`+
       _sits.map(s=>`<div class="sit-card sev-${s.severity.toLowerCase()}" data-sit="${esc(s.id)}" title="Click to open · double-click to expand"><div class="sit-title">${esc(s.title)}</div><div class="sit-meta">Updated ${_ago(s.created)} · ${esc(s.region)}</div><div class="sit-badges">${_sev(s.severity)}${_coaBadge()}</div></div>`).join('')+
-      `<div style="padding:6px 10px 3px;font-family:var(--m);font-size:7px;color:var(--t3);letter-spacing:0.12em;border-top:1px solid rgba(255,255,255,0.05);margin-top:4px">── LIVE OSINT FEED · GDELT 24H ──</div>`+
+      `<div style="padding:6px 10px 3px;font-family:var(--m);font-size:7px;color:var(--t3);letter-spacing:0.12em;border-top:1px solid rgba(255,255,255,0.05);margin-top:4px" id="sp-gdelt-head">── LIVE OSINT FEED · GDELT ──</div>`+
       `<div id="sp-gdelt-list"><div style="padding:10px;font-family:var(--m);font-size:8px;color:var(--t3);text-align:center">⟳ Loading live intel...</div></div>`;
     fetch('/.netlify/functions/proxy-gdelt?query=war+OR+attack+OR+airstrike+OR+battle+OR+military+OR+conflict&timespan=24h&maxpoints=60')
       .then(r=>r.json())
       .then(gd=>{
         const ld=document.getElementById('sp-gdelt-list');if(!ld)return;
-        if(!gd.features||!gd.features.length){ld.innerHTML='<div style="padding:8px 10px;font-family:var(--m);font-size:8px;color:var(--t3)">No events in 24h window.</div>';return;}
+        // p213: the label says the window the server actually covered (it said 24H while showing 60 minutes).
+        const win=String(gd._gdelt_window||'').toUpperCase().replace(/[^0-9HMD]/g,'');
+        const hd=document.getElementById('sp-gdelt-head');if(hd)hd.textContent='── LIVE OSINT FEED · GDELT '+(win||'LIVE')+(gd._stale?' · STALE':'')+' ──';
+        if(!gd.features||!gd.features.length){ld.innerHTML='<div style="padding:8px 10px;font-family:var(--m);font-size:8px;color:var(--t3)">No events in the '+esc(win?win.toLowerCase():'live')+' window.</div>';return;}
         // p174: proxy-gdelt sends title / place / country / domain / url / seendate as fields. The old
         // code looked for an <a href> inside properties.html that the proxy no longer sends, so every card
         // showed its headline twice and had no link. Items are kept in _feed for the expanded view;
@@ -2372,11 +2376,11 @@ const SituationManager=(()=>{
         _feed=gd.features.slice(0,15).map(f=>{
           const p=f.properties||{},c=(f.geometry&&f.geometry.coordinates)||[];
           return{title:String(p.name||'').trim()||'Intel event',place:String(p.place||p.country||''),domain:String(p.domain||''),
-            url:safeUrl(String(p.url||'')),seen:_gdTime(p.seendate),approx:p.precision==='country',lon:+c[0],lat:+c[1]};
+            url:safeUrl(String(p.url||'')),seen:_gdTime(p.seendate),approx:p.precision==='country',lon:+c[0],lat:+c[1],outlets:+p.sources||0};
         });
         ld.innerHTML=_feed.map((it,i)=>`<div class="sit-card sit-osint" data-osint="${i}" title="Double-click to expand" style="border-left-color:#E8B34955;opacity:0.88">
             <div class="sit-title" style="font-size:9px">${esc(it.title)}</div>
-            <div class="sit-meta">${esc([it.place,it.domain,it.seen?_ago(it.seen):''].filter(Boolean).join(' · '))}</div>
+            <div class="sit-meta">${esc([it.place,it.outlets>1?it.outlets+' outlets':it.domain,it.seen?_ago(it.seen):''].filter(Boolean).join(' · '))}</div>
           </div>`).join('');
       })
       .catch(()=>{const ld=document.getElementById('sp-gdelt-list');if(ld)ld.innerHTML='<div style="padding:8px 10px;font-family:var(--m);font-size:8px;color:var(--t3)">Live feed unavailable.</div>';});
@@ -3227,6 +3231,16 @@ function bdocPlayScanner(feedUrl,name){
 }
 // Phase 5C (2026-05-04): Changelog popup wired to top-bar BUILD pill — deploy verification at a glance.
 const _BDOC_CHANGELOG=[
+  {ver:'p213 (2026-11-28) — LIVE FEEDS: A REAL 24 HOURS, CYBER FIXED, FEED HEALTH',items:[
+    'The news and conflict feeds now hold a full 24 hours of GDELT stories, collected every 15 minutes, and the panel label shows the window actually covered',
+    'Copies of one story from many outlets are grouped into one card that shows how many outlets carried it',
+    'Cyber incidents: state hacking campaigns (APT28, Turla, Volt Typhoon and others) and hacked warning systems are no longer filtered out',
+    'Attacks on named targets such as the Pentagon, the CIA, the DWP or the Ministry of Defence are pinned on that target instead of the whole country',
+    'Reports of one incident in several languages merge into one, marked OFFICIAL or 1 OUTLET · UNCONFIRMED',
+    'Cyber sources: Google News searches replaced by GDELT and government CERTs (CERT-FR, CERT-EU, FBI IC3)',
+    'War Room news and carrier outages no longer use Google News: AP, Reuters, WION and the Iran and Gulf searches now come from the 24 hour GDELT store',
+    'New FEEDS strip in the layer list: when each data source last delivered, and which are stale or down'
+  ]},
   {ver:'p212 (2026-11-28) — PAID LAYERS CHECKED ON THE SERVER, NETWORK BUILDER BACK',items:[
     'Paid data layers are now checked against your plan on our server on every request, not only in your browser (weather map imagery is locked to this site instead)',
     'If your plan changes, locked layers update on their own the next time a paid layer is refused',
@@ -14212,7 +14226,7 @@ window.spotifyLogin=spotifyLogin;window.spotifyLogout=spotifyLogout;window.spLoa
 <script src="js/bdoc-glass-guard.js?v=p75"></script>
 <script src="js/bdoc-push.js?v=p181"></script>
 <script src="js/bdoc-gov-alert.js?v=p181"></script>
-<script src="js/bdoc-cyber-map.js?v=p184"></script>
+<script src="js/bdoc-cyber-map.js?v=p213"></script>
 <script src="js/mesh-globe-layer.js?v=p208"></script>
 <script src="js/bdoc-offline-store.js?v=p75"></script>
 <!-- P156e: battle plan autosave/restore + real-shape exports + .bdoc.json (needs V, battleEntities, BDOCOfflineStore) -->
@@ -14224,6 +14238,8 @@ window.spotifyLogin=spotifyLogin;window.spotifyLogout=spotifyLogout;window.spLoa
 <!-- p178: every floating box / pop-up drags by its title bar; a covered box comes to the front when pressed -->
 <script src="js/bdoc-float.js?v=p186"></script>
 <script src="js/bdoc-layer-meter.js?v=p211"></script>
+<!-- p213: FEEDS strip, last good pull per source (/.netlify/functions/feed-health) -->
+<script src="js/bdoc-feed-health.js?v=p213"></script>
 <script src="js/bdoc-layer-cull.js?v=p206"></script>
 </body>
 </html>

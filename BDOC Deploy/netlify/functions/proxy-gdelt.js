@@ -27,8 +27,18 @@
 //   sourcecountry,seendate,lat,lon}]} so browser-direct callers (OutageWatch
 //   news-detect + causal fusion) can fall back here with zero reshaping.
 //   NEVER throws a 5xx.
+// 2026-11-28 (p213): "GDELT 24H" showed 1 hour, because DOC is dead from Netlify and
+//   the live GKG path reads only 4 files. gdelt-gkg-tick.mjs now keeps 26 h of
+//   security-relevant GKG stories in Netlify Blobs ('gdelt-gkg' / 'pool'); for any
+//   window of 2 h or more this function answers from that pool first, groups copies of
+//   one story across outlets (sources count, first/last seen) and ranks the biggest
+//   stories of the window first (?sort=new for newest first). _gdelt_window says the
+//   hours the pool really holds, never more than asked. Order now:
+//   pool (≥2 h) → DOC → live GKG → warm stale → empty.
 
 const zlib = require('zlib');
+const gkgLib = require('./_lib/gkg');
+const blobstore = require('./_lib/blobstore');
 
 // Country centroid lookup (lon,lat) — DOC path only (artlist has no coordinates).
 const CENTROIDS = {
@@ -189,6 +199,40 @@ async function gkgSearch(query, files, max) {
 }
 const CC_NAME = { US:'United States', RS:'Russia', UP:'Ukraine', IS:'Israel', WE:'Palestinian Territory', GZ:'Palestinian Territory', IR:'Iran', IZ:'Iraq', SY:'Syria', LE:'Lebanon', YM:'Yemen', SA:'Saudi Arabia', TU:'Turkey', CH:'China', TW:'Taiwan', KN:'North Korea', KS:'South Korea', JA:'Japan', IN:'India', PK:'Pakistan', AF:'Afghanistan', SU:'Sudan', ET:'Ethiopia', SO:'Somalia', NI:'Nigeria', LY:'Libya', EG:'Egypt', UK:'United Kingdom', FR:'France', GM:'Germany', PL:'Poland', BM:'Myanmar', RP:'Philippines', VE:'Venezuela', CO:'Colombia', MX:'Mexico', CG:'Democratic Republic of the Congo' };
 
+// ── 0. the 24 h pool (p213) ─────────────────────────────────────────────────
+const POOL_TTL_MS = 120 * 1000;           // one 2–3 MB read per warm container per 2 min
+const POOL_MAX_AGE_MS = 3 * 3600 * 1000;  // older than this = the tick has stopped; use the live paths
+async function readPool(event) {
+  const c = globalThis.__gkgPool;
+  if (c && Date.now() - c.t < POOL_TTL_MS) return c.pool;
+  const st = blobstore.store('gdelt-gkg', event);
+  if (!st) return null;
+  let pool = null;
+  try { pool = await Promise.race([st.get('pool', { type: 'json' }), new Promise((_, rej) => setTimeout(() => rej(new Error('pool read timeout')), 3000))]); } catch (_) { pool = null; }
+  if (pool && Array.isArray(pool.recs)) {
+    for (const r of pool.recs) r._hay = (r.t + ' ' + String(r.u || '').replace(/[-_/]+/g, ' ')).toLowerCase();
+    pool._freq = gkgLib.docFreq(pool.recs);
+  }
+  globalThis.__gkgPool = { t: Date.now(), pool };
+  return pool;
+}
+function poolMatches(groups, r) {
+  return groups.every(g => (g.rx && g.rx.test(r._hay)) || g.themes.some(t => ((r.tc || {})[t] || 0) >= 3));
+}
+function hoursOf(timespan) {
+  const m = /^(\d+)([hdwm])$/.exec(timespan || ''); if (!m) return 24;
+  const n = +m[1]; return m[2] === 'h' ? n : m[2] === 'd' ? n * 24 : m[2] === 'w' ? n * 168 : n / 60;
+}
+const isoOf = (stamp) => { const s = String(stamp); return s.slice(0, 8) + 'T' + s.slice(8, 14) + 'Z'; };
+function fromPool(pool, query, hours, max, sortNew, now = Date.now()) {
+  const groups = parseQuery(query).map(compileGroup);
+  const floor = gkgLib.stampOf(now - hours * 3600e3);
+  const hits = pool.recs.filter(r => String(r.s) >= floor && poolMatches(groups, r));
+  const clusters = gkgLib.rankClusters(gkgLib.cluster(hits, { freq: pool._freq }), now);
+  if (sortNew) clusters.sort((a, b) => (b.last > a.last ? 1 : b.last < a.last ? -1 : 0));
+  return { clusters: clusters.slice(0, max), matched: hits.length, stories: clusters.length };
+}
+
 exports.handler = async (event) => {
   const params = event.queryStringParameters || {};
   let query = params.query || 'war OR airstrike OR missile OR offensive OR military OR conflict OR attack';
@@ -229,6 +273,46 @@ exports.handler = async (event) => {
   };
   const remember = (features, articles) => { try { globalThis.__gdeltLastGood = { features, articles, t: Date.now() }; } catch (_) {} };
 
+  // ── 0. the 24 h pool kept by gdelt-gkg-tick (p213) ──
+  let poolWarn = null;
+  const askedHours = hoursOf(timespan);
+  if (askedHours >= 2 && params.source !== 'live') {
+    try {
+      const t0 = Date.now();
+      const pool = await readPool(event);
+      const age = pool && pool.updated ? Date.now() - Date.parse(pool.updated) : Infinity;
+      const held = pool ? gkgLib.coveredHours(pool.stamps || [], Math.min(askedHours, 24)) : 0;
+      if (!pool || !Array.isArray(pool.recs)) poolWarn = 'pool not available';
+      else if (age > POOL_MAX_AGE_MS) poolWarn = 'pool last updated ' + Math.round(age / 60000) + ' min ago';
+      else if (held < 1) poolWarn = 'pool still filling';
+      else {
+        const p = fromPool(pool, query, Math.min(askedHours, 26), maxrecords, params.sort === 'new');
+        const features = [], articles = [];
+        for (const c of p.clusters) {
+          const r = c.lead;
+          const country = CC_NAME[r.cc] || r.cc;
+          const outlets = [...new Set(c.domains)];
+          const also = c.items.filter(x => x !== r).slice(0, 3).map(x => ({ title: x.t, url: x.u, domain: x.d }));
+          const props = {
+            name: r.t, html: `<b>${r.t.replace(/</g, '&lt;')}</b><br>${r.d} · ${String(r.n).replace(/</g, '&lt;')}` + (outlets.length > 1 ? ` · ${outlets.length >= 30 ? '30+' : outlets.length} outlets` : ''),
+            url: r.u, domain: r.d, country, place: r.n, seendate: isoOf(c.last), first_seen: isoOf(c.first), tone: r.tn,
+            precision: r.p >= 3 ? 'city' : r.p === 2 ? 'region' : 'country', category: c.cat,
+            sources: outlets.length, copies: c.copies, outlets: outlets.slice(0, 6), also
+          };
+          features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [r.lo, r.la] }, properties: props });
+          articles.push({ title: r.t, url: r.u, domain: r.d, sourcecountry: country, seendate: isoOf(c.last), lat: r.la, lon: r.lo, place: r.n, tone: r.tn, sources: outlets.length, category: c.cat });
+        }
+        if (features.length) remember(features, articles);
+        return respond(features, articles, {
+          _gdelt_count: features.length, _gdelt_status: 'live', _gdelt_source: 'gkg-store',
+          _gdelt_window: Math.min(held, Math.floor(askedHours)) + 'h', _gdelt_asked: timespan,
+          _gdelt_stories: p.stories, _gdelt_matched: p.matched, _gdelt_updated: pool.updated,
+          _gdelt_sort: params.sort === 'new' ? 'new' : 'top', _gdelt_ms: Date.now() - t0
+        }, 'public, max-age=300, stale-while-revalidate=900');
+      }
+    } catch (e) { poolWarn = 'pool: ' + e.message; }
+  }
+
   // ── 1. DOC 2.0 (true timespan window; usually 429/timeout from a datacenter) ──
   // A failed DOC call is remembered for 10 min on the warm container so we don't
   // burn 4 s of the 10 s function budget re-proving it's dead on every poll.
@@ -250,7 +334,7 @@ exports.handler = async (event) => {
     }
     if (articles.length) {
       remember(features, articles);
-      return respond(features, articles, { _gdelt_count: articles.length, _gdelt_status: 'live', _gdelt_source: 'doc', _gdelt_window: timespan }, 'public, max-age=600');
+      return respond(features, articles, { _gdelt_count: articles.length, _gdelt_status: 'live', _gdelt_source: 'doc', _gdelt_window: timespan, _gdelt_pool_warning: poolWarn }, 'public, max-age=600');
     }
     docWarn = 'DOC returned 0 articles';
   } catch (e) {
@@ -272,7 +356,7 @@ exports.handler = async (event) => {
       return respond(features, articles, {
         _gdelt_count: features.length, _gdelt_status: 'live', _gdelt_source: 'gkg',
         _gdelt_window: (g.filesOk * 15) + 'm', _gdelt_files: g.filesOk + '/' + g.filesRequested,
-        _gdelt_ms: Date.now() - t0, _gdelt_doc_warning: docWarn
+        _gdelt_ms: Date.now() - t0, _gdelt_doc_warning: docWarn, _gdelt_pool_warning: poolWarn
       }, 'public, max-age=300, stale-while-revalidate=900');
     }
     return stale(docWarn + '; GKG 0/' + g.filesRequested + ' files');

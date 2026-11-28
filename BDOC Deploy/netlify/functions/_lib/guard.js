@@ -266,6 +266,23 @@ function memoPut(key, res) {
  *   methods  — allowed HTTP methods. Default ['GET'].
  *   name     — label for rate-limit bucketing and logs.
  */
+// p213: every answer a proxy gives is recorded as feed health (fn:<name>), so the FEEDS
+// panel shows when a layer's source last gave data. At most one small Blobs write per
+// proxy per container every 5 minutes (sooner when it flips between ok and failing);
+// never waits more than 300 ms and never changes the response.
+const feedHealth = require('./feed-health');
+const blobstore = require('./blobstore');
+async function noteHealth(name, event, res) {
+  if (!name) return;
+  try {
+    const verdict = feedHealth.judge(res);
+    await Promise.race([
+      feedHealth.record(() => blobstore.store(feedHealth.STORE, event), 'fn:' + name, verdict),
+      new Promise(r => setTimeout(r, 300))
+    ]);
+  } catch (_) { /* health is best effort */ }
+}
+
 function wrap(opts, inner) {
   const o = { rate: [120, 60], methods: ['GET', 'OPTIONS'], sameOrigin: true, ...opts };
 
@@ -320,10 +337,13 @@ function wrap(opts, inner) {
         if (hit) return markGated(hit, origin);
         const res = await inner(event, context);
         if (key) memoPut(key, res);
+        await noteHealth(o.name, event, res);
         return markGated(res, origin);
       }
 
-      return fixOpen(await inner(event, context), origin);
+      const res = await inner(event, context);
+      await noteHealth(o.name, event, res);
+      return fixOpen(res, origin);
     } catch (e) {
       // Full detail stays in Netlify logs; the client learns nothing useful.
       console.error(`[guard:${o.name || 'fn'}]`, (e && e.stack) || e);

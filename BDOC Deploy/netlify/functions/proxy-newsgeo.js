@@ -40,8 +40,17 @@
 // its official YouTube channel's public upload feed (headline + link to their video, never
 // embedded or restreamed). Places beyond the theatre table come from _lib/world-places.js.
 // Items older than 48 h or dated in the future are dropped; links must be http(s).
+//
+// p213 (2026-11-28): no Google News. Its RSS terms allow personal, non-commercial use, and
+// BDOC is a paid product. The five Google News feeds (Iran, Hormuz, WION, AP, Reuters) are
+// replaced by the GDELT GKG 24 h pool that gdelt-gkg-tick keeps in Netlify Blobs: AP,
+// Reuters and WION stories by their own domain, plus any pool story about the Iran / Gulf
+// theatre. GDELT is free for commercial use with a citation. Each pool story links to the
+// outlet's own page. When the gazetteer can't place a pool story, GKG's own location is
+// used, with an honest radius for its precision.
 
-const GN = (q) => 'https://news.google.com/rss/search?q=' + encodeURIComponent(q) + '&hl=en-US&gl=US&ceid=US:en';
+const gkg = require('./_lib/gkg');
+const gkgPool = require('./_lib/gkg-pool');
 const FEEDS = [
   { id: 'bbc-world',  name: 'BBC World',    url: 'https://feeds.bbci.co.uk/news/world/rss.xml', weight: 3 },
   { id: 'bbc-me',     name: 'BBC MidEast',  url: 'https://feeds.bbci.co.uk/news/world/middle_east/rss.xml', weight: 3 },
@@ -50,13 +59,11 @@ const FEEDS = [
   { id: 'aljazeera',  name: 'Al Jazeera',   url: 'https://www.aljazeera.com/xml/rss/all.xml', weight: 3 },
   { id: 'dw',         name: 'DW',           url: 'https://rss.dw.com/rdf/rss-en-world', weight: 2 },
   { id: 'nypost',     name: 'NY Post',      url: 'https://nypost.com/world-news/feed/', weight: 1 },
-  // World desks run a handful of Iran stories at most, so search the active theater directly.
-  { id: 'gn-iran',    name: 'Google News: Iran',   url: 'https://news.google.com/rss/search?q=iran+strike+OR+attack+OR+missile+when:1d&hl=en-US&gl=US&ceid=US:en', weight: 2, google: true },
-  { id: 'gn-hormuz',  name: 'Google News: Hormuz', url: 'https://news.google.com/rss/search?q=%22strait+of+hormuz%22+OR+%22persian+gulf%22+tanker+when:1d&hl=en-US&gl=US&ceid=US:en', weight: 2, google: true },
+  // World desks run a handful of Iran stories at most; the Iran / Gulf theatre comes from
+  // the GDELT pool (POOL_THEATRE below), not a search feed.
   // ── p183: world desks, by region ──
   { id: 'france24',   name: 'France 24',    url: 'https://www.france24.com/en/rss', weight: 3 },
   { id: 'rfi',        name: 'RFI',          url: 'https://www.rfi.fr/en/rss', weight: 2 },
-  { id: 'wion',       name: 'WION',         url: GN('site:wionews.com when:1d'), weight: 2, google: true },
   { id: 'arirang',    name: 'Arirang News', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCzznO4xSV8BKnUBPyswtCUw', weight: 2 },
   { id: 'yonhap',     name: 'Yonhap',       url: 'https://en.yna.co.kr/RSS/news.xml', weight: 2 },
   { id: 'japantimes', name: 'Japan Times',  url: 'https://www.japantimes.co.jp/feed/', weight: 2 },
@@ -79,10 +86,46 @@ const FEEDS = [
   { id: 'mercopress', name: 'MercoPress',   url: 'https://en.mercopress.com/rss', weight: 1 },
   { id: 'batimes',    name: 'Buenos Aires Times', url: 'https://www.batimes.com.ar/feed', weight: 1 },
   { id: 'globalnews', name: 'Global News',  url: 'https://globalnews.ca/world/feed/', weight: 1 },
-  { id: 'npr-world',  name: 'NPR',          url: 'https://feeds.npr.org/1004/rss.xml', weight: 2 },
-  { id: 'gn-ap',      name: 'AP',           url: GN('site:apnews.com when:1d'), weight: 3, google: true },
-  { id: 'gn-reuters', name: 'Reuters',      url: GN('site:reuters.com when:1d'), weight: 3, google: true }
+  { id: 'npr-world',  name: 'NPR',          url: 'https://feeds.npr.org/1004/rss.xml', weight: 2 }
 ];
+// p213: AP, Reuters and WION publish no usable RSS, so they come from the GDELT pool.
+const POOL_OUTLETS = {
+  'apnews.com':  { name: 'AP', weight: 3 },
+  'reuters.com': { name: 'Reuters', weight: 3 },
+  'wionews.com': { name: 'WION', weight: 2 }
+};
+const POOL_THEATRE = /\b(?:iran(?:ian|ians)?|tehran|irgc|hormuz|persian gulf|gulf of oman|bandar abbas|kharg)\b/i;
+const POOL_MAX = 400;
+// GKG precision score (bestLoc): 3 = a city or a world ADM1, 2 = a US state, 1 = a country.
+const POOL_RADIUS = { 3: 60000, 2: 120000, 1: 400000 };
+
+// Pool records → newsgeo items. Only the named outlets and the Iran / Gulf theatre.
+function poolItems(recs, now = Date.now()) {
+  const items = [];
+  for (const r of recs || []) {
+    if (!r || !r.t || !isHttp(r.u)) continue;
+    const ms = gkg.msOf(r.ls || r.s);
+    if (!Number.isFinite(ms) || now - ms > MAX_AGE_MS || ms - now > 2 * 3600e3) continue;
+    const dom = String(r.d || '').toLowerCase().replace(/^www\./, '');
+    const outlet = POOL_OUTLETS[dom] || null;
+    if (!outlet && !POOL_THEATRE.test(r.t)) continue;
+    const radius = POOL_RADIUS[r.p] || null;
+    items.push({
+      title: String(r.t), link: r.u, desc: '', pub: new Date(ms).toUTCString(),
+      img: null, video: null, src: outlet ? outlet.name : dom, srcId: 'gdelt-pool',
+      weight: outlet ? outlet.weight : 2,
+      gkg: radius && Number.isFinite(r.la) && Number.isFinite(r.lo)
+        ? { name: String(r.n || r.cc || ''), lat: r.la, lon: r.lo, radius } : null
+    });
+    if (items.length >= POOL_MAX) break;
+  }
+  return items;
+}
+async function fetchPool(event, opts) {
+  const pool = await gkgPool.readPool(event, opts);
+  if (!pool) return { id: 'gdelt-pool', ok: false, err: 'pool not available', items: [] };
+  return { id: 'gdelt-pool', ok: true, items: poolItems(pool.recs) };
+}
 const MAX_AGE_MS = 48 * 3600e3;
 const isHttp = (u) => /^https?:\/\/[^\s"'<>]+$/i.test(String(u || ''));
 
@@ -305,18 +348,12 @@ async function fetchFeed(f) {
       let link = tag(b, 'link');
       if (!link) { const m = b.match(/<link[^>]*href="([^"]+)"/i); if (m) link = decodeEnt(m[1]); }
       if (!isHttp(link)) continue;                       // p183: no javascript:/data: links into the card
-      // p183: Google News titles end " - Outlet"; credit the outlet, not Google.
-      let src = f.name;
-      if (f.google) {
-        const outlet = tag(b, 'source');
-        if (outlet && title.endsWith(' - ' + outlet)) title = title.slice(0, -(outlet.length + 3));
-        if (outlet) src = outlet;
-      }
+      const src = f.name;
       const img = extractImage(b), video = extractVideo(b);
       items.push({
         title,
         link,
-        desc: f.google ? '' : (tag(b, 'description') || tag(b, 'summary') || tag(b, 'content:encoded') || '').slice(0, 400),
+        desc: (tag(b, 'description') || tag(b, 'summary') || tag(b, 'content:encoded') || '').slice(0, 400),
         pub: tag(b, 'pubDate') || tag(b, 'published') || tag(b, 'updated') || tag(b, 'dc:date') || '',
         img: isHttp(img) ? img : null,
         video: isHttp(video) ? video : null,
@@ -330,6 +367,9 @@ async function fetchFeed(f) {
 }
 
 exports.FEEDS = FEEDS;
+exports.POOL_OUTLETS = POOL_OUTLETS;
+exports.poolItems = poolItems;
+exports.fetchPool = fetchPool;
 exports.place = place;
 exports.classify = classify;
 exports.fetchFeed = fetchFeed;
@@ -343,7 +383,8 @@ exports.handler = async (event) => {
     'Access-Control-Allow-Origin': '*'
   };
 
-  const results = await Promise.all(FEEDS.map(fetchFeed));
+  const [fed, pooled] = await Promise.all([Promise.all(FEEDS.map(fetchFeed)), fetchPool(event)]);
+  const results = fed.concat([pooled]);
   const sources = results.map(r => ({ id: r.id, ok: r.ok, n: r.items.length, err: r.err || null }));
   const okCount = results.filter(r => r.ok).length;
 
@@ -357,7 +398,7 @@ exports.handler = async (event) => {
       const blob = it.title + ' ' + it.desc;
       const cats = classify(blob);
       if (!cats.length) continue;                       // drop non-signal news
-      const geo = needGeo ? place(it.title, it.desc) : null;
+      const geo = needGeo ? (place(it.title, it.desc) || it.gkg || null) : null;
       if (needGeo && !geo) continue;                    // unplaceable → not a map feature
 
       const key = shingle(it.title);
@@ -404,9 +445,9 @@ exports.handler = async (event) => {
   const payload = {
     type: 'FeatureCollection',
     generated: new Date().toISOString(),
-    _status: okCount === 0 ? 'down' : (okCount < FEEDS.length ? 'partial' : 'live'),
+    _status: okCount === 0 ? 'down' : (okCount < results.length ? 'partial' : 'live'),
     _sources: sources,
-    _stats: { events: events.length, withImage: withImg, feedsOk: okCount, feedsTotal: FEEDS.length },
+    _stats: { events: events.length, withImage: withImg, feedsOk: okCount, feedsTotal: results.length },
     features: events.map(e => ({
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [e.lon, e.lat] },

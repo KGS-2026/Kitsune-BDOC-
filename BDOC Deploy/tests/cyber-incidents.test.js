@@ -218,14 +218,14 @@ test('the made-up hotspots, random counts and random arcs are gone', () => {
     assert.ok(!HTML.includes(gone), gone + ' still in index.html');
   assert.ok(!/Math\.random/.test(CLIENT), 'the client never invents data');
   assert.match(HTML, /<span class="ly-n">Cyber Incidents<\/span>/);
-  assert.match(HTML, /<script src="js\/bdoc-cyber-map\.js\?v=p184"><\/script>/);
+  assert.match(HTML, /<script src="js\/bdoc-cyber-map\.js\?v=p(?:184|21[3-9])"><\/script>/);  // p213: or later
   assert.match(HTML, /BDOCCyberMap\.load\(V,cyberEnts,\(\)=>layers\.cyber\)/);
 });
 
 test('service worker v186 precaches the cyber map client; the desktop server runs the function', () => {
   assert.match(SW, /const SW_VERSION = 'bdoc-v186';/);
   assert.match(SW, /\(prev\) const SW_VERSION = 'bdoc-v185';/);
-  assert.ok(SW.includes("'/js/bdoc-cyber-map.js?v=p184'"));
+  assert.ok(/'\/js\/bdoc-cyber-map\.js\?v=p(?:184|21[3-9])'/.test(SW));  // p213: or later
   const srv = fs.readFileSync(path.join(ROOT, 'electron', 'server.js'), 'utf8');
   assert.match(srv, /'gov-alert', 'cyber-incidents'\]/);
 });

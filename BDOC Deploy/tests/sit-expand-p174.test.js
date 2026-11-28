@@ -19,7 +19,8 @@ test('the live feed reads the fields proxy-gdelt actually sends', () => {
   // card text is escaped and the card carries only an index
   assert.match(SM, /data-osint="\$\{i\}"/);
   assert.match(SM, /<div class="sit-title" style="font-size:9px">\$\{esc\(it\.title\)\}<\/div>/);
-  assert.match(SM, /<div class="sit-meta">\$\{esc\(\[it\.place,it\.domain,it\.seen\?_ago\(it\.seen\):''\]\.filter\(Boolean\)\.join\(' · '\)\)\}<\/div>/);
+  // p213: the outlet count takes the domain's place when several outlets carried the story.
+  assert.match(SM, /<div class="sit-meta">\$\{esc\(\[it\.place,(?:it\.outlets>1\?it\.outlets\+' outlets':)?it\.domain,it\.seen\?_ago\(it\.seen\):''\]\.filter\(Boolean\)\.join\(' · '\)\)\}<\/div>/);
 });
 
 test('GDELT seendate parses as UTC', () => {

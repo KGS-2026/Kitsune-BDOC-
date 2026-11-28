@@ -79,7 +79,9 @@
     "added": {
       "canary.mjs": "p205 decoy URLs (/kgs-ops-console, /ops/auth): answers 401 to anyone and pings the HC_SITE_CANARY Healthchecks check, which pages Travon. Stores nothing the visitor sends.",
       "canary-rearm.mjs": "p205 scheduled daily: OK ping to HC_SITE_CANARY so the next canary hit alerts again. Not reachable by URL.",
-      "proxy-ucdp.js": "p211 GET, public, read-only: UCDP organized-violence events for the Organized Violence layer. Sends the UCDP_TOKEN env value to ucdpapi.pcr.uu.se as a header and never returns it; answers 503 not_configured without it. Takes only ?days= (30 to 730)."
+      "proxy-ucdp.js": "p211 GET, public, read-only: UCDP organized-violence events for the Organized Violence layer. Sends the UCDP_TOKEN env value to ucdpapi.pcr.uu.se as a header and never returns it; answers 503 not_configured without it. Takes only ?days= (30 to 730).",
+      "feed-health.mjs": "p213 GET, public, read-only: when each data source last gave data (status, last good pull, item count, last error) from the feed-health Blobs store. Takes no parameters, stores nothing the caller sends, returns no keys.",
+      "gdelt-gkg-tick.mjs": "p213 scheduled every 15 min: reads GDELT GKG 15-minute files from storage.googleapis.com into the gdelt-gkg Blobs store (26 h pool + 14 days of cyber stories) for proxy-gdelt and cyber-incidents. Not reachable by URL."
     }
   },
   "relay_endpoints": {

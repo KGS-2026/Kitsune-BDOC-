@@ -59,15 +59,64 @@ function parseFeed(xml, feed) {
     const when = Date.parse(plain(tag(b, 'pubDate') || tag(b, 'published') || tag(b, 'updated') || tag(b, 'dc:date')));
     const summary = feed.google ? '' : clip(plain(tag(b, 'description') || tag(b, 'summary') || tag(b, 'content:encoded')), 600);
     if (!title || !Number.isFinite(when)) continue;
-    out.push({ title: clip(title, 240), link, summary, published: when, source: outlet || feed.name, feed: feed.id, lang: feed.lang || 'en' });
+    out.push({ title: clip(title, 240), link, summary, published: when, source: outlet || feed.name, feed: feed.id, lang: feed.lang || 'en', official: !!feed.official });
   }
   return out;
 }
 
 // ── is it an incident, and in which sector ───────────────────
-const ATTACK = /\b(?:cyber[- ]?attack\w*|cyber[- ]?incident\w*|cybersecurity incident|ransomware|hack(?:ed|ers?|ing)?|breach(?:ed|es)?|data (?:leak|theft)|leak(?:ed|s)? data|ddos|intrusion|compromised|extortion|wiper|malware attack|cyberattaque\w*|cyber-?attaque\w*|piratage|pirat[ée]e?s?|rançongiciel|fuite de données|attaque informatique)\b/i;
-const NOT_INCIDENT = /\b(?:patch(?:es|ed)?|vulnerabilit\w+|CVE-\d|zero-day flaw|webinar|podcast|how to|tips|funding|raises \$|acquir\w+|acquisition|award|conference|survey|study finds|report finds|arrest\w*|sentenc\w+|charged|indict\w+|pleads?|extradit\w+|guilty|lawsuit|settle\w*|class action|opinion|explainer|week in review|recap|roundup|drills?|simulation|tabletop|exercise|boost\w* (?:cyber )?defen[cs]es|defend\w*|protecting|lessons|unaffected|plan ahead|defen[cs]e for|everything you need|what to know|what we know|here's (?:how|what)|how (?:did|do|are|to|hackers)|are hackers|could (?:they|hackers)|warn\w*|risks?|researchers?|exploit\w* (?:flaw|bug|vulnerab)|authentication bypass|flaw|bug|threats? grow|should|corrective action)\b|\?\s*$/i;
+// p213: espionage and takeover verbs count too ("APT28 targets shipbuilders" was missed).
+const ATTACK = /\b(?:cyber[- ]?attack\w*|cyber[- ]?incident\w*|cybersecurity incident|ransomware|hack(?:ed|ers?|ing)?|breach(?:ed|es)?|data (?:leak|theft)|leak(?:ed|s)? data|ddos|intrusion|compromised|extortion|wiper|malware attack|hijack\w*|cyber[- ]?espionage|infiltrat\w+|backdoor\w*|(?:spear-?)?phishing campaign|cyberattaque\w*|cyber-?attaque\w*|piratage|pirat[ée]e?s?|rançongiciel|fuite de données|attaque informatique|cyber-?espionnage|espionnage informatique|compromission|campagne d'hameçonnage)\b/i;
+// p213: the old single list split in two. HARD words always mean "not an incident" (a
+// court case, a webinar, a weekly digest). SOFT words usually do ("warns", "at risk",
+// "researchers", "what we know"), but give way when the headline also says plainly that
+// something was hit ("Hackers breach US Air Force cloud, data at risk") or names a state
+// actor at work ("Researchers say APT28 targets shipbuilders").
+const HARD_NOT = /\b(?:webinar|podcast|how to|tips|funding|raises \$|acquir\w+|acquisition|award|conference|forum|panel|survey|study finds|report finds|predictions?|arrest\w*|sentenc\w+|charged|indict\w+|pleads?|extradit\w+|guilty|lawsuit|settle\w*|class action|opinion|explainer|week in review|this week|weekly|recap|roundup|round-up|digest|newsletter|wrap-?up|in brief|drills?|simulation|tabletop|exercise|boost\w* (?:cyber )?defen[cs]es|lessons|unaffected|plan ahead|everything you need|corrective action|media monitor|could cost)\b|,\s*and more\b|\?\s*$/i;
+// "warning system", "warning sirens" and "alert messages" are what got hacked, not a warning.
+const SOFT_NOT = /\b(?:patch(?:es|ed)?|vulnerabilit\w+|CVE-\d|zero-day flaw|defend\w*|protecting|defen[cs]e for|what to know|what we know|here's (?:how|what)|how (?:did|do|are|to|hackers)|are hackers|could (?:they|hackers)|warn(?:s|ed|ing)?\b(?!\s+(?:system|sirens?|alerts?|messages?|broadcasts?))|risks?|researchers?|exploit\w* (?:flaw|bug|vulnerab)|authentication bypass|flaw|bug|threats? grow|should)\b/i;
+const STRONG = /\b(?:breached|hacked|hit by|struck by|crippled|knocked offline|taken offline|compromised|suffer\w* (?:an? )?(?:cyber|data|ransomware|security)|confirms? (?:an? )?(?:cyber|data|breach|ransomware|hack|security incident)|(?:cyber ?|ransomware )attack (?:on|at|against|hits?|disrupts?|cripples?|forces?|shuts?)|hackers? (?:breach\w*|hit|hits|steal\w*|stole|access\w*|gain\w*|infiltrat\w*|took|take|leak\w*|compromis\w*|deploy\w*|hijack\w*|broke|break|got|get|gotten|have gotten)|(?:data )?breach (?:at|of|hits?)|cyberattaque (?:contre|vise|frappe|touche)|victime d'une cyberattaque|piraté\w*)\b/i;
 const REPORTED = /\b(?:notif\w+|disclos\w+|reports?|confirms?|investigat\w+|outage|disrupt\w+|offline|systems? down|incident)\b/i;
+
+// A state actor at work: a named group, "state-sponsored"/"nation-state", or "<Russian> hackers",
+// together with an operation verb. Built on first use (DEMONYM is declared further down).
+const STATE_RE = /\b(?:state[- ](?:sponsored|backed|linked|aligned)|nation[- ]state|government[- ]backed)\b/i;
+const OP = /\b(?:target\w*|spy|spies|spying|spied|espionage|campaign\w*|breach\w*|hack\w*|compromis\w*|infiltrat\w+|phish\w*|backdoor\w*|hijack\w*|exploit\w*|attack\w*|steal\w*|stole|stolen|deploy\w*|malware|wiper|intrusion\w*|implant\w*|surveil\w*|snoop\w*|cible\w*|espionn\w+|attaqu\w+)\b/i;
+let ACTOR_WORDS = null;
+function actorWords() {
+  if (ACTOR_WORDS) return ACTOR_WORDS;
+  const names = new Set(Object.keys(DEMONYM).filter(k => /^[A-Z]/.test(k)));
+  for (const k of ['Russia', 'China', 'Iran', 'North Korea', 'Belarus', 'Pakistan', 'India', 'Vietnam', 'Israel', 'Turkey']) names.add(k);
+  const alt = [...names].sort((a, b) => b.length - a.length).map(esc).join('|');
+  ACTOR_WORDS = new RegExp(String.raw`\b(?:pro-)?(?:` + alt + String.raw`)(?:[- ](?:linked|backed|nexus|aligned|based|sponsored))?\s+(?:state[- ]sponsored\s+|state\s+|military\s+|government\s+)?(?:hackers?|hacking (?:groups?|units?|teams?|crews?)|hacktivists?|APTs?|spies|cyber ?spies|threat actors?|cyber ?actors?|operatives|hackeurs?)\b`, 'i');
+  return ACTOR_WORDS;
+}
+function groupsIn(text) {
+  const out = [];
+  for (const [re, cc] of GROUPS) { const m = String(text || '').match(re); if (m) out.push({ key: 'g:' + m[0].toLowerCase().replace(/[\s-]+/g, ''), cc, name: m[0] }); }
+  return out;
+}
+function stateOp(text) {
+  const t = String(text || '');
+  if (!OP.test(t)) return false;
+  return groupsIn(t).length > 0 || STATE_RE.test(t) || actorWords().test(t);
+}
+// "breach" and a bare "hack" have other meanings ("breach of rules", "a holiday hack"). When
+// they are the only attack word, the headline also has to be about computers or data.
+const LOOSE = /\b(?:breach(?:ed|es)?|hacks?)\b/gi;
+const CYBER_CONTEXT = /\b(?:data|cyber\w*|security|hack(?:ed|ers?|ing)|systems?|networks?|servers?|records|customers?|patients?|users?|passengers?|members?|employees?|information|personal|IT|e-?mails?|accounts?|database|cloud|platform|portal|website|app|software|computers?|digital|online|ransomware|malware|GB|TB|leak\w*|stolen|exposed|données|informatique)\b/i;
+function looseOnly(text) {
+  if (!ATTACK.test(text.replace(LOOSE, ' '))) return !CYBER_CONTEXT.test(text.replace(LOOSE, ' '));
+  return false;
+}
+function notIncident(text) {
+  if (HARD_NOT.test(text)) return true;
+  if (looseOnly(text) && !stateOp(text)) return true;
+  if (!SOFT_NOT.test(text)) return false;
+  return !(STRONG.test(text) || stateOp(text));
+}
+// Kept for callers that read it: true when either list rules the headline out on its own.
+const NOT_INCIDENT = { test: (t) => notIncident(String(t || '')) };
 
 const SECTORS = [
   ['water', /\b(?:water (?:utilit\w+|system|systems|treatment|authority|district|department|plant|works|company|supply|infrastructure|facilit\w+|sector|tower|provider)|wastewater|drinking water|municipal water|american water|eau potable|réseau d'eau|traitement des eaux)\b/i],
@@ -81,7 +130,7 @@ const SECTORS = [
   ['telecom', /\b(?:telecom\w*|carrier|isp|internet provider|mobile operator|op[ée]rateur)\b/i],
   ['retail', /\b(?:retail\w*|store\w*|shop\w*|e-commerce|magasin\w*)\b/i]
 ];
-function isIncident(text) { return ATTACK.test(text) && !NOT_INCIDENT.test(text); }
+function isIncident(text) { return (ATTACK.test(text) || stateOp(text)) && !notIncident(String(text || '')); }
 function sectorOf(title, summary) {
   for (const [k, re] of SECTORS) if (re.test(title)) return k;
   for (const [k, re] of SECTORS) if (re.test(summary)) return k;
@@ -160,6 +209,69 @@ const GROUPS = [
   [/\b(?:APT ?(?:33|34|35|39|42)|Charming Kitten|MuddyWater|OilRig|CyberAv3ngers|Cyber Av3ngers|Handala|Cyber Toufan|(?:Mint|Peach|Cotton|Mango|Crimson|Phosphorus|Hazel|Void|Lemon) Sandstorm)\b/i, 'IR'],
   [/\b(?:Lazarus(?: Group)?|Kimsuky|Andariel|APT ?(?:37|38|43)|BlueNoroff|TraderTraitor|(?:Jade|Diamond|Onyx|Moonstone|Emerald|Sapphire|Citrine) Sleet)\b/i, 'KP']
 ];
+
+// p213: named targets that have one fixed seat. "Hackers breach US Air Force cloud" used to land
+// on the US as a whole, which the map leaves off; it now lands on the Pentagon. A target only
+// counts when it is the one hit, not the one speaking ("FBI warns of...", "Treasury sanctions...").
+// [id, pattern, place name, cc, state, lat, lon, check foreign prefix]
+const ANCHORS = [
+  ['us-dod', /\b(?:U\.?S\.?|US|American|United States)\s+(?:military(?:['’]s)?\s+)?(?:Air Force|Army|Navy|Space Force|Marine Corps|Marines|military|armed forces|Defen[cs]e Department)\b|\b(?:USAF|Pentagon|DoD|Department of (?:Defen[cs]e|War)|Defen[cs]e Department|War Department|Cloud One)\b/, 'Pentagon, Arlington, VA', 'US', 'VA', 38.8719, -77.0563, false],
+  ['us-dod', /\b(?:Air Force|Space Force|Marine Corps)\b/, 'Pentagon, Arlington, VA', 'US', 'VA', 38.8719, -77.0563, true],
+  ['us-cia', /\b(?:CIA|Central Intelligence Agency)\b/, 'CIA, Langley, VA', 'US', 'VA', 38.9517, -77.1467, false],
+  ['us-odni', /\b(?:ODNI|Director of National Intelligence|DNI)\b/, 'ODNI, McLean, VA', 'US', 'VA', 38.9332, -77.1903, false],
+  ['us-nsa', /\b(?:NSA|National Security Agency|Cyber Command|CYBERCOM)\b/, 'NSA, Fort Meade, MD', 'US', 'MD', 39.1086, -76.7714, false],
+  ['us-fbi', /\bFBI\b/, 'FBI, Washington, DC', 'US', 'DC', 38.8951, -77.0250, false],
+  ['us-treasury', /\b(?:U\.?S\.? Treasury|US Treasury|Treasury Department|Department of the Treasury|OFAC)\b/, 'Treasury, Washington, DC', 'US', 'DC', 38.8981, -77.0343, false],
+  ['us-treasury', /\bTreasury\b/, 'Treasury, Washington, DC', 'US', 'DC', 38.8981, -77.0343, true],
+  ['us-state', /\b(?:State Department|Department of State|State Dept\.?)\b/, 'State Department, Washington, DC', 'US', 'DC', 38.8945, -77.0484, false],
+  ['us-wh', /\bWhite House\b/, 'White House, Washington, DC', 'US', 'DC', 38.8977, -77.0365, false],
+  ['us-dhs', /\b(?:DHS|Department of Homeland Security|Homeland Security Department|CISA)\b/, 'DHS, Washington, DC', 'US', 'DC', 38.8545, -76.9955, false],
+  ['us-congress', /\b(?:U\.?S\.? Congress|Congress(?:ional)?|Capitol Hill|U\.?S\.? Senate|House of Representatives)\b/, 'US Capitol, Washington, DC', 'US', 'DC', 38.8899, -77.0091, false],
+  ['us-nasa', /\bNASA\b/, 'NASA, Washington, DC', 'US', 'DC', 38.8830, -77.0163, false],
+  ['us-fed', /\b(?:Federal Reserve|the Fed)\b/, 'Federal Reserve, Washington, DC', 'US', 'DC', 38.8928, -77.0458, false],
+  ['us-doe', /\b(?:Department of Energy|Energy Department|DOE|NNSA)\b/, 'DOE, Washington, DC', 'US', 'DC', 38.8869, -77.0262, false],
+  ['gb-mod', /\b(?:Ministry of Defence|MoD|UK defen[cs]e ministry|British defen[cs]e ministry)\b/, 'Ministry of Defence, London', 'GB', '', 51.5034, -0.1260, false],
+  ['gb-dwp', /\b(?:Department for Work and Pensions|DWP|UK pensions department|British pensions department)\b/, 'DWP, London', 'GB', '', 51.4995, -0.1335, false],
+  ['gb-gchq', /\bGCHQ\b/, 'GCHQ, Cheltenham', 'GB', '', 51.8994, -2.1244, false],
+  ['gb-parl', /\b(?:UK Parliament|British Parliament|House of Commons|House of Lords|Westminster Parliament)\b/, 'Parliament, Westminster', 'GB', '', 51.4995, -0.1248, false],
+  ['fr-armees', /\b(?:minist[eè]re des Arm[ée]es|French (?:defen[cs]e|armed forces) ministry)\b/i, 'Ministère des Armées, Paris', 'FR', '', 48.8355, 2.2786, false],
+  ['de-bundestag', /\bBundestag\b/, 'Bundestag, Berlin', 'DE', '', 52.5186, 13.3762, false],
+  ['int-nato', /\bNATO(?:['’]s)?\s+(?:HQ|headquarters|networks?|systems?|servers?|e-?mail|data|documents|files|portal|website|platform|classified)\b/, 'NATO HQ, Brussels', 'BE', '', 50.8794, 4.4258, false],
+  ['eu-commission', /\b(?:European Commission|EU Commission|Commission europ[ée]enne)\b/, 'European Commission, Brussels', 'BE', '', 50.8436, 4.3826, false]
+];
+// A target named right before one of these is the one speaking or acting, not the one hit.
+const SPEAKER = /^(?:['’]s\s+)?\s*(?:\(\w+\)\s*)?(?:warns?|warned|warning|urges?|urged|issues?|issued|alerts?|advis\w+|attribut\w+|blames?|blamed|accuses?|accused|charges?|charged|indicts?|indicted|sanctions?|sanctioned|seizes?|seized|disrupts?|disrupted|dismantles?|takes down|took down|publishes?|releases?|announces?|offers?|names?|named|tells|told|asks|calls|joins?|agents?|director|chief|head|official|officials|spokes\w+|and (?:\w+ ){0,3}(?:warn|say|urge|issue)\w*)\b/i;
+const SAYS = /^(?:['’]s\s+)?\s*(?:says?|said|reports?|reported|confirms?)\b/i;
+const OWN = /\b(?:its|their|our)\b/i;
+let FOREIGN = null;
+function foreignBefore(before) {
+  if (!FOREIGN) {
+    const names = new Set(['Royal', 'HM', 'PLA', 'Israeli', 'Indian', 'Pakistani', 'Russian', 'Chinese', 'Ukrainian', 'Iranian']);
+    for (const k of Object.keys(DEMONYM)) if (/^[A-Z]/.test(k) && k !== 'American') names.add(k);
+    for (const row of Object.values(GAZ.countries)) if (row && row[1] && row[1] !== 'United States') names.add(row[1]);
+    for (const [cc, list] of Object.entries(COUNTRY_ALIAS)) if (cc !== 'US') for (const n of list) names.add(n);
+    FOREIGN = new RegExp(String.raw`\b(?:` + [...names].sort((a, b) => b.length - a.length).map(esc).join('|') + String.raw`)(?:['’]s)?\s+(?:[A-Za-z]+\s+)?$`);
+  }
+  return FOREIGN.test(before);
+}
+function targetAnchor(text) {
+  const t = String(text || '');
+  if (!t) return null;
+  for (const [id, re, name, cc, st, lat, lon, check] of ANCHORS) {
+    const g = new RegExp(re.source, re.flags + 'g');
+    let m;
+    while ((m = g.exec(t))) {
+      const after = t.slice(m.index + m[0].length, m.index + m[0].length + 60);
+      const before = t.slice(Math.max(0, m.index - 30), m.index);
+      if (check && foreignBefore(before)) continue;
+      if (SPEAKER.test(after)) continue;
+      if (SAYS.test(after) && !OWN.test(after)) continue;
+      if (/\b(?:according to|said the|says the|per)\s+$/i.test(before)) continue;
+      return { id, level: 'city', name, state: st, cc, lat, lon, via: 'target' };
+    }
+  }
+  return null;
+}
 
 // Ordinary words that are also US town names. Without a strong pattern they never place a story.
 const COMMON = new Set(('media industry energy security commerce ransom protection normal liberty independence union center centre data cloud ' +
@@ -353,7 +465,19 @@ function originOf(title, summary) {
 }
 
 // The most exact place the text supports, or null.
+// p213: a named target with a fixed seat (Pentagon, CIA, DWP...) beats "the US" or no place.
+// One named in the headline also beats a country named elsewhere ("UK warns after US Air Force
+// breach"); one only in the summary is used when the place is missing or the same country.
 function locate(title, summary) {
+  const base = locateText(title, summary);
+  if (base && base.level !== 'country') return base;
+  const inTitle = targetAnchor(title);
+  if (inTitle) return inTitle;
+  const inSummary = targetAnchor(String(summary || '').slice(0, 400));
+  if (inSummary && (!base || base.cc === inSummary.cc)) return inSummary;
+  return base;
+}
+function locateText(title, summary) {
   const I = index();
   const text = (title + ' . ' + (summary || '')).slice(0, 900);
   const states = statesIn(text);
@@ -398,15 +522,20 @@ function build(items, now) {
     if (age < -1) continue;
     // The headline must be about an attack. A breach notice ("Hospital notifies patients")
     // counts when its first lines name the attack.
-    const attackish = ATTACK.test(it.title) ||
+    const attackish = ATTACK.test(it.title) || stateOp(it.title) ||
       (ATTACK.test(it.summary.slice(0, 300)) && REPORTED.test(it.title));
-    if (!attackish || NOT_INCIDENT.test(it.title)) continue;
+    if (!attackish || notIncident(it.title)) continue;
     const sector = sectorOf(it.title, it.summary);
     if (age > (MAX_AGE[sector] || MAX_AGE.default)) continue;
     const place = locate(it.title, it.summary);
     let origin = originOf(it.title, it.summary);
     if (origin && place && origin.cc === place.cc) origin = null;     // no line from a country to itself
-    kept.push({ ...it, sector, place, origin, words: shingle(it.title) });
+    // p213: what the story is about beyond its words, so outlets and languages can meet:
+    // the target's seat and any named state group.
+    const ents = new Set();
+    if (place && place.via === 'target') ents.add('a:' + place.id);
+    for (const g of groupsIn(it.title + ' ' + String(it.summary || '').slice(0, 300))) ents.add(g.key);
+    kept.push({ ...it, sector, place, origin, ents, words: shingle(it.title) });
   }
   kept.sort((a, b) => a.published - b.published);
   const groups = [];
@@ -422,7 +551,14 @@ function build(items, now) {
     if (Math.abs(x.published - it.published) >= 4 * 86400e3) return false;
     if (clash(x.place, it.place)) return false;
     const s = similar(x.words, it.words);
-    if (x.place && it.place && key(x.place) === key(it.place) && (x.sector === it.sector || x.sector === 'other' || it.sector === 'other')) return s >= 0.25;
+    const sectorOk = x.sector === it.sector || x.sector === 'other' || it.sector === 'other';
+    // Same target seat or same named group: a word or two in common is enough, in any language
+    // ("CIA" / "la CIA"). Two shared entities need none.
+    let shared = 0;
+    for (const e of it.ents) if (x.ents.has(e)) shared++;
+    if (shared >= 2) return true;
+    if (shared && sectorOk && s >= 0.1) return true;
+    if (x.place && it.place && key(x.place) === key(it.place) && sectorOk) return s >= 0.25;
     return s >= 0.6;
   };
   for (const it of kept) {
@@ -431,6 +567,8 @@ function build(items, now) {
       g.reports = (g.reports || 1) + 1;
       g.latest = Math.max(g.latest || g.published, it.published);
       for (const w of it.words) g.words.add(w);
+      for (const e of it.ents) g.ents.add(e);
+      if (it.official) g.official = true;
       if (!g.sources.some(s => s.name === it.source)) g.sources.push({ name: it.source, link: it.link });
       if (!g.place && it.place) g.place = it.place;
       else if (g.place && it.place && RANK[it.place.level] < RANK[g.place.level]) g.place = it.place;
@@ -438,7 +576,7 @@ function build(items, now) {
       if (!g.origin && it.origin && !(g.place && g.place.cc === it.origin.cc)) g.origin = it.origin;
       continue;
     }
-    groups.push({ ...it, words: new Set(it.words), reports: 1, sources: [{ name: it.source, link: it.link }] });
+    groups.push({ ...it, words: new Set(it.words), ents: new Set(it.ents), official: !!it.official, reports: 1, sources: [{ name: it.source, link: it.link }] });
   }
   return groups
     .sort((a, b) => b.published - a.published)
@@ -448,6 +586,9 @@ function build(items, now) {
       title: g.title, link: g.link, source: g.source, sources: g.sources.slice(0, 8), reports: g.reports,
       published: new Date(g.published).toISOString(), latest: new Date(g.latest || g.published).toISOString(),
       sector: g.sector, lang: g.lang, place: g.place,
+      // p213: how far to trust it. official = a government CERT or agency said it;
+      // multi = two or more outlets; single = one outlet so far, unconfirmed.
+      confidence: g.official ? 'official' : (g.sources.length >= 2 ? 'multi' : 'single'),
       origin: g.origin && !(g.place && g.place.cc === g.origin.cc) ? g.origin : null
     }));
 }
@@ -460,4 +601,4 @@ function advisories(xml, max = 8) {
     .map(a => ({ title: a.title, link: a.link, published: new Date(a.published).toISOString() }));
 }
 
-module.exports = { decode, plain, parseFeed, isIncident, sectorOf, statesIn, countyIn, placeIn, countriesIn, scanCountries, originOf, locate, build, advisories, STATE_NAME };
+module.exports = { decode, plain, parseFeed, isIncident, notIncident, stateOp, groupsIn, targetAnchor, sectorOf, statesIn, countyIn, placeIn, countriesIn, scanCountries, originOf, locate, build, advisories, STATE_NAME };

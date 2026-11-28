@@ -10,6 +10,14 @@
 // Output: array of {_carrier:true, carrier, lat, lon, title, url, seendate,
 //   scope:'nationwide'|'regional', cyberFlag:bool, outlets:int}.
 // 8s upstream budget inside Netlify's 10s hard limit; Tier-2 graceful empty.
+//
+// p213 (2026-11-28): tier 1 was Google News RSS, whose terms allow personal,
+// non-commercial use only. Tier 1 is now the GDELT GKG 24 h pool in Netlify Blobs
+// (kept by gdelt-gkg-tick), last 6 h, carrier + outage headlines. Tier 2 stays the
+// GDELT DOC API. GDELT is free for commercial use with a citation.
+const gkg = require('./_lib/gkg');
+const gkgPool = require('./_lib/gkg-pool');
+const POOL_HOURS = 6;
 
 const CARRIERS = [
   { key: 'T-Mobile', rx: /t[- ]?mobile|tmobile|metro ?by ?t-mobile|mint mobile/i },
@@ -76,25 +84,17 @@ exports.handler = async (event) => {
 
   let tier = 'unavailable';
 
-  // ── TIER 1: Google News RSS (no rate limit, fast, fresh) ──
+  // ── TIER 1: the GDELT GKG 24 h pool (p213; no network call to GDELT) ──
   try {
-    const rssUrl = 'https://news.google.com/rss/search?q=' +
-      encodeURIComponent('(T-Mobile OR AT&T OR Verizon OR cellular) (outage OR "no service" OR down) when:1d') +
-      '&hl=en-US&gl=US&ceid=US:en';
-    const r = await fetch(rssUrl, { signal: AbortSignal.timeout(7000), headers: { 'User-Agent': 'Mozilla/5.0 (compatible; KitsuneGlobal/BDOC-8.0)' } });
-    if (r.ok) {
-      const xml = await r.text();
-      const items = xml.match(/<item>[\s\S]*?<\/item>/g) || [];
-      for (const it of items) {
-        const tm = it.match(/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/);
-        const lm = it.match(/<link>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/link>/);
-        const dm = it.match(/<source[^>]*>([\s\S]*?)<\/source>/);
-        const pm = it.match(/<pubDate>([\s\S]*?)<\/pubDate>/);
-        if (tm) pushIncident(tm[1].replace(/&amp;/g, '&').replace(/&#39;/g, "'"), lm && lm[1], dm && dm[1], pm && pm[1]);
-      }
-      if (incidents.length) tier = 'google-news';
+    const pool = await gkgPool.readPool(event, { ms: 2500 });
+    const floor = Date.now() - POOL_HOURS * 3600e3;
+    for (const r of (pool && pool.recs) || []) {
+      const ms = gkg.msOf(r.ls || r.s);
+      if (!Number.isFinite(ms) || ms < floor) continue;
+      pushIncident(r.t, r.u, r.d, new Date(ms).toISOString());
     }
-  } catch (e) { /* fall through to GDELT */ }
+    if (incidents.length) tier = 'gdelt-pool';
+  } catch (e) { /* fall through to the DOC API */ }
 
   // ── TIER 2: GDELT (backup — richer geo, but rate-limits this IP) ──
   if (!incidents.length) try {

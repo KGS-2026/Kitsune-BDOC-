@@ -31,37 +31,36 @@ function withFetch(routes, fn) {
 
 // ── the feeds ────────────────────────────────────────────────
 test('France 24, WION and Arirang News are in the feed list, with world desks beside them', () => {
-  for (const id of ['france24', 'wion', 'arirang', 'rfi', 'yonhap', 'africanews', 'dawn', 'scmp', 'mercopress', 'ukrinform', 'gn-ap', 'gn-reuters']) {
+  for (const id of ['france24', 'arirang', 'rfi', 'yonhap', 'africanews', 'dawn', 'scmp', 'mercopress', 'ukrinform']) {
     assert.ok(feed(id), id + ' is missing');
   }
   assert.strictEqual(feed('france24').name, 'France 24');
   assert.strictEqual(feed('arirang').name, 'Arirang News');
   assert.match(feed('arirang').url, /^https:\/\/www\.youtube\.com\/feeds\/videos\.xml\?channel_id=/);
-  assert.ok(feed('wion').google, 'WION comes through Google News, so its titles need the outlet suffix removed');
+  // p213: WION, AP and Reuters come from the GDELT pool by domain, not from Google News.
+  assert.deepStrictEqual(Object.values(news.POOL_OUTLETS).map(o => o.name).sort(), ['AP', 'Reuters', 'WION']);
+  for (const f of news.FEEDS) assert.ok(!/news\.google\./.test(f.url), f.id + ' still pulls Google News');
   const ids = new Set();
   for (const f of news.FEEDS) {
     assert.match(f.url, /^https:\/\//, f.id + ' must be https');
     assert.ok(!ids.has(f.id), 'duplicate feed id ' + f.id);
     ids.add(f.id);
   }
-  assert.ok(news.FEEDS.length >= 35);
+  assert.ok(news.FEEDS.length >= 30);
 });
 
-test('Google News items credit the outlet and lose the " - Outlet" tail', async () => {
-  const xml = `<rss><channel><item>
-    <title>India evacuates nationals as fighting spreads in Sudan - WION</title>
-    <link>https://news.google.com/rss/articles/abc</link>
-    <pubDate>${rfc(1)}</pubDate>
-    <description>&lt;a href="x"&gt;India evacuates&lt;/a&gt; google summary</description>
-    <source url="https://www.wionews.com">WION</source></item></channel></rss>`;
-  const f = feed('wion');
-  await withFetch({ [f.url]: xml }, async () => {
-    const r = await news.fetchFeed(f);
-    assert.ok(r.ok);
-    assert.strictEqual(r.items[0].title, 'India evacuates nationals as fighting spreads in Sudan');
-    assert.strictEqual(r.items[0].src, 'WION');
-    assert.strictEqual(r.items[0].desc, '', 'Google summaries repeat the title with markup, so they are left out');
-  });
+test('GDELT pool stories (p213): WION by domain, credited to the outlet, linked to its own page', () => {
+  const stamp = (h) => { const d = new Date(Date.now() - h * 3600e3); const p = (x) => String(x).padStart(2, '0');
+    return '' + d.getUTCFullYear() + p(d.getUTCMonth() + 1) + p(d.getUTCDate()) + p(d.getUTCHours()) + p(d.getUTCMinutes()) + '00'; };
+  const items = news.poolItems([
+    { t: 'India evacuates nationals as fighting spreads in Sudan', u: 'https://www.wionews.com/world/x', d: 'wionews.com', s: stamp(1), la: 15.5, lo: 32.5, n: 'Khartoum, Sudan', cc: 'SU', p: 3 },
+    { t: 'Local bakery wins award', u: 'https://example.com/a', d: 'example.com', s: stamp(1), la: 1, lo: 1, n: 'X', cc: 'XX', p: 3 }
+  ]);
+  assert.strictEqual(items.length, 1, 'only the named outlets and the Iran / Gulf theatre');
+  assert.strictEqual(items[0].title, 'India evacuates nationals as fighting spreads in Sudan');
+  assert.strictEqual(items[0].src, 'WION');
+  assert.strictEqual(items[0].link, 'https://www.wionews.com/world/x');
+  assert.strictEqual(items[0].desc, '');
 });
 
 const ARIRANG = (entries) => `<?xml version="1.0"?><feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/">${entries}</feed>`;
@@ -156,7 +155,8 @@ test('the map gets placed world stories; old, future-dated and non-conflict stor
     assert.ok(!got['Future: Explosion in Dakar port'], 'dated hours ahead');
     assert.ok(!got['COP31 talks reach deadlock in Antalya'], 'deadlock is not war news');
     assert.ok(!got['[Weather] Rain on east coast, Seoul at 0 degrees tomorrow'], 'weather is not war news');
-    assert.strictEqual(j._stats.feedsTotal, news.FEEDS.length);
+    assert.strictEqual(j._stats.feedsTotal, news.FEEDS.length + 1, 'every RSS feed plus the GDELT pool');
+    assert.ok(j._sources.some(x => x.id === 'gdelt-pool' && !x.ok), 'no Blobs here, so the pool reports itself not available');
     assert.strictEqual(j._status, 'partial', 'the other feeds answered 404 here');
   });
 });
