@@ -464,6 +464,22 @@ function prefilter(text) {
   return CUSTOM_ANY ? CUSTOM_ANY.test(norm(t)) : false;
 }
 
+// ── News filter (GDELT only) ─────────────────────────────────────────────────
+// The Google News topic queries (gone in p214) asked for a few things the firehose
+// terms do not: subpoenas, monitors at the polls, hoaxes, lockdowns. Adding them to
+// FIREHOSE would run them over 48 Bluesky posts a second; GDELT is about 1,500 titles
+// every 15 minutes, so they go here. classify() still decides what any of it means.
+const NEWS_EXTRA_TERMS = [
+  'grand jury', 'subpoena', '(?:election|poll) monitors?', 'federal agents', 'no kings', 'hoax', 'fact.?check', 'cell service', '911 outage',
+  'lockdown', 'suspicious package', 'vote center', 'intimidat', 'retaliat', 'local 26'
+];
+const NEWS_EXTRA = new RegExp('\\b(?:' + NEWS_EXTRA_TERMS.join('|') + ')', 'i');
+
+function newsPrefilter(text) {
+  if (prefilter(text)) return true;
+  return NEWS_EXTRA.test(String(text == null ? '' : text).slice(0, 1000));
+}
+
 // ── Severity ─────────────────────────────────────────────────────────────────
 function nationally(usOnly) {
   return usOnly ? 3 : 2;
@@ -590,4 +606,4 @@ function classify(raw) {
   return out;
 }
 
-module.exports = { classify, prefilter, setCustomTerms, BUCKETS, CATEGORIES };
+module.exports = { classify, prefilter, newsPrefilter, setCustomTerms, BUCKETS, CATEGORIES };

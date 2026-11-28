@@ -87,9 +87,9 @@ tests/wire-*.test.js
 ```js
 { sid, sn, cls, guid, h, x, u, pt, pub, geo, cat0, sev0, firstPoll, off }
 ```
-`sid` source id · `sn` display name (the PUBLISHER for aggregators, e.g. "Reuters") ·
+`sid` source id · `sn` display name (the PUBLISHER for aggregators, e.g. a GDELT row's outlet) ·
 `cls` source class · `guid` stable per-source id · `h` headline · `x` snippet ·
-`u` url · `pt` published epoch ms or null · `pub` publisher domain, e.g. `reuters.com` ·
+`u` url · `pt` published epoch ms or null · `pub` publisher domain, e.g. `bbc.co.uk` ·
 `geo` optional `{p,lat,lon,r,cc}` · `cat0`/`sev0` optional parser-supplied category
 list and severity (official feeds know their own severity) · `firstPoll` true when this
 source has never been polled in this DB · `off` true for official-state items.
@@ -247,7 +247,7 @@ terms. Bluesky posts and Wikipedia titles that miss it are counted, never stored
 ## 5. Clustering
 
 `cluster.add(item) → { cluster, isNew, changed }`. Tokens: lowercase, strip the
-` - Publisher` suffix Google News appends, drop stopwords, light plural stemming. Match
+trailing ` - Publisher` or ` | Outlet` suffix (GDELT titles carry them), drop stopwords, light plural stemming. Match
 against stories from the last 12 h with an inverted index, using IDF-weighted overlap ≥
 0.6 and ≥3 shared tokens. Prefer under-clustering: a miss means "reported" instead of
 "corroborated", while a false match means a fake confirmation and could page someone.
@@ -301,7 +301,10 @@ unless marked. `every` is seconds.
 120s: `npr` https://feeds.npr.org/1001/rss.xml · `npr-pol` https://feeds.npr.org/1014/rss.xml · `nbc-top` https://feeds.nbcnews.com/nbcnews/public/news · `nbc-pol` https://feeds.nbcnews.com/nbcnews/public/politics · `politico` https://rss.politico.com/politics-news.xml · `bloom-pol` https://feeds.bloomberg.com/politics/news.rss · `bloom-mkts` https://feeds.bloomberg.com/markets/news.rss · `cnbc` https://www.cnbc.com/id/100003114/device/rss/rss.html
 180s: `abc-us` https://abcnews.go.com/abcnews/usheadlines · `abc-pol` https://abcnews.go.com/abcnews/politicsheadlines · `wsj-us` https://feeds.content.dowjones.io/public/rss/RSSUSnews · `axios` https://api.axios.com/feed/ · `pbs` https://www.pbs.org/newshour/feeds/rss/headlines
 300s: `dw` https://rss.dw.com/rdf/rss-en-world · `sky-world` https://feeds.skynews.com/feeds/rss/world.xml · `sky-us` https://feeds.skynews.com/feeds/rss/us.xml · `time` https://time.com/feed/
-Via Google News (90s): `reuters` query `when:1h site:reuters.com` · `ap` query `when:1h site:apnews.com`
+No Reuters or AP source (p214). Neither has a free feed that allows a paid product, the
+Google News route is personal, non-commercial use only, and GDELT GKG carried no
+reuters.com or apnews.com rows in four files checked on 2026-11-28. AP copy still arrives
+through the outlets that run it.
 
 KNOWN DEAD, do not add: CNN rss (200 but newest item years old), WSJ RSSWorldNews (same), WaPo (502), Newsweek (406), Times of Israel (403), Kyiv Independent (404), France24 (html), Stripes (404), Lawfare (403), SPLC (403), ACLED (404), ISW (403), PolitiFact (404), FBI press (403), DHS news (404), FEMA news (403), HHS (403), OFAC (404), ReliefWeb (406), Reddit (403/429), Bing News (stale).
 
@@ -313,23 +316,11 @@ KNOWN DEAD, do not add: CNN rss (200 but newest item years old), WSJ RSSWorldNew
 
 **factcheck** (rss, 300s): `fc-factcheck` https://www.factcheck.org/feed/ · `fc-leadstories` https://leadstories.com/atom.xml · `fc-snopes` https://www.snopes.com/feed/
 
-**aggregator** (Google News RSS, kind `gnews`, 120–300s). Base
-`https://news.google.com/rss/search?q=<q>&hl=en-US&gl=US&ceid=US:en`. Each item's publisher
-comes from `<source url="…">Name</source>` and the title's ` - Publisher` suffix is
-stripped. `sn` = publisher name, `pub` = publisher domain.
-- `gn-top` https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en · `gn-us` https://news.google.com/rss/headlines/section/topic/NATION?hl=en-US&gl=US&ceid=US:en (120)
-- `gn-nov4` `("November 4" OR "Nov. 4") (threat OR warning OR attack OR protest OR strike OR unrest OR emergency OR shutdown OR blackout OR rumor) when:1d` (180)
-- `gn-election` `election (threat OR "bomb threat" OR "polling place" OR swatting OR "drop box" OR intimidation) when:1h` (120)
-- `gn-guard` `"National Guard" OR "martial law" OR "Insurrection Act" when:1h` (120)
-- `gn-unrest` `(protest OR riot OR curfew OR "state of emergency") United States when:1h` (120)
-- `gn-grid` `blackout OR "power outage" OR substation OR "grid attack" when:1h` (180)
-- `gn-cyber` `cyberattack OR ransomware OR "data breach" when:1h` (180)
-- `gn-mil` `airstrike OR missile OR mobilization OR DEFCON when:1h` (180)
-- `gn-outage` `"911 outage" OR "cell service" OR "internet outage" OR "banking outage" when:1h` (180)
-- `gn-ports` `ILWU OR "Local 26" OR "port strike" Los Angeles OR "Long Beach" when:1d` (300)
-- `gn-rumor` `rumor OR hoax OR "fact check" election when:1d` (300)
-- Named Nov. 3-4 anchors from live coverage on 2026-10-30: `gn-subpoena`, `gn-polls`, `gn-monitors`, `gn-nokings`, `gn-iran`. Queries in `tools/wire/lib/sources.js`. Default custom watch terms live in `wire-core.mjs` until the owner first saves a list.
-- Metro (300, kind gnews, url `https://news.google.com/rss/headlines/section/geo/<Place>?hl=en-US&gl=US&ceid=US:en`): Washington DC, New York, Los Angeles, Chicago, Philadelphia, Atlanta, Detroit, Phoenix, Milwaukee, Las Vegas, Houston, Miami.
+**aggregator**: GDELT only (below). The 31 Google News sources (`reuters`, `ap`, 17 `gn-*`
+topic queries, 12 metros) and the per-term watch queries were removed in p214: Google News
+RSS is for personal, non-commercial use, and BDOC is sold. Their topics now reach GDELT
+through `newsPrefilter`, and the metros through GDELT rows located in those cities that hit it. Do not
+add a `news.google.com` source back; a test fails if one appears.
 
 **osint**: `truth` https://trumpstruth.org/feed (120, kind truth: third-party archive of Truth Social; the title is a placeholder like "Video post from October 30, 2026", so take the headline from the description) · `netblocks` https://mastodon.social/@netblocks.rss (300)
 Telegram public previews (kind telegram, https://t.me/s/<channel>, browser UA, 120s, cls osint): disclosetv, insiderpaper, OSINTdefender, Faytuks_Network, ClashReport, warmonitors, CIG_telegram, spravdi, intelslava, nexta_live. Dead or empty, do not add: rawsalerts, AuroraIntel, BNONews, bellingcat, Breaking911, sentdefender, IntelCrab, NOELreports, AlertsUSA_News, GeoConfirmed.
@@ -338,11 +329,11 @@ Telegram public previews (kind telegram, https://t.me/s/<channel>, browser UA, 1
 
 **signal**: `wiki` Wikimedia SSE https://stream.wikimedia.org/v2/stream/recentchange (enwiki, namespace 0: new-article titles matching an event pattern; edit surge ≥12 edits by ≥6 users in 10 min, once per title per 6 h) · `gtrends` https://trends.google.com/trending/rss?geo=US (300) · status pages (300, rss/atom): `st-cloudflare` https://www.cloudflarestatus.com/history.atom · `st-aws` https://status.aws.amazon.com/rss/all.rss · `st-gcp` https://status.cloud.google.com/en/feed.atom · `st-github` https://www.githubstatus.com/history.atom · `st-do` https://status.digitalocean.com/history.atom
 
-**gdelt**: 15-min GKG. `http://data.gdeltproject.org/gdeltv2/lastupdate.txt`, then the zip from `https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/<stamp>.gkg.csv.zip`. Port the unzip and column logic from `netlify/functions/proxy-gdelt.js` (col 10 = V2Locations, lat at index 5; `<PAGE_TITLE>` in col 26). Emit ≤200 rows per file whose title hits `prefilter`. cls `aggregator`.
+**gdelt**: 15-min GKG. `http://data.gdeltproject.org/gdeltv2/lastupdate.txt`, then the zip from `https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/<stamp>.gkg.csv.zip`. Port the unzip and column logic from `netlify/functions/proxy-gdelt.js` (col 10 = V2Locations, lat at index 5; `<PAGE_TITLE>` in col 26). Emit ≤200 rows per file whose title hits `newsPrefilter` (`prefilter` plus a few topic words: grand jury, subpoena, poll or election monitors, federal agents, No Kings, hoax, fact check, cell service, 911 outage, lockdown, suspicious package, vote center, intimidation, retaliation, Local 26). cls `aggregator`. Four files on 2026-11-28 had 15 to 108 hits each.
 
 Politeness: honest UA `KitsuneBDOC-Wire/1.0 (+https://kgsbdoc.netlify.app)`; NWS needs a
 contact in the UA (`support@kgsbdoc.netlify.app`). Conditional GET with ETag /
-Last-Modified. Per-host gap 1.5 s for news.google.com, 3 s for t.me, 250 ms otherwise.
+Last-Modified. Per-host gap 3 s for t.me, 250 ms otherwise.
 Global concurrency 8. Backoff on failure `min(every × 2^fails, 900 s)`, honoring
 `Retry-After`. Body cap 8 MB. ±10 % jitter. Timeout 15 s.
 
@@ -354,8 +345,10 @@ Global concurrency 8. Backoff on failure `min(every × 2^fails, 900 s)`, honorin
 - A stalled stream reconnects: no message for 30 s on Jetstream or Wikimedia.
 - Publishing never blocks ingest. Queues are bounded (5000) and drop oldest, and the
   drop count is reported in health.
-- Custom watch terms arrive in the snapshot POST response. Each one adds a Google News
-  source and extends the firehose filter without a restart.
+- Custom watch terms arrive in the snapshot POST response. Each one extends the filter
+  Bluesky, Wikipedia and GDELT titles pass through, without a restart. (Until p214 each
+  term was also its own Google News query.) Default watch terms live in
+  `netlify/functions/_lib/wire-core.mjs` until the owner first saves a list.
 
 ## 9. Client
 

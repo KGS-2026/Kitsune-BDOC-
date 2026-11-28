@@ -99,32 +99,32 @@ function fixtureItems(now) {
       geo: { p: 'Papua New Guinea', lat: -6.1, lon: 147.2, r: 200000, cc: 'PG' } }),
 
     // one story, three outlets: collapses to one row in SIGNAL, three rows in ALL
-    item('ports-1', 3, { ...n, c: a, src: 'reuters', sn: 'Reuters', cls: 'wire', st: 'corroborated', sev: 1, n: 3, cat: ['labor'], w: ['nov4', 'ports', 'custom:long beach'],
+    item('ports-1', 3, { ...n, c: a, src: 'nyt-us', sn: 'NYT', cls: 'wire', st: 'corroborated', sev: 1, n: 3, cat: ['labor'], w: ['nov4', 'ports', 'custom:long beach'],
       h: 'Strike deadline at LA-LB ports expected to be delayed to Nov. 4: PMA',
       x: 'The Pacific Maritime Association said talks continue. A walkout at the two ports would affect about 40 percent of US container imports.',
       geo: { p: 'Long Beach, CA', lat: 33.77, lon: -118.19, r: 15000, cc: 'US' } }),
-    item('ports-2', 9, { ...n, c: a, src: 'gn-ports', sn: 'Los Angeles Times', cls: 'aggregator', st: 'corroborated', sev: 1, n: 3, cat: ['labor'], w: ['nov4', 'ports'],
+    item('ports-2', 9, { ...n, c: a, src: 'gdelt', sn: 'Los Angeles Times', cls: 'aggregator', st: 'corroborated', sev: 1, n: 3, cat: ['labor'], w: ['nov4', 'ports'],
       h: 'Port strike deadline pushed to Nov. 4 as talks continue', pt: now - 11 * MIN }),
-    item('ports-3', 14, { ...n, c: a, src: 'ap', sn: 'AP', cls: 'wire', st: 'corroborated', sev: 1, n: 3, cat: ['labor'], w: ['nov4', 'ports'],
+    item('ports-3', 14, { ...n, c: a, src: 'npr', sn: 'NPR', cls: 'wire', st: 'corroborated', sev: 1, n: 3, cat: ['labor'], w: ['nov4', 'ports'],
       h: 'West Coast dockworkers and employers extend strike deadline' }),
 
     item('bomb-1', 4, { ...n, c: b, src: 'nbc-pol', sn: 'NBC News', cls: 'wire', st: 'corroborated', sev: 2, n: 4, cat: ['election', 'security'],
       h: 'Bomb threats reported at polling places in two Pennsylvania counties, officials say',
       x: 'County officials said early voting sites were evacuated and swept. No devices were found.',
       geo: { p: 'Philadelphia, PA', lat: 39.95, lon: -75.16, r: 40000, cc: 'US' } }),
-    item('bomb-2', 5, { ...n, c: b, src: 'reuters', sn: 'Reuters', cls: 'wire', st: 'corroborated', sev: 2, n: 4, cat: ['election', 'security'], h: 'Pennsylvania early voting sites evacuated after emailed bomb threats' }),
-    item('bomb-3', 7, { ...n, c: b, src: 'gn-election', sn: 'WHYY', cls: 'aggregator', st: 'corroborated', sev: 2, n: 4, cat: ['election'], h: 'Delaware County early voting resumes after threat' }),
+    item('bomb-2', 5, { ...n, c: b, src: 'cbs-us', sn: 'CBS News', cls: 'wire', st: 'corroborated', sev: 2, n: 4, cat: ['election', 'security'], h: 'Pennsylvania early voting sites evacuated after emailed bomb threats' }),
+    item('bomb-3', 7, { ...n, c: b, src: 'gdelt', sn: 'WHYY', cls: 'aggregator', st: 'corroborated', sev: 2, n: 4, cat: ['election'], h: 'Delaware County early voting resumes after threat' }),
     item('bomb-4', 8, { ...n, c: b, src: 'masto-breaking', sn: 'mastodon.social', cls: 'social', st: 'corroborated', sev: 2, n: 4, cat: ['election'], h: 'bomb threats at PA polling places, stay safe everyone' }),
 
     item('sub-1', 13, { ...n, c, src: 'cbs-us', sn: 'CBS News', cls: 'wire', st: 'corroborated', sev: 2, n: 2, cat: ['infra', 'security'],
       h: 'Substation attack knocks out power to 40,000 in Phoenix suburbs, utility says',
       geo: { p: 'Mesa, AZ', lat: 33.42, lon: -111.83, r: 25000, cc: 'US' } }),
-    item('sub-2', 15, { ...n, c, src: 'gn-grid', sn: 'Arizona Republic', cls: 'aggregator', st: 'corroborated', sev: 2, n: 2, cat: ['infra'], h: 'Crews restore power after substation damage in the East Valley' }),
+    item('sub-2', 15, { ...n, c, src: 'gdelt', sn: 'Arizona Republic', cls: 'aggregator', st: 'corroborated', sev: 2, n: 2, cat: ['infra'], h: 'Crews restore power after substation damage in the East Valley' }),
 
     // single outlet
-    item('curfew', 18, { ...n, src: 'gn-unrest', sn: 'Detroit Free Press', cls: 'aggregator', sev: 2, cat: ['unrest'], w: ['custom:detroit'],
+    item('curfew', 18, { ...n, src: 'gdelt', sn: 'Detroit Free Press', cls: 'aggregator', sev: 2, cat: ['unrest'], w: ['custom:detroit'],
       h: 'Curfew declared in downtown Detroit after overnight unrest', geo: { p: 'Detroit, MI', lat: 42.33, lon: -83.05, r: 12000, cc: 'US' } }),
-    item('aclu', 23, { ...n, src: 'gn-election', sn: 'Nevada Current', cls: 'aggregator', sev: 1, cat: ['election'],
+    item('aclu', 23, { ...n, src: 'gdelt', sn: 'Nevada Current', cls: 'aggregator', sev: 1, cat: ['election'],
       h: 'ACLU seeks emergency order over alleged voter intimidation at Las Vegas rec center',
       geo: { p: 'Las Vegas, NV', lat: 36.17, lon: -115.14, r: 20000, cc: 'US' } }),
     item('ohio-rw', 27, { ...n, src: 'record', sn: 'The Record', cls: 'specialist', sev: 1, cat: ['cyber', 'election'], h: 'Ransomware attack takes county election website offline in Ohio' }),
@@ -133,7 +133,7 @@ function fixtureItems(now) {
     item('acquit', 52, { ...n, src: 'bbc-world', sn: 'BBC', sev: 1, cat: ['military'], h: 'Court acquits ex-generals accused of planning martial law at burger joint',
       geo: { p: 'Seoul', lat: 37.57, lon: 126.98, r: 30000, cc: 'KR' } }),
     item('stocks', 49, { ...n, src: 'cnbc', sn: 'CNBC', cat: ['finance'], h: 'Stocks close mixed ahead of the jobs report' }),
-    item('recirc', 16, { ...n, src: 'gn-top', sn: 'Newsbreak', cls: 'aggregator', sev: 1, cat: ['election'], fresh: false, pt: now - 53 * 3600000,
+    item('recirc', 16, { ...n, src: 'gdelt', sn: 'Newsbreak', cls: 'aggregator', sev: 1, cat: ['election'], fresh: false, pt: now - 53 * 3600000,
       h: 'Election officials warn of drop box tampering in Oregon' }),
 
     // fact checks
@@ -163,7 +163,7 @@ function fixtureItems(now) {
     item('trends', 33, { ...n, src: 'gtrends', sn: 'Google Trends', cls: 'signal', st: 'unverified', h: 'Trending in the US: power outage' }),
 
     // custom watch hit at sev 0 must still show in SIGNAL
-    item('custom', 37, { ...n, src: 'gn-us', sn: 'Press-Telegram', cls: 'aggregator', w: ['custom:long beach'], h: 'Long Beach city council delays vote on the waterfront plan' })
+    item('custom', 37, { ...n, src: 'gdelt', sn: 'Press-Telegram', cls: 'aggregator', w: ['custom:long beach'], h: 'Long Beach city council delays vote on the waterfront plan' })
   ];
   return list.concat(hostileItems(now));
 }
@@ -172,7 +172,7 @@ function fixtureItems(now) {
 function hostileItems(now) {
   const n = { now };
   return [
-    item('x-img', 5.5, { ...n, src: 'gn-election', sn: 'Evil Wire', cls: 'aggregator', sev: 2, cat: ['election'],
+    item('x-img', 5.5, { ...n, src: 'gdelt', sn: 'Evil Wire', cls: 'aggregator', sev: 2, cat: ['election'],
       h: '<img src=x onerror=alert(1)> Polling place evacuated in Tucson',
       u: 'javascript:alert(document.domain)',
       x: '<svg/onload=alert(2)> snippet with <b>markup</b> and &lt;entities&gt;',
@@ -229,11 +229,11 @@ const CATALOG = [
   ['fema', 'FEMA declarations', 'official', 'fema', 600], ['eac', 'EAC', 'official', 'rss', 1800], ['gdacs', 'GDACS', 'official', 'rss', 300],
   ['bbc-top', 'BBC Top', 'wire', 'rss', 60], ['bbc-us', 'BBC US', 'wire', 'rss', 60], ['cbs-us', 'CBS US', 'wire', 'rss', 60], ['nyt-us', 'NYT US', 'wire', 'rss', 60],
   ['guardian-us', 'Guardian US', 'wire', 'rss', 90], ['fox-us', 'Fox US', 'wire', 'rss', 90], ['hill', 'The Hill', 'wire', 'rss', 90], ['npr', 'NPR', 'wire', 'rss', 120],
-  ['nbc-pol', 'NBC Politics', 'wire', 'rss', 120], ['politico', 'Politico', 'wire', 'rss', 120], ['reuters', 'Reuters via GN', 'wire', 'gnews', 90], ['ap', 'AP via GN', 'wire', 'gnews', 90],
+  ['nbc-pol', 'NBC Politics', 'wire', 'rss', 120], ['politico', 'Politico', 'wire', 'rss', 120], ['pbs', 'PBS NewsHour', 'wire', 'rss', 180], ['wsj-us', 'WSJ US', 'wire', 'rss', 180],
   ['votebeat', 'Votebeat', 'specialist', 'rss', 120], ['courthouse', 'Courthouse News', 'specialist', 'rss', 120], ['record', 'The Record', 'specialist', 'rss', 300],
   ['usni', 'USNI News', 'specialist', 'rss', 300], ['krebs', 'Krebs on Security', 'specialist', 'rss', 300], ['elb', 'Election Law Blog', 'specialist', 'rss', 300],
   ['fc-snopes', 'Snopes', 'factcheck', 'rss', 300], ['fc-leadstories', 'Lead Stories', 'factcheck', 'rss', 300],
-  ['gn-nov4', 'GN nov4', 'aggregator', 'gnews', 180], ['gn-election', 'GN election', 'aggregator', 'gnews', 120], ['gn-unrest', 'GN unrest', 'aggregator', 'gnews', 120],
+  ['gdelt', 'GDELT GKG', 'aggregator', 'gdelt', 900],
   ['truth', 'Truth archive', 'osint', 'truth', 120], ['netblocks', 'NetBlocks', 'osint', 'rss', 300], ['tg-osintdefender', 'OSINTdefender', 'osint', 'telegram', 120],
   ['masto-uspol', 'Mastodon #uspol', 'social', 'rss', 300], ['hn', 'Hacker News', 'social', 'hn', 120], ['gtrends', 'Google Trends', 'signal', 'rss', 300],
   ['st-cloudflare', 'Cloudflare status', 'signal', 'atom', 300], ['st-aws', 'AWS status', 'signal', 'rss', 300]
@@ -276,14 +276,14 @@ function buildSnapshot(now, items, watch) {
 // ── Simulated collector ──
 
 const LIVE_POOL = [
-  { src: 'gn-unrest', sn: 'WXYZ Detroit', cls: 'aggregator', sev: 1, st: 'reported', cat: ['unrest'], h: 'Protest march planned downtown as city extends curfew hours' },
+  { src: 'gdelt', sn: 'WXYZ Detroit', cls: 'aggregator', sev: 1, st: 'reported', cat: ['unrest'], h: 'Protest march planned downtown as city extends curfew hours' },
   { src: 'bsky', sn: 'Bluesky', cls: 'social', sev: 1, st: 'unverified', cat: ['rumor'], w: ['nov4'], h: 'my cousin in the guard says be prepared for nov 4, stock up now' },
   { src: 'tg-faytuks', sn: 'Faytuks Network', cls: 'osint', sev: 1, st: 'unverified', cat: ['military'], h: 'Unconfirmed reports of drone activity near a Gulf port' },
   { src: 'nws', sn: 'NWS', cls: 'official', sev: 2, st: 'official', cat: ['disaster'], h: 'Evacuation Immediate issued for Marion County, FL', geo: { p: 'Ocala, FL', lat: 29.19, lon: -82.14, r: 30000, cc: 'US' } },
   { src: 'bleeping', sn: 'BleepingComputer', cls: 'specialist', sev: 1, st: 'reported', cat: ['cyber'], h: 'Hackers claim breach of a county voter registration vendor' },
   { src: 'cnbc', sn: 'CNBC', cls: 'wire', sev: 0, st: 'reported', cat: ['finance'], h: 'Treasury yields edge higher before the jobs report' },
   { src: 'masto-uspol', sn: 'mastodon.social', cls: 'social', sev: 1, st: 'unverified', cat: ['election'], h: 'long lines reported at early voting sites in Maricopa' },
-  { src: 'gn-election', sn: '<img src=x onerror=alert(11)>', cls: 'aggregator', sev: 1, st: 'reported', cat: ['election'], u: 'javascript:alert(12)', h: 'Live hostile item <img src=x onerror=alert(13)> must arrive as text' },
+  { src: 'gdelt', sn: '<img src=x onerror=alert(11)>', cls: 'aggregator', sev: 1, st: 'reported', cat: ['election'], u: 'javascript:alert(12)', h: 'Live hostile item <img src=x onerror=alert(13)> must arrive as text' },
   { src: 'bbc-us', sn: 'BBC', cls: 'wire', sev: 3, st: 'corroborated', n: 3, cat: ['infra'], h: 'Regional 911 outage hits three carriers across Arizona, officials say', geo: { p: 'Phoenix, AZ', lat: 33.45, lon: -112.07, r: 90000, cc: 'US' } },
   { src: 'hn', sn: 'Hacker News', cls: 'social', sev: 0, st: 'unverified', h: 'Ask HN: What are you building this weekend?' }
 ];

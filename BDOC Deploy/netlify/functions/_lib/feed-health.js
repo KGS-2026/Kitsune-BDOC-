@@ -37,6 +37,9 @@ const SOURCES = {
   'fn:proxy-weather':    { label: 'NWS alerts / storms', layer: 'alerts, hurricanes, lightning', every: 15 },
   'fn:proxy-adsb':       { label: 'Aircraft (ADS-B)', layer: 'air', every: 5 },
   'fn:proxy-maritime':   { label: 'Ships (AIS)', layer: 'vessels', every: 15 },
+  // p214: the droplet relay posts every 60 s; health writes are throttled to 5 min.
+  'ais-relay':           { label: 'AISStream relay (ships worldwide)', layer: 'vessels', every: 5 },
+  'fn:proxy-ais':        { label: 'Ships worldwide (AISStream)', layer: 'vessels', every: 15 },
   'fn:proxy-outages':    { label: 'Internet outages', layer: 'outages', every: 30 },
   'fn:proxy-swpc':       { label: 'Space weather (NOAA SWPC)', layer: 'space weather', every: 30 },
   'fn:proxy-cisa':       { label: 'CISA KEV', layer: 'cyber', every: 1440 },

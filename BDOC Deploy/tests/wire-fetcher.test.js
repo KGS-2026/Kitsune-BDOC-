@@ -417,10 +417,10 @@ test('per-host gap: 250 ms by default', async () => {
   assert.strictEqual(hits[1].t - hits[0].t, 250);
 });
 
-test('per-host gap: 1.5 s for news.google.com and 3 s for t.me', async () => {
-  assert.strictEqual(HOST_GAPS.get('news.google.com'), 1500);
+test('per-host gap: 3 s for t.me, and news.google.com no longer has one (p214)', async () => {
   assert.strictEqual(HOST_GAPS.get('t.me'), 3000);
-  for (const [host, gap] of [['news.google.com', 1500], ['t.me', 3000]]) {
+  assert.strictEqual(HOST_GAPS.has('news.google.com'), false);
+  for (const [host, gap] of [['t.me', 3000]]) {
     const hits = [];
     const { sched, clock } = build({
       sources: [

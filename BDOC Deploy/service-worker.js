@@ -3,7 +3,8 @@
 // Strategies: Cache-first for static assets, Stale-while-revalidate for API data.
 // Cache names include version so bumping SW_VERSION forces a cache refresh on deploy.
 
-const SW_VERSION = 'bdoc-v202';  // p213: GDELT 24 h store (gdelt-gkg-tick.mjs) with story clustering; cyber incidents without Google News (GDELT + CERT-FR, CERT-EU, FBI IC3), state-actor and named-target rules; feed health strip (js/bdoc-feed-health.js ?v=p213, css ?v=p213, feed-health.mjs); bdoc-cyber-map.js ?v=p213; modules stay p212
+const SW_VERSION = 'bdoc-v203';  // p214: ships worldwide through the droplet relay (proxy-ais; no AISStream key in the page); satellite mosaic layer is NASA GIBS Blue Marble instead of EOX; bdoc-layer-meter.js ?v=p214
+// (prev) const SW_VERSION = 'bdoc-v202';  // p213: GDELT 24 h store (gdelt-gkg-tick.mjs) with story clustering; cyber incidents without Google News (GDELT + CERT-FR, CERT-EU, FBI IC3), state-actor and named-target rules; feed health strip (js/bdoc-feed-health.js ?v=p213, css ?v=p213, feed-health.mjs); bdoc-cyber-map.js ?v=p213; modules stay p212
 // (prev) const SW_VERSION = 'bdoc-v201';  // p212: server paywall on all 42 proxies (guard.js), paid answers kept in their own -gated cache and read only for signed-in requests; Network Builder restored; no workspace or scanner names in analytics
 // (prev) const SW_VERSION = 'bdoc-v200';  // p211: three free open-data layers in js/modules/layers-open.js (SPC Day 1 outlook, Safecast radiation, UCDP events via new proxy-ucdp); ThreatFox and C2IntelFeeds removed from proxy-cyber (non-commercial terms); OpenFEMA disclaimer on sources.html; modules ?v=p211, auth.js ?v=p211, bdoc-layer-meter.js ?v=p211
 // (prev) const SW_VERSION = 'bdoc-v199';  // p210: licence clean-up step 1 — adsb.fi, OpenSky, NewsAPI, GNews, NewsData, WAQI, Cloudflare Radar API, TeleGeography and iNaturalist API calls removed; ip-api -> IP2Location LITE (country level); RainViewer -> NOAA MRMS; undersea cables from OpenStreetMap; wildlife and plants from GBIF CC0/CC BY; air quality and AOI weather off (Open-Meteo non-commercial); scanner audio opens broadcastify.com; aircraft photos in a free Tools > Aircraft Photo panel; Google 3D Photo off; map credit bar visible; config no longer returns a Google Maps key; LazyLoader + modules ?v=p210, data/kitsune-ai/layer-meter/cesium-init/bdoc.css ?v=p210
@@ -84,7 +85,7 @@ const STATIC_PRECACHE = [
   '/js/bdoc-link-manager.js?v=p156d',
   '/js/bdoc-offline-hud.js?v=p158f',
   '/js/bdoc-float.js?v=p186',
-  '/js/bdoc-layer-meter.js?v=p211',
+  '/js/bdoc-layer-meter.js?v=p214',
   '/js/bdoc-feed-health.js?v=p213',
   '/js/bdoc-layer-cull.js?v=p206',
   '/css/bdoc.css?v=p210',

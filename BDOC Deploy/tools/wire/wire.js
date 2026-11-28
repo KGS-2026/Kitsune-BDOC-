@@ -25,11 +25,12 @@
 'use strict';
 
 const { log } = require('./lib/util');
-const { SOURCES, customSource } = require('./lib/sources');
+const { SOURCES } = require('./lib/sources');
 const { Scheduler } = require('./lib/fetcher');
 const { Jetstream, WikiStream } = require('./lib/streams');
 const { Gdelt } = require('./lib/gdelt');
-const { prefilter, setCustomTerms } = require('./lib/classify');
+const { AisRelay } = require('./lib/ais');
+const { prefilter, newsPrefilter, setCustomTerms } = require('./lib/classify');
 const { openStore } = require('./lib/store');
 const { Pipeline } = require('./lib/pipeline');
 const { Publisher, SnapshotPoster } = require('./lib/publish');
@@ -52,6 +53,8 @@ function readConfig(env) {
     site: env.WIRE_SITE || 'https://kgsbdoc.netlify.app',
     tgToken: env.TELEGRAM_BOT_TOKEN || '',
     tgChat: env.TELEGRAM_CHAT_ID || '',
+    // p214: optional. Empty means the ship relay is off and nothing else changes.
+    aisKey: env.AISSTREAM_API_KEY || '',
     db: env.WIRE_DB || '/var/lib/bdoc-wire/wire.db'
   };
 }
@@ -78,6 +81,16 @@ function gdeltRow(st) {
   };
 }
 
+// p214: the AISStream relay is a stream, not a news source, but a dead relay must show in
+// the same list. No row at all when the key is not set: off is not broken.
+function aisRow(st) {
+  return {
+    id: 'ais', n: 'AISStream relay (ships)', cls: 'signal', kind: 'ais', every: 60, ok: !!st.ok,
+    lastOk: st.lastEvent, lastErr: null, err: st.err || st.post.lastErr || null,
+    newest: st.lastEvent, c1h: st.vessels || 0, c24h: 0, fails: st.err || st.post.lastErr ? 1 : 0, stale: false
+  };
+}
+
 function main() {
   const cfg = readConfig(process.env);
   const startedAt = Date.now();
@@ -101,12 +114,14 @@ function main() {
   let jetstream = null;
   let wiki = null;
   let gdelt = null;
-  let activeCustomIds = new Set();
+  let ais = null;
+  let watchKey = null;
 
   const pager = new Pager({ token: cfg.tgToken, chatId: cfg.tgChat, dry: cfg.dry, site: cfg.site, startedAt, store });
 
   function sourceRows() {
-    return scheduler.health().concat(gdeltRow(gdelt.status()));
+    const rows = scheduler.health().concat(gdeltRow(gdelt.status()));
+    return ais && ais.enabled() ? rows.concat(aisRow(ais.status())) : rows;
   }
 
   function heartbeat() {
@@ -136,22 +151,17 @@ function main() {
   log('info', 'state restored', { items: restored.items, stories: restored.clusters, store: store.stats().kind });
 
   // Applied at start from the store and after every snapshot from the function.
-  // Idempotent, so an unchanged list costs nothing.
+  // Idempotent, so an unchanged list costs nothing. Until p214 each term was also its
+  // own Google News query; now a term widens the filter that Bluesky, Wikipedia and
+  // GDELT titles pass through, and the RSS sources are matched by classify().
   function applyWatch(list) {
     const terms = setCustomTerms(list);
-    const want = new Map(terms.map((t) => { const s = customSource(t); return [s.id, s]; }));
-    let changed = false;
-    for (const id of activeCustomIds) {
-      if (!want.has(id)) { scheduler.remove(id); changed = true; }
-    }
-    for (const [id, s] of want) {
-      if (!activeCustomIds.has(id)) { scheduler.add(s); changed = true; }
-    }
-    activeCustomIds = new Set(want.keys());
-    if (changed) {
-      store.set('watch', terms);
-      log('info', 'watch list updated', { terms: terms.length });
-    }
+    const key = JSON.stringify(terms);
+    if (key === watchKey) return terms;
+    watchKey = key;
+    store.set('watch', terms);
+    log('info', 'watch list updated', { terms: terms.length });
+    return terms;
   }
 
   function onItems(items) {
@@ -173,7 +183,8 @@ function main() {
   });
 
   wiki = new WikiStream({ prefilter, onItem: (raw) => pipeline.ingest(raw) });
-  gdelt = new Gdelt({ prefilter, onItems });
+  gdelt = new Gdelt({ prefilter: newsPrefilter, onItems });
+  ais = new AisRelay({ key: cfg.aisKey, site: cfg.site, ingestKey: cfg.ingestKey, dry: cfg.dry });
 
   function health() {
     return {
@@ -217,6 +228,7 @@ function main() {
     try {
       clearInterval(statusTimer);
       poster.stop();
+      ais.stop();
       await step(Promise.allSettled([scheduler.stop(), jetstream.stop(), wiki.stop(), gdelt.stop()]));
       await step(publisher.stop());
       await step(poster.post());
@@ -236,7 +248,7 @@ function main() {
   process.on('SIGTERM', () => shutdown(0, 'SIGTERM'));
   process.on('SIGINT', () => shutdown(0, 'SIGINT'));
 
-  // A stray throw from one source must not take the other 132 down with it, but an
+  // A stray throw from one source must not take the other 100 down with it, but an
   // endless stream of them means our own state is broken, so let systemd start clean.
   const crashes = [];
   function onCrash(kind, e) {
@@ -259,7 +271,8 @@ function main() {
       wikiPerMin: wiki.status().perMin,
       counts: pipeline.counters(),
       publish: publisher.stats(),
-      pages: pager.stats()
+      pages: pager.stats(),
+      ais: ais.enabled() ? (({ ok, vessels, perMin, err, post }) => ({ ok, vessels, perMin, err, postOk: post.ok, postFailed: post.failed, postErr: post.lastErr }))(ais.status()) : 'off'
     });
   }, STATUS_LOG_MS);
   if (statusTimer.unref) statusTimer.unref();
@@ -270,8 +283,9 @@ function main() {
   jetstream.start();
   wiki.start();
   gdelt.start();
+  if (!ais.start()) log('info', 'AISSTREAM_API_KEY not set: ship relay off');
 
-  log('info', 'bdoc-wire started', { dry: cfg.dry, node: process.version, sources: SOURCES.length, custom: activeCustomIds.size });
+  log('info', 'bdoc-wire started', { dry: cfg.dry, node: process.version, sources: SOURCES.length, watch: watchKey ? JSON.parse(watchKey).length : 0 });
 }
 
 if (require.main === module) {
@@ -283,4 +297,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { readConfig, missingConfig, gdeltRow };
+module.exports = { readConfig, missingConfig, gdeltRow, aisRow };

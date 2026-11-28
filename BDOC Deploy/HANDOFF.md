@@ -159,7 +159,7 @@ Item 1b chunk D. The whole git history and the live site were scanned for expose
 - `netlify/functions/sentinel.mjs` deleted: the P105 relay had a publicly known write key, no page reads it, and its droplet collector (`/root/bdoc-sentinel/collector.py`) has not run since July. **Hermes: don't bring it back with a fallback key**; if a relay is needed again, use an env-only secret.
 - Root `.gitignore` now blocks `.env`, `.env.*` (except `.env.example`), `*.pem`, `*.key`, `pings.env`.
 - **Rule for everyone:** never `process.env.X || '<real key>'`. `tests/keys-p203.test.js` fails the build if a function has a hardcoded fallback, or if a server-secret format (Stripe secret, Supabase secret, mem0, Anthropic, GitHub, DO, Telegram bot, private key, Healthchecks ping URL) appears in served or server code.
-- Still client-side by necessity: the AISStream key (the browser opens the WebSocket; fix = droplet relay, on the backlog) and the Cesium ion token (public by design; Travon restricts it to our URLs in the Cesium dashboard).
+- Still client-side by necessity: the Cesium ion token (public by design; Travon restricts it to our URLs in the Cesium dashboard). The AISStream key left the page in p214: the droplet relay (`tools/wire/lib/ais.js`) holds it in `/etc/bdoc-wire/env`, and the page reads `proxy-ais`. The old key is still in git history, so Travon rotates it.
 - Not live, so no SW bump; next SW is still `bdoc-v193`.
 
 **Verified:** `node --test tests/*.test.js`: 1054 pass, 0 fail (Node 24). `tests/stale-port.test.js` now sets a test FIRMS key instead of relying on the fallback.
@@ -214,7 +214,7 @@ Travon pasted another AI's spec for a home-defense module. A hub in the customer
 - **One allowlist, `.ci/allowlist.json`.** Every suppression carries a kind, a reason, who accepted it, a date and an expiry. Expired entries fail. Secrets are named by a 16-hex sha256 fingerprint, never by value. Today's entries:
   - four loopback addresses the desktop really uses (the IPC bridge, the Wireshark bridge, Ollama);
   - the Cesium ion token, an accepted risk that is still **UNSIGNED**;
-  - the AISStream key, an open violation. Its entry runs out after 2026-12-31, and from 2027-01-01 the gate **fails** on it, on purpose (§2 W).
+  - ~~the AISStream key, an open violation~~ (p214: the key left `index.html` for the droplet relay, so both entries were removed. Travon still rotates the old key, which is in git history).
 - **`node .ci/secret-scan.js`** checks every tracked and untracked file. It looks for Stripe, AWS, GitHub, private-key, Telegram, mem0, Anthropic, OpenAI, Supabase service-role, Google, Slack and key-named secrets, and it never prints a whole secret.
 - **CI (`.github/workflows/ci.yml`)** is now `permissions: contents: read`, with three new jobs. Every action is pinned to a commit SHA.
   - `secret-scan`: gitleaks 8.30.1, tarball checked by sha256, over the pushed commits. It runs with `--verbose --redact`, so a finding names its file, line and rule but never the value.
@@ -1735,7 +1735,7 @@ The full notes are in `.hermes/plans/2026-11-17_home-module-plan.md` (§2 there)
    - **Sign-out keeps cached data.** `logout()` in `js/auth.js` clears the tier keys but not the service-worker caches. It pairs with Y.2(c).
    - **Cesium `widgets.css` has no SRI** (`index.html:199`, and the jsdelivr fallback at `:1549`). `Cesium.js` has it.
    - **CSP is still Report-Only.** Enforcing it needs the inline script moved out first.
-   - **AISStream key** (W): Travon rotates it, then it goes through a server relay. Its allowlist entry runs out after 2026-12-31, so from 2027-01-01 the gate fails on it (inv05, inv09 and the secret scan).
+   - **AISStream key** (W): moved behind the droplet relay in p214 (`proxy-ais`, `ais-ingest`, key in `/etc/bdoc-wire/env` as `AISSTREAM_API_KEY`); the allowlist entries are gone. Left for Travon: rotate the key, because the old one is in git history.
    - **Ollama models load by tag** (`llama3.1:latest` in `electron/tools-ui.js`), not by digest. This matters only if home code ever uses them (invariant 8).
    - **inv06 can't see tables made in the Supabase dashboard.** It reads the SQL files only.
 
@@ -1760,7 +1760,8 @@ The full notes are in `.hermes/plans/2026-11-17_home-module-plan.md` (§2 there)
 - **Keys in client JS.** The FIRMS MAP_KEY is in `initMobile`
   (`index.html:2624`) and the AISStream `APIKey` is at `index.html:5327`
   (open since Aug 14). §0 rule 6 applies: Travon rotates. Then route FIRMS
-  through `proxy-firms` and AIS through a server relay.
+  through `proxy-firms` and AIS through a server relay. (p214: AIS is done,
+  through the droplet relay and `proxy-ais`; the rotation is still Travon's.)
 - **`og:image` → `/og-image.png` returns 404,** so every shared link has no
   preview.
 - **MGRS:**
@@ -1841,7 +1842,7 @@ against the code:
   - **Move off `netlify.app`** to `kitsuneglobalsolutions.com` (DNS, Travon).
 - **Already logged:** the AISStream key (the paste prints it in full, so it
   has now been pasted into another AI service, which makes rotation more
-  urgent), the Cesium ion Allowed URLs, and server-side proxies (§2 N, W).
+  urgent; p214 took it out of the page, rotation is still open), the Cesium ion Allowed URLs, and server-side proxies (§2 N, W).
 - **Wrong:**
   - **"Free tier = 24h delayed feeds."** Nothing delays feeds for Recon;
     only the pricing modal says so (`index.html:883`). The fix is the copy,

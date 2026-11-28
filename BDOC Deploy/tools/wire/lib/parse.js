@@ -372,6 +372,9 @@ function parseRss(body, source) {
 }
 
 // ── gnews ───────────────────────────────────────────────────────────────────
+// No source uses this since p214: Google News RSS is for personal, non-commercial use
+// and BDOC is sold. It stays because the tests pin its behaviour and a saved feed may
+// still need reading. Do not add a news.google.com source back to the catalog.
 
 const squash = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
 

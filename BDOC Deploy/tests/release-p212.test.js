@@ -82,8 +82,9 @@ test('tierAllows: Operator is refused the Analyst-only layers, Analyst and Comma
 // ── 2. every proxy is behind the guard ─────────────────────────────────────
 const PROXIES = fs.readdirSync(FN).filter(f => /^proxy-.*\.js$/.test(f)).map(f => f.slice(0, -3));
 
-test('all 42 proxies are wrapped by _lib/guard.js and still export the unwrapped handler', () => {
-  assert.equal(PROXIES.length, 42);
+// p214 added proxy-ais (ships worldwide from the droplet relay), gated like proxy-maritime.
+test('all 43 proxies are wrapped by _lib/guard.js and still export the unwrapped handler', () => {
+  assert.equal(PROXIES.length, 43);
   for (const n of PROXIES) {
     const src = fs.readFileSync(path.join(FN, n + '.js'), 'utf8');
     assert.ok(src.includes("require('./_lib/guard').wrap({ name: '" + n + "'"), n + ' not wrapped');
@@ -102,6 +103,7 @@ const CASES = [
   ['proxy-celestrak', { group: 'stations' }, 'GET', true],
   ['proxy-launches', {}, 'GET', true],
   ['proxy-maritime', { type: 'vessels' }, 'GET', true],
+  ['proxy-ais', {}, 'GET', true],
   ['proxy-cams', {}, 'GET', true],
   ['proxy-mecams', { source: 'cams' }, 'GET', true],
   ['proxy-signals', { source: 'hf' }, 'GET', true],

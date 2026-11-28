@@ -96,7 +96,7 @@
     [/proxy-gdeltevents|proxy-newsgeo/, ['warlive']],
     [/proxy-gdelt/, ['news', 'conf', 'warlive', 'milbases']],
     [/proxy-gdelt/, ['headlines']],
-    [/proxy-maritime|\/api\/ais|digitraffic\.fi|aisstream/, ['vessels', 'darkships']],
+    [/proxy-maritime|proxy-ais|\/api\/ais|digitraffic\.fi|aisstream/, ['vessels', 'darkships']],
     [/proxy-spaceweather|proxy-swpc|swpc\.noaa\.gov/, ['spaceweather']],
     [/proxy-weather|api\.weather\.gov/, ['alerts', 'hurricanes', 'lightning']],
     [/proxy-gdacs|gdacs\.org/, ['floods', 'tsunamis']],
@@ -120,7 +120,7 @@
     [/proxy-feed\?feed=spc-/, ['spcoutlook']],      // p211
     [/proxy-feed\?feed=safecast/, ['radiation']],   // p211
     [/proxy-ucdp/, ['ucdp']],                         // p211
-    [/sentinel|copernicus/, ['sentinel']],
+    [/sentinel|copernicus|BlueMarble_NextGeneration/, ['sentinel']],  // p214: the satellite mosaic is NASA GIBS Blue Marble
     [/services\d*\.arcgis\.com|arcgis\.com\/arcgis\/rest|\/FeatureServer|\/MapServer\/\d/, ['volcanoes', 'gridinfra', 'substations', 'pipelines', 'metar', 'dartbuoys', 'fireperims', 'powerplants', 'oilgas']]
   ];
   const OTHER = '_other';

@@ -9,6 +9,14 @@
 // panel exists to catch. bsky, wiki and gdelt are streams and live in their own
 // modules.
 //
+// NO GOOGLE NEWS (p214). Google News RSS is for personal, non-commercial use, and BDOC
+// is sold. The 31 Google News sources (Reuters, AP, 17 topic queries, 12 metros) and
+// the per-term watch queries are gone. GDELT now carries those topics (newsPrefilter in
+// classify.js) and the watch terms (prefilter). Reuters and AP have no free feed that
+// allows a paid product, and GDELT GKG carried no reuters.com or apnews.com rows in four
+// files checked on 2026-11-28. AP copy still arrives through the outlets that run it. A
+// test fails if a news.google.com url comes back.
+//
 // FIELDS
 // id, name, cls, kind, url, every (seconds) are the contract.
 // ua    overrides the honest default UA. NWS requires a contact; t.me serves its
@@ -25,28 +33,17 @@
 
 'use strict';
 
-const { sha16 } = require('./util');
-
 const UA = 'KitsuneBDOC-Wire/1.0 (+https://kgsbdoc.netlify.app)';
 const UA_NWS = 'KitsuneBDOC-Wire/1.0 (+https://kgsbdoc.netlify.app; support@kgsbdoc.netlify.app)';
 const UA_BROWSER = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
-
-const GN_PARAMS = 'hl=en-US&gl=US&ceid=US:en';
-
-function gnSearchUrl(q) {
-  return 'https://news.google.com/rss/search?q=' + encodeURIComponent(q) + '&' + GN_PARAMS;
-}
 
 const row = (cls, kind, id, name, url, every, extra) => Object.assign({ id, name, cls, kind, url, every }, extra);
 const official = (id, name, url, every, kind, extra) => row('official', kind || 'rss', id, name, url, every, extra);
 const wire = (id, name, url, every, pub) => row('wire', 'rss', id, name, url, every, { pub });
 const specialist = (id, name, url, every) => row('specialist', 'rss', id, name, url, every);
 const factcheck = (id, name, url) => row('factcheck', 'rss', id, name, url, 300);
-const aggregator = (id, name, url, every) => row('aggregator', 'gnews', id, name, url, every);
 const telegram = (channel, name) => row('osint', 'telegram', 'tg-' + channel.toLowerCase(), name, 'https://t.me/s/' + channel, 120, { ua: UA_BROWSER, pub: 't.me' });
 const statusPage = (id, name, url) => row('signal', 'rss', id, name, url, 300, { cat0: ['infra'], quiet: true, statusPage: true });
-const metro = (place) => row('aggregator', 'gnews', 'gn-metro-' + place.toLowerCase().replace(/\s+/g, '-'), 'Google News ' + place,
-  'https://news.google.com/rss/headlines/section/geo/' + encodeURIComponent(place) + '?' + GN_PARAMS, 300);
 
 const SOURCES = [
   // ── official ────────────────────────────────────────────────────────────
@@ -115,11 +112,6 @@ const SOURCES = [
   wire('sky-us', 'Sky News', 'https://feeds.skynews.com/feeds/rss/us.xml', 300, 'sky.com'),
   wire('time', 'TIME', 'https://time.com/feed/', 300, 'time.com'),
 
-  // Reuters and AP publish no usable RSS, so they come through Google News but keep
-  // the wire class: what is being read is their reporting, not an aggregation of it.
-  row('wire', 'gnews', 'reuters', 'Reuters', gnSearchUrl('when:1h site:reuters.com'), 90, { pub: 'reuters.com' }),
-  row('wire', 'gnews', 'ap', 'AP', gnSearchUrl('when:1h site:apnews.com'), 90, { pub: 'apnews.com' }),
-
   // ── specialist ──────────────────────────────────────────────────────────
   specialist('courthouse', 'Courthouse News', 'https://www.courthousenews.com/feed/', 120),
   specialist('votebeat', 'Votebeat', 'https://www.votebeat.org/arc/outboundfeeds/rss/', 120),
@@ -154,39 +146,6 @@ const SOURCES = [
   factcheck('fc-leadstories', 'Lead Stories', 'https://leadstories.com/atom.xml'),
   factcheck('fc-snopes', 'Snopes', 'https://www.snopes.com/feed/'),
 
-  // ── aggregator (Google News; sn and pub come from each item's <source>) ─────
-  aggregator('gn-top', 'Google News Top', 'https://news.google.com/rss?' + GN_PARAMS, 120),
-  aggregator('gn-us', 'Google News US', 'https://news.google.com/rss/headlines/section/topic/NATION?' + GN_PARAMS, 120),
-  aggregator('gn-nov4', 'Google News Nov 4', gnSearchUrl('("November 4" OR "Nov. 4") (threat OR warning OR attack OR protest OR strike OR unrest OR emergency OR shutdown OR blackout OR rumor) when:1d'), 180),
-  aggregator('gn-election', 'Google News Election', gnSearchUrl('election (threat OR "bomb threat" OR "polling place" OR swatting OR "drop box" OR intimidation) when:1h'), 120),
-  aggregator('gn-guard', 'Google News Guard', gnSearchUrl('"National Guard" OR "martial law" OR "Insurrection Act" when:1h'), 120),
-  aggregator('gn-unrest', 'Google News Unrest', gnSearchUrl('(protest OR riot OR curfew OR "state of emergency") United States when:1h'), 120),
-  aggregator('gn-grid', 'Google News Grid', gnSearchUrl('blackout OR "power outage" OR substation OR "grid attack" when:1h'), 180),
-  aggregator('gn-cyber', 'Google News Cyber', gnSearchUrl('cyberattack OR ransomware OR "data breach" when:1h'), 180),
-  aggregator('gn-mil', 'Google News Military', gnSearchUrl('airstrike OR missile OR mobilization OR DEFCON when:1h'), 180),
-  aggregator('gn-outage', 'Google News Outage', gnSearchUrl('"911 outage" OR "cell service" OR "internet outage" OR "banking outage" when:1h'), 180),
-  aggregator('gn-ports', 'Google News Ports', gnSearchUrl('ILWU OR "Local 26" OR "port strike" Los Angeles OR "Long Beach" when:1d'), 300),
-  aggregator('gn-rumor', 'Google News Rumor', gnSearchUrl('rumor OR hoax OR "fact check" election when:1d'), 300),
-  // Named anchors for Nov. 3-4, from live coverage on 2026-10-30: DOJ subpoenas to L.A. County
-  // election workers returnable Nov. 4, and the No Kings post-election call that night.
-  aggregator('gn-subpoena', 'Google News Subpoenas', gnSearchUrl('"grand jury" subpoena election (workers OR officials) when:1d'), 180),
-  aggregator('gn-polls', 'Google News Polling Sites', gnSearchUrl('("polling place" OR "polling site" OR "vote center") (evacuated OR shooting OR "bomb threat" OR "suspicious package" OR closed OR lockdown) when:1d'), 120),
-  aggregator('gn-monitors', 'Google News Monitors', gnSearchUrl('"election monitors" OR "poll monitors" OR "federal agents" polling when:1d'), 180),
-  aggregator('gn-nokings', 'Google News No Kings', gnSearchUrl('"No Kings" when:1d'), 300),
-  aggregator('gn-iran', 'Google News Iran', gnSearchUrl('Iran (attack OR strike OR retaliation OR missile) "United States" when:1h'), 180),
-  metro('Washington DC'),
-  metro('New York'),
-  metro('Los Angeles'),
-  metro('Chicago'),
-  metro('Philadelphia'),
-  metro('Atlanta'),
-  metro('Detroit'),
-  metro('Phoenix'),
-  metro('Milwaukee'),
-  metro('Las Vegas'),
-  metro('Houston'),
-  metro('Miami'),
-
   // ── osint ───────────────────────────────────────────────────────────────
   row('osint', 'truth', 'truth', 'Trump Truth Social', 'https://trumpstruth.org/feed', 120, { pub: 'truthsocial.com' }),
   row('osint', 'rss', 'netblocks', 'NetBlocks', 'https://mastodon.social/@netblocks.rss', 300, { pub: 'netblocks.org', cat0: ['infra'] }),
@@ -216,20 +175,4 @@ const SOURCES = [
   statusPage('st-do', 'DigitalOcean Status', 'https://status.digitalocean.com/history.atom')
 ];
 
-// A watch term from the owner becomes its own Google News query. The term is quoted so
-// it stays a literal phrase; `"` is removed from it so it cannot break out of the quotes.
-function customSource(term) {
-  const clean = String(term).replace(/["\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
-  const slug = clean.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64);
-  return {
-    id: 'custom:' + (slug || sha16(clean)),
-    name: 'Watch: ' + clean,
-    cls: 'aggregator',
-    kind: 'gnews',
-    url: gnSearchUrl('"' + clean + '" when:1d'),
-    every: 300,
-    term: clean
-  };
-}
-
-module.exports = { SOURCES, gnSearchUrl, customSource, UA, UA_NWS, UA_BROWSER };
+module.exports = { SOURCES, UA, UA_NWS, UA_BROWSER };

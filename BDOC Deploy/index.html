@@ -431,7 +431,7 @@ if('serviceWorker' in navigator){
 </div>
 <!-- TOPBAR -->
 <div class="tb">
-<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p213</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
+<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p214</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
 <!-- MENU BAR (Google Earth-style) -->
 <div class="menu-bar" id="menuBar">
 <div class="menu-item">
@@ -725,7 +725,7 @@ if('serviceWorker' in navigator){
 <div class="ly" data-layer="webcams" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#00ccaa"></div><span class="ly-n">Live Webcams</span><span class="ly-tg tg-l">LIVE</span></div>
 <div class="ly" data-layer="radio" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#aa44ff"></div><span class="ly-n">Radio Stations</span><span class="ly-tg" style="color:#aa44ff;background:rgba(170,68,255,0.1)">FUN</span></div>
 <div class="ly" data-layer="deforest" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#00aa44"></div><span class="ly-n">Deforestation Alerts</span><span class="ly-tg tg-l">LIVE</span></div>
-<div class="ly" data-layer="sentinel" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#4488ff"></div><span class="ly-n">Sentinel-2 Imagery</span><span class="ly-tg" style="color:#4488ff;background:rgba(68,136,255,0.1)">ESA</span></div>
+<div class="ly" data-layer="sentinel" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#4488ff"></div><span class="ly-n">Satellite Mosaic</span><span class="ly-tg" style="color:#4488ff;background:rgba(68,136,255,0.1)">NASA</span></div>
 <div class="ly" data-layer="econintel" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#FFD700"></div><span class="ly-n">US Economic Intelligence</span><span class="ly-tg" style="color:#FFD700;background:rgba(255,215,0,0.1)">TREASURY</span></div>
 </div>
 <div class="lg-title lg-collapse collapsed" onclick="togCat(this)">TERRAIN INTEL <span class="lg-arrow">&#9660;</span></div>
@@ -3231,6 +3231,13 @@ function bdocPlayScanner(feedUrl,name){
 }
 // Phase 5C (2026-05-04): Changelog popup wired to top-bar BUILD pill — deploy verification at a glance.
 const _BDOC_CHANGELOG=[
+  {ver:'p214 (2026-11-28) — SHIPS WORLDWIDE FROM OUR SERVER, NEW SATELLITE MOSAIC',items:[
+    'Ships worldwide now come from our own server every minute instead of a direct connection from your browser, so no data key is exposed in the page',
+    'Ship details show when each vessel was last heard and its navigation status, and ships silent for 20 minutes come off the map',
+    'The ships layer stops asking for updates while the BDOC tab is in the background',
+    'The Sentinel-2 imagery layer is now Satellite Mosaic: a cloud-free NASA Blue Marble mosaic, licensed for use in a paid product',
+    'Live wire: Google News sources removed; the same topics now come from the 24 hour GDELT store'
+  ]},
   {ver:'p213 (2026-11-28) — LIVE FEEDS: A REAL 24 HOURS, CYBER FIXED, FEED HEALTH',items:[
     'The news and conflict feeds now hold a full 24 hours of GDELT stories, collected every 15 minutes, and the panel label shows the window actually covered',
     'Copies of one story from many outlets are grouped into one card that shows how many outlets carried it',
@@ -3787,7 +3794,7 @@ function showMo(triggerLayer){
   // Techniques from ATOC (#2) and IntelX (#1): per-item inline paywall, not generic wall.
   const LAYER_NAMES = {
     cyber:'Cyber Incidents',forcetrack:'Force Tracker',territory:'Territory Control',
-    imint:'IMINT Facility Cards',sat:'Satellite Imagery',sentinel:'Sentinel-2 Imagery',
+    imint:'IMINT Facility Cards',sat:'Satellite Imagery',sentinel:'Satellite Mosaic (NASA)',
     warlive:'War Room Live',incidents:'Incident Archive',replay:'Historical Replay',pdf:'PDF Brief Generation',
     vessels:'Maritime AIS',celltowers:'Cell Tower Map',substations:'Power Grid Layer',
     pipelines:'Pipeline Infrastructure',gridinfra:'Grid Infrastructure',
@@ -5480,101 +5487,138 @@ function loadDarkShips(){
   af('#2D72D2',`Dark Fleet: ${fleet.length} vessels/STS hubs plotted (sanctions-evasion intel)`);
   EventLog.add('info',`Dark fleet: ${fleet.length} vessels/hubs from Atlantic Council/RUSI/C4ADS sources`);
 }
-// ═══ AISSTREAM.IO — GLOBAL REAL-TIME VESSEL TRACKING (WebSocket) ═══
-let _aisWS=null,_aisVesselMap=new Map(),_aisReconnectTimer=null,_aisRetryMs=10000,_aisFailStreak=0;
-function connectAISstream(){
-  if(_aisWS&&(_aisWS.readyState===WebSocket.OPEN||_aisWS.readyState===WebSocket.CONNECTING))return;
+// ═══ SHIPS WORLDWIDE — AISStream through the BDOC relay (p214) ═══
+// The page used to open its own WebSocket to stream.aisstream.io with the AISStream key
+// written right here, so every visitor (and the public repo) had the key. Now the wire
+// daemon on the droplet holds the only connection, with the key in /etc/bdoc-wire/env
+// (tools/wire/lib/ais.js). It posts the newest positions every 60 s to ais-ingest, and
+// the page reads them from proxy-ais, which is paywalled like proxy-maritime (layer
+// 'vessels'). No key is in this file, and none is needed: tests/release-p214 fails if
+// the stream address or a key field comes back. connectAISstream/disconnectAISstream
+// keep their names so the layer toggle is unchanged.
+// Row: [mmsi, lat, lon, hdg, sog, cog, type, name, dest, call, imo, nav, ageS]
+const AIS_POLL_MS=60000,AIS_LIMIT=6000,AIS_DROP_MS=20*60*1000,AIS_MAX_RETRY_MS=600000;
+let _aisVesselMap=new Map(),_aisPollTimer=null,_aisLive=false,_aisBusy=false,_aisLocked=false,
+    _aisRetryMs=AIS_POLL_MS,_aisFailStreak=0,_aisAnnounced=false;
+const _aisIconCache=new Map();
+function _aisIcon(col,hdg){
+  const k=col+'|'+Math.round((+hdg||0)/5)*5;
+  let u=_aisIconCache.get(k);
+  if(!u){u=makeVesselSVG(col,hdg);_aisIconCache.set(k,u)}
+  return u;
+}
+function _aisPopup(v){
+  const col=vesselColor(v.shipType),typeName=vesselTypeName(v.shipType);
+  const mins=Math.max(0,Math.round((Date.now()-v.heard)/60000));
+  return `<div style="font-family:'JetBrains Mono',monospace;font-size:11px;max-width:400px;background:#0a0e14;padding:14px;border-radius:2px;border:1px solid ${col}22;color:#c8ccd6">
+    <div style="color:${col};font-size:14px;font-weight:700;letter-spacing:1px">${esc(v.name)}</div>
+    <div style="color:#4a5068;font-size:9px;margin-top:2px;letter-spacing:1.5px">${esc(typeName).toUpperCase()}</div>
+    <table style="width:100%;border-collapse:collapse;font-size:10px;color:#7a8194;margin-top:8px">
+      <tr><td style="padding:3px 0;width:40%"><b style="color:#4a5068">MMSI</b></td><td style="color:#c8ccd6">${esc(String(v.mmsi))}</td></tr>
+      ${v.imo?'<tr><td style="padding:3px 0"><b style="color:#4a5068">IMO</b></td><td style="color:#c8ccd6">'+esc(String(v.imo))+'</td></tr>':''}
+      ${v.callSign?'<tr><td style="padding:3px 0"><b style="color:#4a5068">CALLSIGN</b></td><td style="color:#c8ccd6">'+esc(v.callSign)+'</td></tr>':''}
+      <tr><td style="padding:3px 0"><b style="color:#4a5068">SPEED</b></td><td style="color:#c8ccd6">${v.sog.toFixed(1)} KTS</td></tr>
+      <tr><td style="padding:3px 0"><b style="color:#4a5068">COURSE</b></td><td style="color:#c8ccd6">${v.cog.toFixed(0)}°</td></tr>
+      <tr><td style="padding:3px 0"><b style="color:#4a5068">POSITION</b></td><td style="color:#c8ccd6">${v.lat.toFixed(4)}°, ${v.lon.toFixed(4)}°</td></tr>
+      ${v.navStat<NAV_STATUS.length&&v.navStat>0?'<tr><td style="padding:3px 0"><b style="color:#4a5068">STATUS</b></td><td style="color:#c8ccd6">'+esc(NAV_STATUS[v.navStat])+'</td></tr>':''}
+      ${v.dest?'<tr><td style="padding:3px 0"><b style="color:#4a5068">DESTINATION</b></td><td style="color:#c8ccd6">'+esc(v.dest)+'</td></tr>':''}
+      <tr><td style="padding:3px 0"><b style="color:#4a5068">LAST HEARD</b></td><td style="color:#c8ccd6">${mins<1?'under a minute':mins+' min'} ago</td></tr>
+    </table>
+    <div style="margin-top:8px;font-size:7px;color:#1e2436;letter-spacing:1px;text-align:right">KITSUNE BDOC — AISstream.io via BDOC relay</div>
+  </div>`;
+}
+function _aisDraw(v){
+  const col=vesselColor(v.shipType),icon=_aisIcon(col,v.hdg);
+  const pos=Cesium.Cartesian3.fromDegrees(v.lon,v.lat);
+  if(v.ent&&V.entities.contains(v.ent)){
+    v.ent.position=pos;
+    if(v.icon!==icon){v.ent.billboard.image=icon;v.icon=icon}
+    v.ent.name=esc(v.name);
+    return;
+  }
+  // New, or loadVessels() cleared vesselEnts (it removes those entities from the globe too).
+  v.icon=icon;
+  v.ent=V.entities.add({
+    position:pos,
+    billboard:{image:icon,width:16,height:16,scaleByDistance:new Cesium.NearFarScalar(5e4,1.2,5e6,0.2),heightReference:Cesium.HeightReference.CLAMP_TO_GROUND,distanceDisplayCondition:new Cesium.DistanceDisplayCondition(0,15000000),disableDepthTestDistance:5e6},
+    name:esc(v.name),
+    description:new Cesium.CallbackProperty(()=>_aisPopup(v),false),
+    show:layers.vessels
+  });
+  vesselEnts.push(v.ent);
+}
+function _aisFail(why,stop){
+  _aisFailStreak++;
+  if(stop)_aisLocked=true; // 402/403: the plan or the guard said no; the toggle starts it again
+  if(_aisFailStreak===3)af('var(--yl)','Ships worldwide: the BDOC relay is not answering. Showing the Baltic AIS snapshot only');
+  console.warn(`[AIS relay] ${why} (fail #${_aisFailStreak})`);
+  _aisRetryMs=Math.min(_aisRetryMs*2,AIS_MAX_RETRY_MS);
+}
+async function pollAISstream(){
+  if(!V||!layers.vessels||_aisBusy)return;
+  _aisBusy=true;
   try{
-    _aisWS=new WebSocket('wss://stream.aisstream.io/v0/stream');
-    _aisWS.onopen=()=>{
-      console.log('[AISstream] WebSocket connected — subscribing to global AIS');
-      _aisRetryMs=10000;_aisFailStreak=0; // reset backoff on success
-      // [SECURITY] TODO: Proxy this key through Netlify Function — exposed in client-side source
-      _aisWS.send(JSON.stringify({APIKey:'e6c3aec5d02b9c79d9d566e6980560b5d6f4cc27',BoundingBoxes:[[[-90,-180],[90,180]]],FilterMessageTypes:['PositionReport','ShipStaticData']}));
-      af('var(--bl)','AISstream.io: connected — streaming global vessel positions');
-    };
-    _aisWS.onmessage=(evt)=>{
-      try{
-        const msg=JSON.parse(evt.data);
-        if(!msg.MetaData||!V)return;
-        const meta=msg.MetaData;
-        const mmsi=meta.MMSI;
-        const lat=meta.latitude;
-        const lon=meta.longitude;
-        if(!mmsi||!isFinite(lat)||!isFinite(lon)||lat===0&&lon===0)return;
-        const shipName=meta.ShipName?.trim()||('MMSI '+mmsi);
-        const msgType=msg.MessageType;
-        // Update or create vessel in our tracking map
+    const r=await fetch('/.netlify/functions/proxy-ais?limit='+AIS_LIMIT,{signal:AbortSignal.timeout(20000)}).catch(()=>null);
+    if(!layers.vessels||!_aisLive)return;
+    if(!r||!r.ok){_aisFail(r?'HTTP '+r.status:'no answer',!!r&&(r.status===402||r.status===403));return}
+    const d=await r.json().catch(()=>null);
+    if(!d||!Array.isArray(d.rows)){_aisFail('unreadable answer');return}
+    if(!layers.vessels||!_aisLive)return;
+    const now=Date.now(),snapAge=Math.max(0,+d.ageS||0),seen=new Set();
+    V.entities.suspendEvents();
+    try{
+      for(const row of d.rows){
+        if(!Array.isArray(row)||row.length<13)continue;
+        const [mmsi,lat,lon,hdg,sog,cog,type,name,dest,call,imo,nav,age]=row;
+        if(!mmsi||!isFinite(lat)||!isFinite(lon)||(lat===0&&lon===0))continue;
+        const heard=now-(snapAge+Math.max(0,+age||0))*1000;
+        if(now-heard>AIS_DROP_MS||seen.has(mmsi))continue;
+        seen.add(mmsi);
         let v=_aisVesselMap.get(mmsi);
-        if(!v){v={mmsi,name:shipName,lat,lon,hdg:0,sog:0,cog:0,shipType:0,dest:'',ent:null};_aisVesselMap.set(mmsi,v)}
-        v.lat=lat;v.lon=lon;v.name=shipName;
-        if(msgType==='PositionReport'&&msg.Message?.PositionReport){
-          const pr=msg.Message.PositionReport;
-          v.hdg=pr.TrueHeading===511?pr.Cog||0:pr.TrueHeading;
-          v.sog=(pr.Sog||0);v.cog=pr.Cog||0;
-          v.navStat=pr.NavigationalStatus||0;
-        }
-        if(msgType==='ShipStaticData'&&msg.Message?.ShipStaticData){
-          const sd=msg.Message.ShipStaticData;
-          v.shipType=sd.Type||0;v.dest=sd.Destination||'';
-          v.imo=sd.ImoNumber||0;v.callSign=sd.CallSign||'';
-        }
-        // Update Cesium entity
-        if(!layers.vessels)return;
-        const col=vesselColor(v.shipType);
-        const icon=makeVesselSVG(col,v.hdg);
-        if(v.ent&&V.entities.contains(v.ent)){
-          v.ent.position=Cesium.Cartesian3.fromDegrees(lon,lat);
-          v.ent.billboard.image=icon;
-        }else{
-          v.ent=V.entities.add({
-            position:Cesium.Cartesian3.fromDegrees(lon,lat),
-            billboard:{image:icon,width:16,height:16,scaleByDistance:new Cesium.NearFarScalar(5e4,1.2,5e6,0.2),heightReference:Cesium.HeightReference.CLAMP_TO_GROUND,distanceDisplayCondition:new Cesium.DistanceDisplayCondition(0,15000000),disableDepthTestDistance:5e6},
-            name:esc(v.name),
-            description:new Cesium.CallbackProperty(()=>{
-              const typeName=vesselTypeName(v.shipType);
-              return `<div style="font-family:'JetBrains Mono',monospace;font-size:11px;max-width:400px;background:#0a0e14;padding:14px;border-radius:2px;border:1px solid ${col}22;color:#c8ccd6">
-                <div style="color:${col};font-size:14px;font-weight:700;letter-spacing:1px">${esc(v.name)}</div>
-                <div style="color:#4a5068;font-size:9px;margin-top:2px;letter-spacing:1.5px">${esc(typeName).toUpperCase()}</div>
-                <table style="width:100%;border-collapse:collapse;font-size:10px;color:#7a8194;margin-top:8px">
-                  <tr><td style="padding:3px 0;width:40%"><b style="color:#4a5068">MMSI</b></td><td style="color:#c8ccd6">${v.mmsi}</td></tr>
-                  ${v.imo?'<tr><td style="padding:3px 0"><b style="color:#4a5068">IMO</b></td><td style="color:#c8ccd6">'+v.imo+'</td></tr>':''}
-                  ${v.callSign?'<tr><td style="padding:3px 0"><b style="color:#4a5068">CALLSIGN</b></td><td style="color:#c8ccd6">'+esc(v.callSign)+'</td></tr>':''}
-                  <tr><td style="padding:3px 0"><b style="color:#4a5068">SPEED</b></td><td style="color:#c8ccd6">${v.sog.toFixed(1)} KTS</td></tr>
-                  <tr><td style="padding:3px 0"><b style="color:#4a5068">COURSE</b></td><td style="color:#c8ccd6">${v.cog.toFixed(0)}\u00B0</td></tr>
-                  <tr><td style="padding:3px 0"><b style="color:#4a5068">POSITION</b></td><td style="color:#c8ccd6">${v.lat.toFixed(4)}\u00B0, ${v.lon.toFixed(4)}\u00B0</td></tr>
-                  ${v.dest?'<tr><td style="padding:3px 0"><b style="color:#4a5068">DESTINATION</b></td><td style="color:#c8ccd6">'+esc(v.dest)+'</td></tr>':''}
-                </table>
-                <div style="margin-top:8px;font-size:7px;color:#1e2436;letter-spacing:1px;text-align:right">KITSUNE BDOC \u2014 AISstream.io LIVE</div>
-              </div>`;
-            },false),
-            show:layers.vessels
-          });
-          vesselEnts.push(v.ent);
-        }
-      }catch(ex){}
-    };
-    _aisWS.onclose=()=>{
-      // Exponential backoff (p86): aisstream.io's TLS cert expired upstream (verified via
-      // openssl: cert expired → WS handshake fails instantly). Fixed 10s retry = error spam
-      // + wasted connections while it's down. 10s→cap 10min doubling; one-time banner after
-      // 3 straight failures. Digitraffic snapshot layer (loadVessels) is unaffected.
-      _aisFailStreak++;
-      if(_aisFailStreak===3)af('var(--yl)','AISstream.io live feed unreachable (upstream cert/outage) — showing Baltic AIS snapshot only');
-      console.warn(`[AISstream] WebSocket closed — reconnecting in ${Math.round(_aisRetryMs/1000)}s (fail #${_aisFailStreak})`);
-      _aisReconnectTimer=setTimeout(()=>{if(layers.vessels)connectAISstream()},_aisRetryMs);
-      _aisRetryMs=Math.min(_aisRetryMs*2,600000);
-    };
-    _aisWS.onerror=(e)=>{console.error('[AISstream] WebSocket error:',e)};
-  }catch(e){console.error('[AISstream] Connection failed:',e)}
+        if(!v){v={mmsi,ent:null,icon:null};_aisVesselMap.set(mmsi,v)}
+        v.lat=+lat;v.lon=+lon;v.hdg=+hdg||+cog||0;v.sog=+sog||0;v.cog=+cog||0;
+        v.shipType=+type||v.shipType||0;v.name=String(name||'').trim()||('MMSI '+mmsi);
+        v.dest=String(dest||'');v.callSign=String(call||'');v.imo=+imo||0;v.navStat=+nav||0;v.heard=heard;
+        _aisDraw(v);
+      }
+      // Ships the relay no longer reports (out of the newest AIS_LIMIT, or silent for
+      // 20 min) come off, so the layer never grows past AIS_LIMIT.
+      const gone=new Set();
+      for(const [m,v] of _aisVesselMap){
+        if(seen.has(m))continue;
+        if(v.ent){if(V.entities.contains(v.ent))V.entities.remove(v.ent);gone.add(v.ent)}
+        _aisVesselMap.delete(m);
+      }
+      if(gone.size)vesselEnts=vesselEnts.filter(e=>!gone.has(e));
+    }finally{V.entities.resumeEvents()}
+    if(d._stale||!seen.size){_aisFail(d.reason||'relay data is more than 10 minutes old');}
+    else{
+      _aisFailStreak=0;_aisRetryMs=AIS_POLL_MS;
+      if(!_aisAnnounced){_aisAnnounced=true;af('var(--bl)',`Ships worldwide: ${seen.size.toLocaleString()} vessels from AISstream.io via the BDOC relay`)}
+    }
+    const el=document.getElementById('vesselV');if(el)el.textContent=_aisVesselMap.size.toLocaleString();
+  }catch(e){_aisFail(e&&e.message||'error')}
+  finally{_aisBusy=false}
+}
+function _aisSchedule(ms){
+  if(_aisPollTimer)clearTimeout(_aisPollTimer);
+  _aisPollTimer=setTimeout(async()=>{
+    _aisPollTimer=null;
+    if(!_aisLive||!layers.vessels)return;
+    if(!document.hidden)await pollAISstream(); // no polling from a background tab
+    if(_aisLive&&layers.vessels&&!_aisLocked)_aisSchedule(_aisRetryMs);
+  },ms);
+}
+function connectAISstream(){
+  if(_aisLive)return;
+  _aisLive=true;_aisLocked=false;_aisFailStreak=0;_aisRetryMs=AIS_POLL_MS;_aisAnnounced=false;
+  _aisSchedule(0);
 }
 function disconnectAISstream(){
-  if(_aisReconnectTimer){clearTimeout(_aisReconnectTimer);_aisReconnectTimer=null}
-  _aisRetryMs=10000;_aisFailStreak=0;
-  if(_aisWS){_aisWS.onclose=null;_aisWS.close();_aisWS=null}
+  _aisLive=false;
+  if(_aisPollTimer){clearTimeout(_aisPollTimer);_aisPollTimer=null}
+  _aisFailStreak=0;_aisRetryMs=AIS_POLL_MS;
 }
-// Update vessel count stat every 5s when streaming
-setInterval(()=>{if(_aisWS&&_aisWS.readyState===WebSocket.OPEN){const el=document.getElementById('vesselV');if(el)el.textContent=_aisVesselMap.size.toLocaleString()}},5000);
 // ═══ HEADLINES (GDELT) ═══
 // p210: NewsAPI removed. Its free Developer plan "cannot be used in a staging or production
 // environment" and the cheapest plan that covers a paid product is $449/mo. GDELT is free for
@@ -6900,26 +6944,52 @@ function loadDeforestAlerts(){
   af('var(--gn)','Deforestation: GLAD-DIST alerts active (Global Forest Watch) — zoom into tropical forest regions to see pink/red alert pixels');
   EventLog.add('info','Deforestation alert layer active — Global Forest Watch GLAD-DIST');
 }
-// ═══ SENTINEL-2 SATELLITE IMAGERY (Copernicus/ESA) ═══
+// ═══ SATELLITE MOSAIC (NASA Blue Marble via GIBS) ═══
+// p214 licensing: this layer used EOX's hosted Sentinel-2 cloudless tiles. Even for the
+// 2016 mosaic (CC BY 4.0 data), EOX's own page says "EOxCloudless WM(T)S layers are free
+// to use for non-commercial purposes" (cloudless.eox.at/license-non-commercial, read
+// 2026-11-28); a paid product needs EOX's commercial order. Replaced with NASA GIBS:
+// NASA mission data is CC0 with "no restrictions on the use" (earthdata.nasa.gov data use
+// policy), GIBS asks only for its acknowledgment, and NASA must not be shown endorsing
+// BDOC. Blue Marble Next Generation is a cloud-free true-colour MODIS mosaic (August
+// 2004, 500 m), so it is coarser than the 10 m Sentinel-2 mosaic; the Esri basemap still
+// carries close-in detail. The layer id stays 'sentinel' so saved layer states keep working.
+// Tiles come from GIBS WMTS (Web Mercator, 500 m = GoogleMapsCompatible_Level8). If they
+// fail, the layer switches once to GIBS WMS, which needs only the layer name.
+const GIBS_BMNG='BlueMarble_NextGeneration';
+const GIBS_BMNG_WMTS='https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/'+GIBS_BMNG+'/default/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpg';
+const GIBS_WMS='https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi';
+const GIBS_CREDIT='Blue Marble (MODIS, NASA Earth Observatory). We acknowledge the use of imagery provided by services from NASA\'s <a href="https://www.earthdata.nasa.gov/gibs" target="_blank" rel="noopener">Global Imagery Browse Services (GIBS)</a>, part of NASA\'s Earth Science Data and Information System (ESDIS).';
+function _addSentinel(provider){
+  const l=V.imageryLayers.addImageryProvider(provider);
+  l.alpha=1.0;l.brightness=1.05;l.contrast=1.1;
+  l._isBDOCWeather=true;
+  _wxLayers._sentinelLayer=l;
+  return l;
+}
 function loadSentinelLayer(){
   if(!V)return;
   removeWeatherLayer('_sentinelLayer');
-  // ESA Sentinel-2 cloudless mosaic (free, no API key)
-  // p166 licensing: EOX's 2018-and-later mosaics (we used 2021) are CC BY-NC-SA, and EOX's
-  // FAQ says paid and freemium apps need a commercial license for them. The 2016 mosaic is
-  // CC BY 4.0, usable in a commercial app with this exact credit (from EOX's WMTS
-  // capabilities). Going back to 2021+ means buying EOX's license first.
-  _wxLayers._sentinelLayer=V.imageryLayers.addImageryProvider(
-    new Cesium.UrlTemplateImageryProvider({
-      url:'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg',
-      maximumLevel:14,minimumLevel:2,
-      credit:new Cesium.Credit('<a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>',true)
-    })
-  );
-  _wxLayers._sentinelLayer.alpha=1.0;_wxLayers._sentinelLayer.brightness=1.05;_wxLayers._sentinelLayer.contrast=1.1;
-  _wxLayers._sentinelLayer._isBDOCWeather=true;
-  af('var(--bl)','Sentinel-2: ESA cloudless satellite mosaic active');
-  EventLog.add('info','Sentinel-2 imagery layer active — ESA Copernicus via EOX');
+  const wmts=new Cesium.UrlTemplateImageryProvider({
+    url:GIBS_BMNG_WMTS,maximumLevel:8,minimumLevel:1,
+    credit:new Cesium.Credit(GIBS_CREDIT,true)
+  });
+  const layer=_addSentinel(wmts);
+  let errs=0,swapped=false;
+  wmts.errorEvent.addEventListener(()=>{
+    if(swapped||++errs<4)return;
+    swapped=true;
+    if(_wxLayers._sentinelLayer!==layer||!layers.sentinel)return; // toggled off or reloaded since
+    console.warn('[Satellite mosaic] GIBS WMTS tiles failing, switching to GIBS WMS');
+    V.imageryLayers.remove(layer);
+    _addSentinel(new Cesium.WebMapServiceImageryProvider({
+      url:GIBS_WMS,layers:GIBS_BMNG,maximumLevel:7,
+      parameters:{format:'image/jpeg',transparent:false},
+      credit:new Cesium.Credit(GIBS_CREDIT,true)
+    }));
+  });
+  af('var(--bl)','Satellite mosaic: NASA Blue Marble (cloud-free MODIS) via GIBS');
+  EventLog.add('info','Satellite mosaic active: NASA Blue Marble via GIBS');
 }
 // ═══ IMINT (IMAGERY INTELLIGENCE) LAYER ═══
 // Curated satellite imagery analysis of key military/nuclear facilities
@@ -14237,7 +14307,7 @@ window.spotifyLogin=spotifyLogin;window.spotifyLogout=spotifyLogout;window.spLoa
 <script src="js/bdoc-offline-hud.js?v=p158f"></script>
 <!-- p178: every floating box / pop-up drags by its title bar; a covered box comes to the front when pressed -->
 <script src="js/bdoc-float.js?v=p186"></script>
-<script src="js/bdoc-layer-meter.js?v=p211"></script>
+<script src="js/bdoc-layer-meter.js?v=p214"></script>
 <!-- p213: FEEDS strip, last good pull per source (/.netlify/functions/feed-health) -->
 <script src="js/bdoc-feed-health.js?v=p213"></script>
 <script src="js/bdoc-layer-cull.js?v=p206"></script>

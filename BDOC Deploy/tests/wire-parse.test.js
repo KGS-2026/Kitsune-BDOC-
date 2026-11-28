@@ -15,7 +15,8 @@ const path = require('node:path');
 const {
   sha16, clamp, decodeEntities, stripTags, cleanText, canonUrl, safeUrl, domainOf
 } = require('../tools/wire/lib/util');
-const { SOURCES, gnSearchUrl, customSource } = require('../tools/wire/lib/sources');
+const sourcesLib = require('../tools/wire/lib/sources');
+const { SOURCES } = sourcesLib;
 const { parseBy, KINDS } = require('../tools/wire/lib/parse');
 
 const src = (id) => {
@@ -25,6 +26,9 @@ const src = (id) => {
 };
 
 const RSS_SOURCE = { id: 't', name: 'Test', cls: 'wire', kind: 'rss', url: 'https://feeds.example.com/rss', every: 60 };
+// No catalog source uses the gnews parser since p214, so its tests bring their own.
+const GN_SOURCE = { id: 'gn-test', name: 'Google News', cls: 'aggregator', kind: 'gnews', url: 'https://news.google.com/rss', every: 300 };
+const GN_WIRE = { id: 'gn-wire', name: 'Reuters', cls: 'wire', kind: 'gnews', url: 'https://news.google.com/rss', every: 90, pub: 'reuters.com' };
 
 // ── util ────────────────────────────────────────────────────────────────────
 
@@ -147,30 +151,27 @@ test('catalog entries are well formed and ids are unique', () => {
     assert.ok(s.name, s.id + ' name');
     assert.ok(safeUrl(s.url), s.id + ' url');
   }
-  assert.strictEqual(SOURCES.length, 138);
+  assert.strictEqual(SOURCES.length, 107);
 });
 
 test('catalog has every feed url the spec lists', () => {
   const urls = new Set(SOURCES.map((s) => s.url));
   const listed = [...SECTION_7.matchAll(/https?:\/\/[^\s`)]+/g)].map((m) => m[0])
-    .filter((u) => !/<|stream\.wikimedia|gdeltproject|storage\.googleapis|bsky\.app/.test(u))
-    .filter((u) => u !== 'https://news.google.com/rss/search?q=');
+    .filter((u) => !/<|stream\.wikimedia|gdeltproject|storage\.googleapis|bsky\.app/.test(u));
   assert.ok(listed.length > 90, 'spec scrape found only ' + listed.length);
   for (const u of listed) assert.ok(urls.has(u), 'missing ' + u);
 });
 
-test('catalog uses each Google News query from the spec verbatim', () => {
-  const rows = [...SECTION_7.matchAll(/`(gn-[a-z0-9]+)` `([^`]+)` \((\d+)\)/g)];
-  assert.strictEqual(rows.length, 10);
-  for (const [, id, q, every] of rows) {
-    assert.strictEqual(src(id).url, gnSearchUrl(q), id);
-    assert.strictEqual(src(id).every, Number(every), id);
-    assert.strictEqual(src(id).kind, 'gnews', id);
+test('no Google News source is left (personal, non-commercial use only; BDOC is sold)', () => {
+  for (const s of SOURCES) {
+    assert.ok(!/news\.google\.com/.test(s.url), s.id + ' is on news.google.com');
+    assert.notStrictEqual(s.kind, 'gnews', s.id);
+    assert.ok(!/^gn-/.test(s.id), s.id);
   }
-  assert.strictEqual(src('reuters').url, gnSearchUrl('when:1h site:reuters.com'));
-  assert.strictEqual(src('reuters').cls, 'wire');
-  assert.strictEqual(src('ap').url, gnSearchUrl('when:1h site:apnews.com'));
-  assert.strictEqual(src('ap').every, 90);
+  for (const id of ['reuters', 'ap']) assert.ok(!SOURCES.some((s) => s.id === id), id);
+  assert.strictEqual(sourcesLib.gnSearchUrl, undefined);
+  assert.strictEqual(sourcesLib.customSource, undefined, 'watch terms no longer become Google News queries');
+  assert.ok(!SECTION_7.includes('https://news.google.com'), 'the spec lists no Google News url');
 });
 
 test('catalog keeps the spec polling intervals and special UAs', () => {
@@ -190,9 +191,7 @@ test('catalog keeps the spec polling intervals and special UAs', () => {
   assert.strictEqual(src('war-rel').url, 'https://www.war.gov/DesktopModules/ArticleCS/RSS.ashx?ContentType=9&Site=945&max=10');
 });
 
-test('catalog has the 12 metros, 10 telegram channels and none of the known dead', () => {
-  assert.strictEqual(SOURCES.filter((s) => s.id.startsWith('gn-metro-')).length, 12);
-  assert.strictEqual(src('gn-metro-washington-dc').url, 'https://news.google.com/rss/headlines/section/geo/Washington%20DC?hl=en-US&gl=US&ceid=US:en');
+test('catalog has 10 telegram channels and none of the known dead', () => {
   assert.strictEqual(SOURCES.filter((s) => s.kind === 'telegram').length, 10);
   for (const dead of ['rawsalerts', 'AuroraIntel', 'BNONews', 'sentdefender', 'GeoConfirmed']) {
     assert.ok(!SOURCES.some((s) => s.url.includes('t.me/s/' + dead)), dead);
@@ -203,27 +202,6 @@ test('catalog has the 12 metros, 10 telegram channels and none of the known dead
   for (const stream of ['bsky', 'wiki', 'gdelt']) assert.ok(!SOURCES.some((s) => s.id === stream), stream);
 });
 
-test('gnSearchUrl encodes the query', () => {
-  assert.strictEqual(
-    gnSearchUrl('"a b" when:1d'),
-    'https://news.google.com/rss/search?q=%22a%20b%22%20when%3A1d&hl=en-US&gl=US&ceid=US:en'
-  );
-});
-
-test('customSource builds a quoted one-day Google News query', () => {
-  const s = customSource('Port of Long Beach');
-  assert.strictEqual(s.id, 'custom:port-of-long-beach');
-  assert.strictEqual(s.cls, 'aggregator');
-  assert.strictEqual(s.kind, 'gnews');
-  assert.strictEqual(s.every, 300);
-  assert.strictEqual(s.url, gnSearchUrl('"Port of Long Beach" when:1d'));
-});
-
-test('customSource cannot break out of its quotes and copes with non-Latin terms', () => {
-  assert.strictEqual(customSource('a" OR "b').url, gnSearchUrl('"a OR b" when:1d'));
-  const s = customSource('выборы');
-  assert.match(s.id, /^custom:[0-9a-f]{16}$/);
-});
 
 // ── rss ─────────────────────────────────────────────────────────────────────
 
@@ -522,7 +500,7 @@ test('rss: CISA Emergency Directive is sev 3, follow-up paperwork is not', () =>
 const GNEWS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel><generator>NFE/5.0</generator><title>"ILWU OR "port strike" when:7d" - Google News</title><link>https://news.google.com/search?q=ILWU</link><item><title>ILWU Watchmen May Strike at LA/Long Beach, With Effects on Half the Port - The Maritime Executive</title><link>https://news.google.com/rss/articles/CBMirwFBVV95cUxObHBhd2F5?oc=5</link><guid isPermaLink="false">CBMirwFBVV95cUxObHBhd2F5</guid><pubDate>Wed, 28 Oct 2026 03:36:55 GMT</pubDate><description>&lt;a href="https://news.google.com/rss/articles/CBMirwFBVV95cUxObHBhd2F5?oc=5" target="_blank"&gt;ILWU Watchmen May Strike at LA/Long Beach, With Effects on Half the Port&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color="#6f6f6f"&gt;The Maritime Executive&lt;/font&gt;</description><source url="https://maritime-executive.com">The Maritime Executive</source></item><item><title>Trump wins - again - and again - National Association of Wholesaler-Distributors</title><link>https://news.google.com/rss/articles/CBMi2?oc=5</link><guid isPermaLink="false">CBMi2</guid><pubDate>Wed, 28 Oct 2026 04:00:00 GMT</pubDate><description>x</description><source url="https://www.naw.org">National Association of Wholesaler-Distributors</source></item></channel></rss>`;
 
 test('gnews: publisher comes from <source> and the suffix leaves the title', () => {
-  const [a, b] = parseBy('gnews', GNEWS, src('gn-ports'));
+  const [a, b] = parseBy('gnews', GNEWS, GN_SOURCE);
   assert.strictEqual(a.h, 'ILWU Watchmen May Strike at LA/Long Beach, With Effects on Half the Port');
   assert.strictEqual(a.sn, 'The Maritime Executive');
   assert.strictEqual(a.pub, 'maritime-executive.com');
@@ -537,26 +515,26 @@ test('gnews: publisher comes from <source> and the suffix leaves the title', () 
 
 test('gnews: a hyphen in a headline survives when the tail is not the publisher', () => {
   const xml = `<rss><channel><item><title>Markets slide - analysts warn of more</title><link>https://news.google.com/rss/articles/A</link><source url="https://www.reuters.com">Reuters</source></item></channel></rss>`;
-  assert.strictEqual(parseBy('gnews', xml, src('reuters'))[0].h, 'Markets slide - analysts warn of more');
+  assert.strictEqual(parseBy('gnews', xml, GN_WIRE)[0].h, 'Markets slide - analysts warn of more');
 });
 
 test('gnews: Reuters via Google stays a wire item, and a source-less item recovers the name', () => {
   const xml = `<rss><channel><item><title>Fed holds rates - Reuters</title><link>https://news.google.com/rss/articles/B</link><guid>B</guid><source url="https://www.reuters.com">Reuters</source></item></channel></rss>`;
-  const [item] = parseBy('gnews', xml, src('reuters'));
+  const [item] = parseBy('gnews', xml, GN_WIRE);
   assert.strictEqual(item.cls, 'wire');
   assert.strictEqual(item.sn, 'Reuters');
   assert.strictEqual(item.pub, 'reuters.com');
   const noSource = `<rss><channel><item><title>Fed holds rates - Reuters</title><link>https://news.google.com/rss/articles/C</link></item></channel></rss>`;
-  assert.strictEqual(parseBy('gnews', noSource, src('gn-top'))[0].h, 'Fed holds rates');
+  assert.strictEqual(parseBy('gnews', noSource, GN_SOURCE)[0].h, 'Fed holds rates');
 });
 
 test('publisher domains agree between a direct feed and Google News', () => {
   const direct = parseBy('rss', BBC, src('bbc-us'))[0].pub;
-  const viaGoogle = parseBy('gnews', `<rss><channel><item><title>A - BBC</title><link>https://news.google.com/rss/articles/D</link><source url="https://www.bbc.com">BBC</source></item></channel></rss>`, src('gn-top'))[0].pub;
+  const viaGoogle = parseBy('gnews', `<rss><channel><item><title>A - BBC</title><link>https://news.google.com/rss/articles/D</link><source url="https://www.bbc.com">BBC</source></item></channel></rss>`, GN_SOURCE)[0].pub;
   assert.strictEqual(direct, viaGoogle, 'the BBC must not corroborate itself');
-  const abc = parseBy('gnews', `<rss><channel><item><title>A - ABC News</title><link>https://news.google.com/rss/articles/E</link><source url="https://abcnews.go.com">ABC News</source></item></channel></rss>`, src('gn-top'))[0].pub;
+  const abc = parseBy('gnews', `<rss><channel><item><title>A - ABC News</title><link>https://news.google.com/rss/articles/E</link><source url="https://abcnews.go.com">ABC News</source></item></channel></rss>`, GN_SOURCE)[0].pub;
   assert.strictEqual(abc, src('abc-us').pub);
-  const sky = parseBy('gnews', `<rss><channel><item><title>A - Sky News</title><link>https://news.google.com/rss/articles/F</link><source url="https://news.sky.com">Sky News</source></item></channel></rss>`, src('gn-top'))[0].pub;
+  const sky = parseBy('gnews', `<rss><channel><item><title>A - Sky News</title><link>https://news.google.com/rss/articles/F</link><source url="https://news.sky.com">Sky News</source></item></channel></rss>`, GN_SOURCE)[0].pub;
   assert.strictEqual(sky, src('sky-us').pub);
 });
 
@@ -1247,7 +1225,7 @@ test('hostile: a feed cannot make the parser run away', () => {
 test('every raw item has the contract fields', () => {
   const samples = [
     parseBy('rss', BBC, src('bbc-us'))[0],
-    parseBy('gnews', GNEWS, src('gn-ports'))[0],
+    parseBy('gnews', GNEWS, GN_SOURCE)[0],
     parseBy('telegram', TG, src('tg-disclosetv'))[0],
     parseBy('truth', TRUTH, src('truth'))[0],
     parseBy('nws', nwsDoc(nwsAlert({})), src('nws'))[0],

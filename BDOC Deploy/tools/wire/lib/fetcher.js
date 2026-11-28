@@ -15,9 +15,10 @@
 // - Validators are stored only after a body parsed AND the pipeline took it. Storing
 //   them earlier means the next poll gets a 304, so a failed parse is never retried and
 //   the items are silently lost.
-// - A 429 is about the host, not the feed. There are more than two dozen sources on
-//   news.google.com; if each only backed off itself they would all still hit the limit
-//   in turn, and that is how an IP gets banned. So a 429 or Retry-After holds the host.
+// - A 429 is about the host, not the feed. Several sources share a host (ten on t.me,
+//   four on rss.nytimes.com); if each only backed off itself they would all still hit
+//   the limit in turn, and that is how an IP gets banned. So a 429 or Retry-After
+//   holds the host.
 // - `ok` means data is really flowing. Spec ground rule 6: HTTP 200 with stale content
 //   is not live (CNN and WSJ World do exactly this), so health() marks a source stale
 //   when its newest item is well past that feed's own normal rhythm.
@@ -40,10 +41,10 @@ const TIMEOUT_MS = 15000;
 const BODY_CAP = 8 * 1024 * 1024;
 const BACKOFF_CAP_MS = 900000;
 const JITTER = 0.1;
-const START_SPREAD_MS = 5000; // so a restart does not fire 130 requests in one tick
+const START_SPREAD_MS = 5000; // so a restart does not fire 100+ requests in one tick
 
 const GAP_DEFAULT_MS = 250;
-const HOST_GAPS = new Map([['news.google.com', 1500], ['t.me', 3000]]);
+const HOST_GAPS = new Map([['t.me', 3000]]); // news.google.com left the catalog in p214
 
 // When a host says 429 without saying how long, assume at least this.
 const HOST_HOLD_MIN_MS = 60000;

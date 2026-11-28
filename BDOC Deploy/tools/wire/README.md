@@ -1,6 +1,6 @@
 # bdoc-wire
 
-The LIVE WIRE collector. It reads about 130 sources, decides what each headline claims
+The LIVE WIRE collector. It reads about 110 sources, decides what each headline claims
 and how far to believe it, and pushes the result to the owner's browser. Contract:
 [`docs/LIVE-WIRE-SPEC.md`](../../docs/LIVE-WIRE-SPEC.md).
 
@@ -69,6 +69,7 @@ On the first deploy it creates an empty env file and stops there. Fill it in, th
 | `SUPABASE_URL` | `https://<project>.supabase.co` |
 | `SUPABASE_PUBLISHABLE_KEY` | Anon/publishable key. Never the service key. |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Page delivery. The daemon runs without them, and logs an error, but cannot reach the phone. |
+| `AISSTREAM_API_KEY` | Optional (p214). The AISStream key for the ship relay: one connection here, positions posted to Netlify every 60 s. Empty = relay off. Paste it with `nano`, never into a command or a chat. |
 | `WIRE_SITE` | Optional. Default `https://kgsbdoc.netlify.app`. |
 | `WIRE_DB` | Optional. Default `/var/lib/bdoc-wire/wire.db`. |
 
@@ -95,6 +96,8 @@ Logs are one JSON object per line. The `status` line, once a minute, is the summ
 | `publish.lastErr`, `publish.failed` | null, 0 | Realtime problem. The feed falls back to the 60 s snapshot. |
 | `publish.dropped` | 0 | Queue overflowed. Realtime has been down a while. |
 | `pages.lastBlocked` | anything | Why the last critical story did not page. Read this first if a page was expected. |
+| `ais.ok`, `ais.vessels` | true, tens of thousands | Ship relay (p214). `ais.err` is AISStream's own message with the key shown as `[key]`; "Api Key Is Not Valid" means the key in the env file is wrong or was rotated. `"off"` means `AISSTREAM_API_KEY` is empty. |
+| `ais.postOk`, `ais.postErr` | rising, null | The 60 s snapshot POST to `ais-ingest`. `HTTP 401` means `WIRE_INGEST_KEY` here and on Netlify differ. |
 
 `store.kind` in the snapshot's health must say `sqlite`. If it says `memory`, the
 database would not open: the feed is live, but nothing survives a restart, and the log

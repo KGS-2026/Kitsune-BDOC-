@@ -19,6 +19,8 @@
 //   whole file is not split into an array of lines.
 // - The title is tested first, and a miss costs one indexOf. Only a hit pays for
 //   splitting the row into columns.
+// - The prefilter wire.js passes is newsPrefilter: the firehose terms, the watch terms
+//   and the few topic words the Google News queries carried until p214.
 // - The first file after a restart is flagged firstPoll. It is still fresh, so without
 //   the flag a restart could corroborate a story and page someone (ground rule 5).
 

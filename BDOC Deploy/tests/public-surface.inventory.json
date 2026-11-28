@@ -81,7 +81,9 @@
       "canary-rearm.mjs": "p205 scheduled daily: OK ping to HC_SITE_CANARY so the next canary hit alerts again. Not reachable by URL.",
       "proxy-ucdp.js": "p211 GET, public, read-only: UCDP organized-violence events for the Organized Violence layer. Sends the UCDP_TOKEN env value to ucdpapi.pcr.uu.se as a header and never returns it; answers 503 not_configured without it. Takes only ?days= (30 to 730).",
       "feed-health.mjs": "p213 GET, public, read-only: when each data source last gave data (status, last good pull, item count, last error) from the feed-health Blobs store. Takes no parameters, stores nothing the caller sends, returns no keys.",
-      "gdelt-gkg-tick.mjs": "p213 scheduled every 15 min: reads GDELT GKG 15-minute files from storage.googleapis.com into the gdelt-gkg Blobs store (26 h pool + 14 days of cyber stories) for proxy-gdelt and cyber-incidents. Not reachable by URL."
+      "gdelt-gkg-tick.mjs": "p213 scheduled every 15 min: reads GDELT GKG 15-minute files from storage.googleapis.com into the gdelt-gkg Blobs store (26 h pool + 14 days of cyber stories) for proxy-gdelt and cyber-incidents. Not reachable by URL.",
+      "ais-ingest.js": "p214 POST only, machine-to-machine: the wire daemon on the droplet posts its AISStream ship snapshot here with x-wire-key (WIRE_INGEST_KEY, compared in constant time). Refuses any request with an Origin header, checks every row, stores at most 12,000 positions in the ais-live Blobs store. Returns only ok and a count.",
+      "proxy-ais.js": "p214 GET, paywalled (guard.js, layer vessels, Operator): ship positions worldwide from the ais-live Blobs store, optional bbox and limit. No upstream call and no key; replaces the browser WebSocket that carried the AISStream key."
     }
   },
   "relay_endpoints": {

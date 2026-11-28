@@ -72,6 +72,8 @@ SUPABASE_URL=
 SUPABASE_PUBLISHABLE_KEY=
 TELEGRAM_BOT_TOKEN=
 TELEGRAM_CHAT_ID=
+# Optional. Ship positions for the vessels layer (p214). Empty = relay off.
+AISSTREAM_API_KEY=
 # Optional, these are the defaults:
 # WIRE_SITE=https://kgsbdoc.netlify.app
 # WIRE_DB=/var/lib/bdoc-wire/wire.db
@@ -97,6 +99,7 @@ done
 for name in TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID; do
   grep -q "^${name}=." "$ENV_FILE" || echo "deploy: WARNING $name is empty, pages will not be delivered"
 done
+grep -q "^AISSTREAM_API_KEY=." "$ENV_FILE" || echo "deploy: NOTE AISSTREAM_API_KEY is empty, the ship relay stays off (vessels layer falls back to the Baltic snapshot)"
 
 systemctl restart bdoc-wire
 sleep 5

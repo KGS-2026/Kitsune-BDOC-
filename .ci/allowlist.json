@@ -47,15 +47,6 @@
       "accepted_by": "UNSIGNED: proposed by Claude Code 2026-11-17, needs Travon",
       "date": "2026-11-17",
       "expires": "2027-02-17"
-    },
-    {
-      "file": "BDOC Deploy/index.html",
-      "fingerprint": "edf7d454b88be59e",
-      "kind": "open-violation",
-      "reason": "AISStream key in client JS since 2026-08-14 (HANDOFF section 2 W). Section 0 rule 6: Travon rotates it, then it moves behind a server relay. This entry fails on expiry on purpose",
-      "accepted_by": "UNSIGNED: open since 2026-08-14, needs Travon",
-      "date": "2026-11-17",
-      "expires": "2026-12-31"
     }
   ],
   "secrets": [
@@ -67,15 +58,6 @@
       "accepted_by": "UNSIGNED: proposed by Claude Code 2026-11-17, needs Travon",
       "date": "2026-11-17",
       "expires": "2027-02-17"
-    },
-    {
-      "file": "BDOC Deploy/index.html",
-      "fingerprint": "edf7d454b88be59e",
-      "kind": "open-violation",
-      "reason": "AISStream key, same entry as inv05: rotate, then serve AIS through a server relay",
-      "accepted_by": "UNSIGNED: open since 2026-08-14, needs Travon",
-      "date": "2026-11-17",
-      "expires": "2026-12-31"
     }
   ]
 }
