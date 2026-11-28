@@ -230,6 +230,19 @@
   to = "/wire.html"
   status = 200
 
+# p216 front door: plans page and veterans page at clean URLs. Rewrites, so the
+# short URL stays in the address bar and the page is plain static HTML (Netlify
+# Forms finds the "bdoc-updates" form in both at deploy time).
+[[redirects]]
+  from = "/pricing"
+  to = "/pricing.html"
+  status = 200
+
+[[redirects]]
+  from = "/vets"
+  to = "/vets.html"
+  status = 200
+
 [[redirects]]
   from = "/*.md"
   to = "/404.html"

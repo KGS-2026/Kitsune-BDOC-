@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BDOC: your county's watch floor</title>
+<meta name="description" content="Live aircraft, ships, fires, quakes, storms, grid stress and outages on one 3D globe, with alerts when something happens near you. Free plan, no card.">
+<link rel="canonical" href="https://kgsbdoc.netlify.app/pricing">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kgsbdoc.netlify.app/pricing">
+<meta property="og:title" content="BDOC: your county's watch floor">
+<meta property="og:description" content="Live aircraft, ships, fires, quakes, storms, grid stress and outages on one 3D globe, with alerts when something happens near you. Free plan, no card.">
+<meta property="og:image" content="https://kgsbdoc.netlify.app/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="BDOC: your county's watch floor">
+<meta name="twitter:description" content="Live aircraft, ships, fires, quakes, storms, grid stress and outages on one 3D globe, with alerts when something happens near you. Free plan, no card.">
+<meta name="twitter:image" content="https://kgsbdoc.netlify.app/og-image.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0a0e14">
+<!-- Privacy-friendly analytics by Plausible (same site key as the app) -->
+<script async src="https://plausible.io/js/pa-E-tvb2Sx_aDQGdqkqF1Lh.js"></script>
+<style>
+:root{--bg:#0a0e14;--panel:#11161f;--line:#252c38;--t1:#e6edf3;--t2:#aab3c0;--t3:#7d8590;--amber:#E8B339;--green:#3FB950;--blue:#58A6FF}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--t2);font:16px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+a{color:var(--blue)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+.mono{font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase}
+header.top{border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;min-height:56px;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--t1);text-decoration:none;font-weight:700}
+.brand i{display:inline-grid;place-items:center;width:30px;height:30px;border:1px solid var(--amber);color:var(--amber);font:700 11px/1 ui-monospace,Menlo,monospace;font-style:normal}
+.brand span{font-size:13px}
+.top nav a{color:var(--t2);text-decoration:none;font-size:14px;margin-left:16px}
+.hero{padding:56px 0 40px}
+.kicker{color:var(--amber);font-size:11px;margin:0 0 14px}
+.vets .kicker{color:var(--green)}
+h1{color:var(--t1);font-size:clamp(32px,6vw,52px);line-height:1.08;margin:0 0 16px;letter-spacing:-.01em}
+.sub{font-size:clamp(16px,2.4vw,19px);max-width:680px;margin:0 0 28px}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:4px;font-weight:700;font-size:15px;text-decoration:none;border:1px solid var(--line);color:var(--t1);background:transparent}
+.btn.primary{background:var(--amber);border-color:var(--amber);color:#111}
+.vets .btn.primary{background:var(--green);border-color:var(--green)}
+.rows{display:grid;gap:12px;padding:8px 0 40px}
+@media(min-width:820px){.rows{grid-template-columns:repeat(3,1fr)}}
+.row{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px}
+.row b{display:block;color:var(--t1);margin-bottom:6px}
+section{padding:36px 0;border-top:1px solid var(--line)}
+h2{color:var(--t1);font-size:24px;margin:0 0 6px}
+.lead{margin:0 0 22px;color:var(--t3)}
+.plans{display:grid;gap:14px}
+@media(min-width:700px){.plans{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1000px){.plans{grid-template-columns:repeat(4,1fr)}}
+.plan{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:20px;display:flex;flex-direction:column}
+.plan.pick{border-color:var(--amber)}
+.plan .name{color:var(--amber);font-size:12px;margin:0 0 8px}
+.plan .price{color:var(--t1);font-size:30px;font-weight:800;line-height:1.1}
+.plan .per{color:var(--t3);font-size:13px;margin:2px 0 14px}
+.plan ul{margin:0 0 18px;padding-left:18px;font-size:14px;flex:1}
+.plan li{margin:4px 0}
+.plan .btn{width:100%}
+.plan .alt{display:block;text-align:center;margin-top:10px;font-size:14px}
+.note{margin:18px 0 0;font-size:14px}
+.note b{color:var(--amber)}
+.vetline{margin:8px 0 0;font-size:14px;color:var(--green)}
+.vetline a{color:var(--green)}
+form.join{display:flex;flex-wrap:wrap;gap:10px;max-width:560px}
+form.join input[type=email]{flex:1 1 240px;min-height:48px;padding:0 14px;border-radius:4px;border:1px solid var(--line);background:#0d1117;color:var(--t1);font-size:16px}
+form.join button{min-height:48px;padding:0 20px;border-radius:4px;border:1px solid var(--amber);background:var(--amber);color:#111;font-weight:700;font-size:15px;cursor:pointer}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.msg{min-height:22px;margin:10px 0 0;font-size:14px}
+.msg.ok{color:var(--green)}.msg.bad{color:#F85149}
+.small{font-size:13px;color:var(--t3)}
+dl{margin:0}dt{color:var(--t1);font-weight:600;margin-top:14px}dd{margin:4px 0 0}
+footer{border-top:1px solid var(--line);padding:28px 0 40px;font-size:14px}
+footer a{color:var(--t2);margin-right:16px}
+</style>
+</head>
+<body class="front">
+<header class="top"><div class="wrap"><a class="brand" href="/"><i>BD</i><span class="mono">Kitsune BDOC</span></a><nav><a href="#plans">Plans</a><a href="/">Open the map</a></nav></div></header>
+<main class="wrap">
+<section class="hero" style="border-top:0"><p class="kicker mono">Live open-source intelligence</p>
+<h1>Your county's watch floor.</h1>
+<p class="sub">Live aircraft, ships, fires, quakes, storms, grid stress and outages on one 3D globe, with alerts when something happens near you. Built by a Marine veteran who stood watch in a Base Defense Operations Center.</p>
+<div class="btns"><a class="btn primary" href="/">Open the free map</a><a class="btn" href="#plans">See plans</a></div>
+</section>
+<div class="rows">
+<div class="row"><b>For veterans</b>The watch floor you remember, for your own town. Half off every plan.</div>
+<div class="row"><b>For emergency managers</b>County brief, outages, grid stress, shelters and severe weather on one screen you can put up in an EOC.</div>
+<div class="row"><b>For security teams</b>Cyber layers, live packet capture and a network builder next to the physical picture.</div>
+</div>
+<section id="plans">
+<h2>Plans</h2>
+<p class="lead">Monthly or yearly. Cancel anytime from your account.</p>
+<div class="plans">
+<div class="plan"><p class="name mono">Recon</p><div class="price">$0</div><div class="per">free forever, no card</div>
+<ul><li>10 live layers</li><li>Earthquakes, conflicts, wildfires, NWS alerts</li><li>The 3D globe and Near Me</li><li>County brief on your phone</li></ul>
+<a class="btn" href="/">Open the free map</a></div>
+<div class="plan pick"><p class="name mono">Operator</p><div class="price">$9.99</div><div class="per">per month</div>
+<ul><li>All 8 domains and Force Tracker</li><li>Satellites, maritime, cyber, aircraft and 40+ more layers</li><li>KML and GeoJSON export</li><li>NVG and FLIR filters</li></ul>
+<a class="btn primary" href="/?subscribe=operator">Start Operator, $9.99/mo</a><a class="alt" href="/?subscribe=operator&amp;billing=annual">or $99.99 a year</a></div>
+<div class="plan"><p class="name mono">Analyst</p><div class="price">$29.99</div><div class="per">per month</div>
+<ul><li>Everything in Operator</li><li>Battle Tracker with 2525C symbols and TAK import</li><li>PDF briefs</li><li>24-hour replay</li></ul>
+<a class="btn" href="/?subscribe=analyst">Start Analyst, $29.99/mo</a><a class="alt" href="/?subscribe=analyst&amp;billing=annual">or $299.99 a year</a></div>
+<div class="plan"><p class="name mono">Command</p><div class="price">$499</div><div class="per">per month</div>
+<ul><li>Everything in Analyst</li><li>A setup call with the founder</li><li>Team seats</li><li>First place in the feature queue</li></ul>
+<a class="btn" href="/?subscribe=enterprise">Start Command, $499/mo</a><a class="alt" href="/?subscribe=enterprise&amp;billing=annual">or $4,999 a year</a></div>
+</div>
+<p class="note"><b>Founding members:</b> the first 50 Operators keep $9.99/mo for as long as they stay subscribed.</p>
+<p class="vetline">Veterans and service members: half off every plan, so Operator is $4.99/mo. <a href="/vets">Veteran pricing</a></p>
+</section>
+
+<section id="join">
+<h2>Not ready yet? Get the launch notes.</h2>
+<p class="lead">An email when BDOC adds new layers or features. Used for BDOC updates only, and you can ask to be removed anytime.</p>
+<form class="join" name="bdoc-updates" method="POST" action="/pricing?joined=1#join" data-netlify="true" netlify-honeypot="bot-field" data-bdoc-join>
+<input type="hidden" name="form-name" value="bdoc-updates">
+<input type="hidden" name="source" value="pricing">
+<p class="hp"><label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+<input type="email" name="email" required autocomplete="email" placeholder="you@example.com" aria-label="Email address">
+<button type="submit">Send me updates</button>
+</form>
+<p class="msg" role="status" aria-live="polite" data-bdoc-join-msg></p>
+</section>
+
+<section>
+<h2>Your data</h2>
+<p>Stripe holds your card. BDOC stores your plan status and nothing else about your payment. Cancel anytime from your account.</p>
+</section>
+
+<section>
+<h2>Who built it</h2>
+<p>Travon Brown. Marine infantry, designated-marksman instructor, nuclear weapons security, Security+ and CEH. After the Corps, he stood watch in a Base Defense Operations Center in Kabul. He built BDOC so regular people can see what an operations center sees.</p>
+</section>
+
+<section>
+<h2>Questions</h2>
+<dl>
+<dt>Do I need a card for the free plan?</dt><dd>No.</dd>
+<dt>Does it work on my phone?</dt><dd>Phones get a lite view: your county brief, with NWS warnings, the forecast, river gauges, fires, quakes and open shelters. The full globe runs on a computer or iPad.</dd>
+<dt>Where does the data come from?</dt><dd>Open sources, every one credited on the <a href="/sources.html">Sources page</a>.</dd>
+<dt>Can I cancel?</dt><dd>Yes, anytime, from your account.</dd>
+</dl>
+</section>
+</main>
+
+<footer><div class="wrap"><a href="/sources.html">Sources</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><span class="small">Kitsune Global Solutions LLC</span></div></footer>
+<script src="/js/front-door.js?v=p216"></script>
+</body>
+</html>

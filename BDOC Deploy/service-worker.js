@@ -3,7 +3,8 @@
 // Strategies: Cache-first for static assets, Stale-while-revalidate for API data.
 // Cache names include version so bumping SW_VERSION forces a cache refresh on deploy.
 
-const SW_VERSION = 'bdoc-v203';  // p214: ships worldwide through the droplet relay (proxy-ais; no AISStream key in the page); satellite mosaic layer is NASA GIBS Blue Marble instead of EOX; bdoc-layer-meter.js ?v=p214
+const SW_VERSION = 'bdoc-v204';  // p216: phone view (js/bdoc-lite.js ?v=p216, css/bdoc-lite.css ?v=p216: county brief, launch-notes form, NWS alert count); /pricing and /vets pages (not precached, network-first like every page); ?subscribe= plan links
+// (prev) const SW_VERSION = 'bdoc-v203';  // p214: ships worldwide through the droplet relay (proxy-ais; no AISStream key in the page); satellite mosaic layer is NASA GIBS Blue Marble instead of EOX; bdoc-layer-meter.js ?v=p214
 // (prev) const SW_VERSION = 'bdoc-v202';  // p213: GDELT 24 h store (gdelt-gkg-tick.mjs) with story clustering; cyber incidents without Google News (GDELT + CERT-FR, CERT-EU, FBI IC3), state-actor and named-target rules; feed health strip (js/bdoc-feed-health.js ?v=p213, css ?v=p213, feed-health.mjs); bdoc-cyber-map.js ?v=p213; modules stay p212
 // (prev) const SW_VERSION = 'bdoc-v201';  // p212: server paywall on all 42 proxies (guard.js), paid answers kept in their own -gated cache and read only for signed-in requests; Network Builder restored; no workspace or scanner names in analytics
 // (prev) const SW_VERSION = 'bdoc-v200';  // p211: three free open-data layers in js/modules/layers-open.js (SPC Day 1 outlook, Safecast radiation, UCDP events via new proxy-ucdp); ThreatFox and C2IntelFeeds removed from proxy-cyber (non-commercial terms); OpenFEMA disclaimer on sources.html; modules ?v=p211, auth.js ?v=p211, bdoc-layer-meter.js ?v=p211
@@ -88,6 +89,7 @@ const STATIC_PRECACHE = [
   '/js/bdoc-layer-meter.js?v=p214',
   '/js/bdoc-feed-health.js?v=p213',
   '/js/bdoc-layer-cull.js?v=p206',
+  '/js/bdoc-lite.js?v=p216',
   '/css/bdoc.css?v=p210',
   '/css/bdoc-p154.css?v=p175',
   '/css/bdoc-p158f.css?v=p158f',
@@ -95,6 +97,7 @@ const STATIC_PRECACHE = [
   '/css/bdoc-p159d.css?v=p159d',
   '/css/bdoc-layer-meter.css?v=p206',
   '/css/bdoc-feed-health.css?v=p213',
+  '/css/bdoc-lite.css?v=p216',
   '/js/telemetry.js?v=p59',
   '/js/converters.js?v=p156g',
   '/js/data.js?v=p210',

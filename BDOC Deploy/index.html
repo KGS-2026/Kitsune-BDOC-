@@ -203,6 +203,7 @@ if('serviceWorker' in navigator){
 <link rel="stylesheet" href="css/bdoc-p159d.css?v=p159d">
 <link rel="stylesheet" href="css/bdoc-layer-meter.css?v=p206">
 <link rel="stylesheet" href="css/bdoc-feed-health.css?v=p213">
+<link rel="stylesheet" href="css/bdoc-lite.css?v=p216">
 <!-- Phase 4A.1 (2026-05-04): preload heaviest blocking script so browser starts fetch in parallel with stylesheet/CSS parse -->
 <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/cesium/1.146.0/Cesium.js" as="script" integrity="sha384-1lWK5deN/B+lLaUw4lk6xKp/L19ii/98SZLk6K8YthDskgvc+GbdixLzbCnSS2Wn" crossorigin="anonymous">
 <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js" as="script" integrity="sha384-+VfUPEb0PdtChMwmBcBmykRMDd+v6D/oFmB3rZM/puCMDYcIvF968OimRh4KQY9a" crossorigin="anonymous">
@@ -415,23 +416,38 @@ if('serviceWorker' in navigator){
 <button class="rp-btn" onclick="Replay.exit()">✕ EXIT</button>
 </div>
 <!-- MOBILE OVERLAY -->
+<!-- p216: the phone view. It used to say "built for desktop" and stop there.
+     Now it gives the free county brief (county-brief function, no sign-in),
+     a launch-notes email signup (Netlify Forms, same "bdoc-updates" form as
+     /pricing and /vets), and a way to the plans. Logic: js/bdoc-lite.js -->
 <div id="mob-ov">
 <div class="mo-lg">BDOC</div>
 <div class="mo-tt">KITSUNE BDOC</div>
-<div class="mo-sb">Real-time battle tracking and crisis intelligence. BDOC is built for desktop — full 3D globe, Force Tracker, and AI copilot require a larger screen.</div>
+<div class="mo-sb">Your county, right now: NWS warnings, the forecast, river gauges, fires, quakes and open shelters. The full 3D globe runs on a computer or iPad.</div>
+<button class="mo-bp" id="liteCountyBtn" type="button">SHOW MY COUNTY</button>
+<div class="lt-brief" id="liteBrief" aria-live="polite" hidden></div>
 <div class="mo-sg">
 <div class="mo-st"><div class="mo-sv" id="mob-eq">—</div><div class="mo-sl">QUAKES 24H</div></div>
-<div class="mo-st"><div class="mo-sv" id="mob-mil">—</div><div class="mo-sl">MIL AIRCRAFT</div></div>
+<div class="mo-st"><div class="mo-sv" id="mob-nws">—</div><div class="mo-sl">NWS ALERTS</div></div>
 <div class="mo-st"><div class="mo-sv" id="mob-fire">—</div><div class="mo-sl">ACTIVE FIRES</div></div>
 <div class="mo-st"><div class="mo-sv">10</div><div class="mo-sl">CONFLICT ZONES</div></div>
 </div>
-<button class="mo-bp" onclick="closeMobOv()">ENTER BDOC ANYWAY</button>
-<button class="mo-bs" onclick="shareBdoc()">SEND TO MY COMPUTER</button>
-<div style="font-size:9px;color:#333;margin-top:20px;font-family:var(--m)">Best experienced on desktop · Chrome/Firefox</div>
+<form class="lt-join" id="liteJoin" name="bdoc-updates" method="POST" action="/pricing?joined=1#join" data-netlify="true" netlify-honeypot="bot-field">
+<input type="hidden" name="form-name" value="bdoc-updates">
+<input type="hidden" name="source" value="phone">
+<p class="lt-hp"><label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+<label class="lt-jl" for="liteEmail">Get launch notes by email</label>
+<div class="lt-jr"><input type="email" id="liteEmail" name="email" required autocomplete="email" inputmode="email" placeholder="you@example.com"><button type="submit">SEND</button></div>
+<div class="lt-msg" id="liteJoinMsg" role="status"></div>
+</form>
+<a class="lt-plans" href="/pricing">SEE PLANS</a>
+<button class="mo-bs" type="button" onclick="closeMobOv()">OPEN THE FULL GLOBE ANYWAY</button>
+<button class="mo-bs" id="liteShareBtn" type="button" onclick="shareBdoc()">SEND TO MY COMPUTER</button>
+<div class="lt-foot">Best on a computer or iPad · Chrome, Firefox, Safari</div>
 </div>
 <!-- TOPBAR -->
 <div class="tb">
-<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p214</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
+<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p216</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
 <!-- MENU BAR (Google Earth-style) -->
 <div class="menu-bar" id="menuBar">
 <div class="menu-item">
@@ -2840,10 +2856,12 @@ function initMobile(){
   // in the URL) / OpenSky / adsb.lol. All four are CORS-blocked in a browser, so
   // the phone card always read "—". Routed through our own proxies.
   fetch('/.netlify/functions/proxy-firms?mode=area&area=-180,-90,180,90&source=VIIRS_SNPP_NRT&days=1',{signal:AbortSignal.timeout(15000)}).then(r=>r.ok?r.text():Promise.reject()).then(t=>{const el=document.getElementById('mob-fire');if(el){const n=t.trim().split('\n').length-1;el.textContent=n>0?n.toLocaleString():'\u2014'}}).catch(()=>{});
-  fetch('/.netlify/functions/proxy-adsb?mil=1',{signal:AbortSignal.timeout(15000)}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{const el=document.getElementById('mob-mil');if(el){const n=(d.ac||[]).length;el.textContent=n||'\u2014'}}).catch(()=>{});
+  // p216: MIL AIRCRAFT read "\u2014" for every guest since p212 gated proxy-adsb.
+  // The phone card shows the count of active NWS alerts instead (public, no key).
+  // js/bdoc-lite.js fills #mob-nws on DOMContentLoaded (it loads after this runs).
 }
 function closeMobOv(){const o=document.getElementById('mob-ov');o.style.transition='opacity .3s';o.style.opacity='0';setTimeout(()=>{o.remove();if(window._bdocOnboardAfterGate){window._bdocOnboardAfterGate=false;try{bdocStartOnboarding()}catch(_){}}},300)}
-function shareBdoc(){if(navigator.share){navigator.share({title:'KITSUNE BDOC',text:'Open on desktop:',url:location.href}).catch(()=>{})}else{navigator.clipboard.writeText(location.href).then(()=>{const b=document.querySelector('.mo-bs');if(b){b.textContent='\u2713 LINK COPIED';b.style.color='var(--gn)'}}).catch(()=>{prompt('Copy this link:',location.href)})}}
+function shareBdoc(){if(navigator.share){navigator.share({title:'KITSUNE BDOC',text:'Open on desktop:',url:location.href}).catch(()=>{})}else{navigator.clipboard.writeText(location.href).then(()=>{const b=document.getElementById('liteShareBtn')||document.querySelector('.mo-bs');if(b){b.textContent='\u2713 LINK COPIED';b.style.color='var(--gn)'}}).catch(()=>{prompt('Copy this link:',location.href)})}}
 // Phase 5A (2026-05-04): first-load welcome card. Dismissed value remembered in localStorage.
 function dismissBdocWelcome(remember){
   try{
@@ -2868,6 +2886,8 @@ function maybeShowBdocWelcome(){
 setTimeout(()=>{
   try{
     if(localStorage.getItem('bdoc_onboard_done')==='1'){maybeShowBdocWelcome();return}
+    // p216: someone who clicked a plan on /pricing or /vets came to pay, not for a tour.
+    if(window._bdocFrontDoor)return;
     // p158f: on phones the persona wizard rendered ON TOP of the "built for desktop"
     // gate (two modals at once, gate text bleeding through). Defer until it closes.
     const mo=document.getElementById('mob-ov');
@@ -3231,6 +3251,13 @@ function bdocPlayScanner(feedUrl,name){
 }
 // Phase 5C (2026-05-04): Changelog popup wired to top-bar BUILD pill — deploy verification at a glance.
 const _BDOC_CHANGELOG=[
+  {ver:'p216 (2026-11-28) — PLANS PAGE, VETERANS PAGE, PHONE VIEW',items:[
+    'New plans page at /pricing and a veterans page at /vets, with the same four plans and prices as inside the app',
+    'A plan button on either page goes straight to checkout, signing you in first if needed, and the veterans page applies the 50% discount',
+    'On a phone, BDOC now shows your county right away: NWS warnings, the forecast, river gauges, fires, quakes and open shelters',
+    'The phone screen counts active NWS alerts instead of military aircraft, which needs a paid plan',
+    'Launch notes by email: one form on the plans page, the veterans page and the phone screen'
+  ]},
   {ver:'p214 (2026-11-28) — SHIPS WORLDWIDE FROM OUR SERVER, NEW SATELLITE MOSAIC',items:[
     'Ships worldwide now come from our own server every minute instead of a direct connection from your browser, so no data key is exposed in the page',
     'Ship details show when each vessel was last heard and its navigation status, and ships silent for 20 minutes come off the map',
@@ -3884,6 +3911,29 @@ function submitPromoCode(){
 }
 // ═══ ONE-CLICK VETERAN LINK ═══ ?vet=1 (or ?promo=CODE for a whitelisted code) pre-applies the 50% discount
 (function(){try{const q=new URLSearchParams(location.search);const raw=q.get('promo')||(q.get('vet')?'VETERAN50':'');const code=String(raw).toUpperCase().replace(/[^A-Z0-9]/g,'');if(!['MILITARY50','VETERAN50','GWOT50','YUT50'].includes(code))return;localStorage.setItem('bdoc_promo_applied',code);setTimeout(()=>{try{af('#52b788','Veteran discount applied: 50% off any plan at checkout.')}catch(e){}},4000);}catch(e){}})();
+// ═══ FRONT-DOOR PLAN LINKS ═══ p216: /pricing and /vets send ?subscribe=TIER[&billing=annual].
+// Skip the persona tour, close the phone gate (it sits above the sign-in modal),
+// then hand off to BDOC_Auth.subscribe, which opens sign-in first for a guest and
+// resumes checkout after. The ?vet=1 line above has already stored VETERAN50.
+(function(){try{
+  const q=new URLSearchParams(location.search);
+  const tier=String(q.get('subscribe')||'').toLowerCase();
+  if(!['operator','analyst','enterprise'].includes(tier))return;
+  const annual=q.get('billing')==='annual';
+  window._bdocFrontDoor=true;
+  const clean=()=>{try{['subscribe','billing'].forEach(k=>q.delete(k));const qs=q.toString();history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash)}catch(_){}};
+  const ungate=()=>{try{const o=document.getElementById('mob-ov');if(o){window._bdocOnboardAfterGate=false;o.remove()}}catch(_){}};
+  let tries=0;
+  const go=()=>{
+    const A=window.BDOC_Auth;
+    if(!A||!A._initialized){if(++tries<30)return setTimeout(go,500);ungate();clean();try{showMo()}catch(_){}return}
+    ungate();
+    clean();
+    try{if(typeof plausible==='function')plausible('Front Door Checkout',{props:{tier,billing:annual?'annual':'monthly'}})}catch(_){}
+    try{A.subscribe(tier,annual)}catch(_){try{showMo()}catch(__){}}
+  };
+  setTimeout(go,600);
+}catch(_){}})();
 // ═══ SOCIAL PROOF SLOT ═══ add only real quotes from paying users who said yes to being quoted
 const BDOC_PROOF=[]; // e.g. {q:"Caught the fire 20 min before my county alert.",who:"Operator subscriber, CA"}
 (function(){try{const el=document.getElementById('bdocProof');if(!el||!BDOC_PROOF.length)return;el.innerHTML=BDOC_PROOF.slice(0,2).map(p=>'“'+String(p.q).replace(/[<>&]/g,'')+'” — '+String(p.who).replace(/[<>&]/g,'')).join('<br>');el.hidden=false;}catch(e){}})();
@@ -14311,5 +14361,6 @@ window.spotifyLogin=spotifyLogin;window.spotifyLogout=spotifyLogout;window.spLoa
 <!-- p213: FEEDS strip, last good pull per source (/.netlify/functions/feed-health) -->
 <script src="js/bdoc-feed-health.js?v=p213"></script>
 <script src="js/bdoc-layer-cull.js?v=p206"></script>
+<script src="js/bdoc-lite.js?v=p216"></script>
 </body>
 </html>

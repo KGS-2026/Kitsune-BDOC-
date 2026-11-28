@@ -1,0 +1,41 @@
+/* bdoc-lite.css — the phone view (p216). Pairs with js/bdoc-lite.js.
+   The overlay now holds a county brief and an email form, so it scrolls from the top
+   instead of centring a fixed card. Colours reuse the app's variables. */
+#mob-ov{overflow-y:auto;-webkit-overflow-scrolling:touch;justify-content:flex-start;padding:28px 18px 36px}
+#mob-ov .mo-lg{margin-bottom:8px}
+#mob-ov .mo-sb{margin-bottom:18px;max-width:320px}
+#mob-ov .mo-sg{grid-template-columns:1fr 1fr!important;max-width:320px!important;margin:14px 0 18px}
+#mob-ov .mo-bp,#mob-ov .mo-bs{max-width:320px}
+#mob-ov .mo-bs{margin-bottom:8px}
+#mob-ov .mo-bp:disabled{opacity:.6;cursor:wait}
+
+.lt-brief{width:100%;max-width:320px;text-align:left;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:4px;padding:12px;margin:4px 0 6px;font-size:12px;line-height:1.45;color:var(--t2)}
+.lt-brief[hidden]{display:none}
+.lt-hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.lt-cty{font-family:var(--s);font-size:15px;font-weight:700;color:var(--t1)}
+.lt-dim{color:var(--text-tertiary,#8b949e);font-size:11px}
+.lt-err{color:#ff7b72;font-size:12px}
+.lt-lv{border:1px solid;border-radius:4px;padding:8px 10px;margin-bottom:10px;color:var(--t1)}
+.lt-lv ul{margin:6px 0 0 16px;padding:0}
+.lt-lv li{margin:2px 0}
+.lt-lvk{font-family:var(--m);font-size:10px;font-weight:700;letter-spacing:2px;margin-bottom:2px}
+.lt-warn{margin-top:6px;font-size:11px;color:#E8B339}
+.lt-sec{font-family:var(--m);font-size:9px;letter-spacing:1.5px;color:var(--text-tertiary,#8b949e);margin:10px 0 4px}
+.lt-al{border-left:3px solid #8b949e;padding:3px 0 3px 8px;margin:3px 0;color:var(--t1)}
+.lt-ln{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.04)}
+.lt-ln b{font-weight:500;color:var(--t1);text-align:right}
+.lt-ln i{color:#E8B339;font-style:normal}
+.lt-src{margin-top:10px;font-size:10px;color:var(--text-tertiary,#8b949e)}
+
+.lt-join{width:100%;max-width:320px;text-align:left;margin:0 0 12px}
+.lt-hp{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+.lt-jl{display:block;font-family:var(--m);font-size:9px;letter-spacing:1.5px;color:var(--t2);margin-bottom:6px;text-transform:uppercase}
+.lt-jr{display:flex;gap:6px}
+.lt-jr input{flex:1;min-width:0;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);border-radius:4px;color:var(--t1);padding:10px;font-size:16px}
+.lt-jr button{background:transparent;color:var(--kf);border:1px solid var(--kf);border-radius:4px;padding:0 16px;font-family:var(--m);font-size:10px;font-weight:700;letter-spacing:1.5px;cursor:pointer}
+.lt-jr button:disabled{opacity:.6}
+.lt-msg{min-height:16px;margin-top:6px;font-size:12px}
+.lt-msg.ok{color:#3FB950}
+.lt-msg.bad{color:#ff7b72}
+.lt-plans{display:block;width:100%;max-width:320px;box-sizing:border-box;text-align:center;border:1px solid var(--kf);color:var(--kf);border-radius:4px;padding:12px 0;font-family:var(--m);font-size:10px;font-weight:700;letter-spacing:2px;text-decoration:none;margin-bottom:8px}
+.lt-foot{font-size:10px;color:var(--text-tertiary,#8b949e);margin-top:14px;font-family:var(--m)}
