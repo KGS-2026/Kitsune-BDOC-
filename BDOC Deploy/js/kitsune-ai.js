@@ -70,6 +70,9 @@ function sendQ(){
       return;
     }
   }catch(_){}
+  // p217: questions about the live layers ("military aircraft near norfolk in the last 2 hours",
+  // "type:vessel spd<1 within:view") get a live, cited answer; "rules" / "alert log" manage alerts.
+  try{if(window.BDOCAnalyst&&BDOCAnalyst.chatHook(q))return}catch(e){console.warn('[BDOC analyst]',e)}
   const aliases={centcom:'iran',eucom:'ukraine',indopacom:'china',satellites:'satellite',sat:'satellite',ships:'vessels',maritime:'vessels',ais:'vessels',surveillance:'deflock',alpr:'deflock',flock:'deflock',cameras:'deflock',power:'outages',blackout:'outages',grid:'outages','power outage':'outages',downdetector:'service',services:'service','status check':'service','cell tower':'celltowers',cellular:'celltowers',towers:'celltowers','5g':'celltowers',lte:'celltowers',scanner:'radio',scanners:'radio',police:'radio',noaa:'radio','weather radio':'radio',broadcastify:'radio',economy:'debt',fiscal:'debt','national debt':'debt','debt clock':'debt',treasury:'debt',ofac:'sanctions',sdn:'sanctions',watchlist:'sanctions',nato:'alliances',brics:'alliances',csto:'alliances','five eyes':'alliances',aukus:'alliances',lng:'oil',refinery:'oil',pipeline:'oil',energy:'oil',consulate:'embassy',diplomatic:'embassy','power plant':'powerplants',powerplant:'powerplants',ndvi:'vegetation',flora:'vegetation',canopy:'vegetation',jungle:'vegetation',terrain:'vegetation','veg scan':'vegetation','plant id':'vegetation',biome:'vegetation',geolocate:'ip lookup','ip trace':'trace ip','ip intel':'ip lookup',whois:'ip lookup'};
   const qNorm=aliases[q]||q;
   for(const[key,val]of Object.entries(BRIEFS)){

@@ -541,7 +541,7 @@ if('serviceWorker' in navigator){
 </optgroup>
 </select>
 <div style="position:relative;flex:1;max-width:300px">
-<input id="searchBar" type="text" placeholder="Search place, callsign, vessel or MGRS grid..." autocomplete="off" onkeydown="if(event.key==='Enter'){const _r=window._srCache&&window._srCache[0];if(_r){event.preventDefault();flyToSearch(_r.lat,_r.lon,_r.name,_r)}}"
+<input id="searchBar" type="text" placeholder="Search place, callsign, vessel or MGRS grid..." autocomplete="off" onkeydown="if(event.key==='Enter'){if(window.BDOCAnalyst&&BDOCAnalyst.onEnter(this.value)){event.preventDefault();return}const _r=window._srCache&&window._srCache[0];if(_r){event.preventDefault();if(_r.type==='geocode')geocodeSearch(this.value,true);else flyToSearch(_r.lat,_r.lon,_r.name,_r)}}"
   style="width:100%;padding:5px 28px 5px 10px;background:#0d1117;border:1px solid var(--bdr2);color:#c8ccd6;font-family:var(--m);font-size:10px;border-radius:3px;outline:none;transition:border-color .2s"
   onfocus="this.style.borderColor='rgba(45,114,210,0.4)'" onblur="setTimeout(()=>{this.style.borderColor='';document.getElementById('searchResults').style.display='none'},200)"
   oninput="handleSearch(this.value)">
@@ -1598,7 +1598,12 @@ if(!window.Cesium){
 <!-- layers-infra.js is lazy-loaded on first toggle of powerplants/oilgas (Phase 3 Turn 2) -->
 <!-- layers-air.js is lazy-loaded on first toggle of air/forcetrack/sat/cable (Phase 3 Turn 8) -->
 <!-- layers-conflict.js is lazy-loaded on first toggle of conf/territory (Phase 3 Turn 3) -->
-<script src="js/kitsune-ai.js?v=p210"></script>
+<script src="js/kitsune-ai.js?v=p217"></script>
+<!-- p217: analyst core. One query language + plain English over every live layer, alert rules, case file export -->
+<script src="js/bdoc-query.js?v=p217"></script>
+<script src="js/bdoc-ontology.js?v=p217"></script>
+<script src="js/bdoc-rules.js?v=p217"></script>
+<script src="js/bdoc-analyst.js?v=p217"></script>
 <script src="js/bdoc-atak.js?v=p186"></script>
 <script>
 // ╔═══════════════════════════════════════════════════════╗
@@ -4113,6 +4118,7 @@ async function loadEQ(){
           </div>
           <div style="margin-top:8px;font-size:7px;color:#1e2436;letter-spacing:1px;text-align:right">KITSUNE BDOC \u2014 USGS FEED</div>
         </div>`,show:layers.eq});
+    e._bdoc={kind:'quake',id:f.id,lat,lon,mag:m,depth:dep,place:f.properties.place||'',ts:f.properties.time,tsunami:!!f.properties.tsunami}; // p217: object index
     eqEnts.push(e);
   });
   document.getElementById('eqV').textContent=d.features.length;
@@ -4181,6 +4187,7 @@ async function loadFires(){
         <div style="margin-top:8px;font-size:7px;color:#1e2436;letter-spacing:1px;text-align:right">KITSUNE BDOC \u2014 NASA FIRMS</div>
       </div>`,
       show:layers.fire}));
+    fireEnts[fireEnts.length-1]._bdoc={kind:'fire',lat,lon,brt,frp,conf,acqDate,acqTime}; // p217: object index
     count++;
   }
   document.getElementById('fireV').textContent=count;
@@ -5584,6 +5591,7 @@ function _aisDraw(v){
     v.ent.position=pos;
     if(v.icon!==icon){v.ent.billboard.image=icon;v.icon=icon}
     v.ent.name=esc(v.name);
+    v.ent._bdoc=v; // p217: object index reads the live record
     return;
   }
   // New, or loadVessels() cleared vesselEnts (it removes those entities from the globe too).
@@ -5595,6 +5603,7 @@ function _aisDraw(v){
     description:new Cesium.CallbackProperty(()=>_aisPopup(v),false),
     show:layers.vessels
   });
+  v.ent._bdoc=v; // p217: object index reads the live record
   vesselEnts.push(v.ent);
 }
 function _aisFail(why,stop){
@@ -7271,6 +7280,8 @@ function handleSearch(q){
   // sending the grid to a third-party geocoder.
   const cq=(typeof parseCoordQuery==='function')?parseCoordQuery(q):null;
   if(cq){renderSearchResults([{name:cq.label,type:'grid',lat:cq.lat,lon:cq.lon,precision:cq.precision}]);return}
+  // p217: BQL or a plain-English question ("military aircraft near Norfolk") runs on Enter across every live layer
+  if(window.BDOCAnalyst&&BDOCAnalyst.intercept(q))return;
   _searchTimeout=setTimeout(()=>{
     const results=[];
     // Search local entities first (callsigns, vessel names, labels)
@@ -7300,22 +7311,32 @@ function handleSearch(q){
         }
       });
     }
-    // Then geocode via Nominatim
-    fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&q='+encodeURIComponent(q),{headers:{'User-Agent':'KGS-BDOC/7.0'}})
-      .then(r=>r.json()).then(data=>{
-        data.forEach(d=>results.push({name:d.display_name.split(',').slice(0,3).join(','),type:'location',lat:parseFloat(d.lat),lon:parseFloat(d.lon)}));
-        renderSearchResults(results.slice(0,10));
-      }).catch(()=>renderSearchResults(results.slice(0,10)));
-  },350);
+    // p217: places are looked up on Enter only. Nominatim's usage policy forbids search-as-you-type,
+    // and a keystroke should not leave the browser. The last row offers the lookup.
+    results.splice(9);
+    results.push({name:'Search places for \u201C'+q+'\u201D (Enter)',type:'geocode',lat:0,lon:0});
+    renderSearchResults(results);
+  },200);
+}
+async function geocodeSearch(q,fly){
+  const box=document.getElementById('searchResults');
+  if(!q||q.length<2)return;
+  box.innerHTML='<div style="padding:6px 10px;font-family:var(--m);font-size:9px;color:var(--t3)">Looking up places\u2026</div>';box.style.display='block';
+  let data=[];
+  try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&q='+encodeURIComponent(q),{signal:AbortSignal.timeout(8000)});data=r.ok?await r.json():[]}catch(_){data=[]}
+  const results=(Array.isArray(data)?data:[]).map(d=>({name:String(d.display_name||'').split(',').slice(0,3).join(','),type:'location',lat:parseFloat(d.lat),lon:parseFloat(d.lon)})).filter(r=>isFinite(r.lat)&&isFinite(r.lon));
+  if(!results.length){box.innerHTML='<div style="padding:6px 10px;font-family:var(--m);font-size:9px;color:var(--t3)">No place found for \u201C'+esc(q)+'\u201D</div>';return}
+  renderSearchResults(results);
+  if(fly){const r=results[0];flyToSearch(r.lat,r.lon,r.name,r)}
 }
 function renderSearchResults(results){
   const box=document.getElementById('searchResults');
   if(!results.length){box.style.display='none';return}
-  const icons={entity:'\u2708',battle:'\u2694',location:'\uD83D\uDCCD',grid:'\u2317'};
-  const colors={entity:'var(--bl)',battle:'var(--rd)',location:'var(--gn)',grid:'#3DFFB0'};
+  const icons={entity:'\u2708',battle:'\u2694',location:'\uD83D\uDCCD',grid:'\u2317',geocode:'\u2315'};
+  const colors={entity:'var(--bl)',battle:'var(--rd)',location:'var(--gn)',grid:'#3DFFB0',geocode:'var(--t3)'};
   // Phase 24 (2026-05-23): cache results by index so data-sri onclick lookup is safe
   window._srCache=results;
-  box.innerHTML=results.map((r,i)=>`<div data-sri="${i}" onclick="const _r=window._srCache&&window._srCache[this.dataset.sri];if(_r)flyToSearch(_r.lat,_r.lon,_r.name,_r)" style="padding:6px 10px;cursor:pointer;border-bottom:1px solid var(--bdr);font-family:var(--m);font-size:9px;color:var(--t2);display:flex;align-items:center;gap:6px;transition:background .1s" onmouseenter="this.style.background='rgba(45,114,210,0.08)'" onmouseleave="this.style.background='none'"><span style="color:${colors[r.type]||'var(--t3)'};font-size:12px">${icons[r.type]||'\u2022'}</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</span><span style="color:var(--t3);font-size:7px;letter-spacing:1px;text-transform:uppercase">${r.type}</span></div>`).join('');
+  box.innerHTML=results.map((r,i)=>`<div data-sri="${i}" onclick="const _r=window._srCache&&window._srCache[this.dataset.sri];if(_r){if(_r.type==='geocode')geocodeSearch(document.getElementById('searchBar').value,true);else flyToSearch(_r.lat,_r.lon,_r.name,_r)}" style="padding:6px 10px;cursor:pointer;border-bottom:1px solid var(--bdr);font-family:var(--m);font-size:9px;color:var(--t2);display:flex;align-items:center;gap:6px;transition:background .1s" onmouseenter="this.style.background='rgba(45,114,210,0.08)'" onmouseleave="this.style.background='none'"><span style="color:${colors[r.type]||'var(--t3)'};font-size:12px">${icons[r.type]||'\u2022'}</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</span><span style="color:var(--t3);font-size:7px;letter-spacing:1px;text-transform:uppercase">${r.type}</span></div>`).join('');
   box.style.display='block';
 }
 function flyToSearch(lat,lon,name,r){
