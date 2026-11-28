@@ -447,7 +447,7 @@ if('serviceWorker' in navigator){
 </div>
 <!-- TOPBAR -->
 <div class="tb">
-<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p218</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
+<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p219</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
 <!-- MENU BAR (Google Earth-style) -->
 <div class="menu-bar" id="menuBar">
 <div class="menu-item">
@@ -3259,6 +3259,11 @@ function bdocPlayScanner(feedUrl,name){
 }
 // Phase 5C (2026-05-04): Changelog popup wired to top-bar BUILD pill — deploy verification at a glance.
 const _BDOC_CHANGELOG=[
+  {ver:'p219 (2026-11-30) — SHIPS THAT GO DARK',items:[
+    'Ships layer marks three behaviours worth a second look: a ship that goes silent while ships around it are still heard, a tanker alongside another slow ship for 45 minutes or more away from ports, and a position jump no ship could make',
+    'Each mark says it is inferred from the AIS stream, not reported by the ship, and how long the silence or the meeting lasted',
+    'Search finds them: type ships that went dark, possible ship to ship transfers, or spoofed ships, and they go in the case file like any other result'
+  ]},
   {ver:'p218 (2026-11-30) — SEARCH THAT ANSWERS, TEXT ME ALERTS',items:[
     'Search answers questions: type tankers near Norfolk, or quakes over 5 in the last day, and get the matches, a cited brief, a case file, and GeoJSON, KML or CSV',
     'Alert rules on any search: on each new match, or when the count passes a number, checked every minute while BDOC is open',
@@ -5659,6 +5664,7 @@ async function pollAISstream(){
         _aisVesselMap.delete(m);
       }
       if(gone.size)vesselEnts=vesselEnts.filter(e=>!gone.has(e));
+      try{_aisEvents(d.events)}catch(e){console.warn('[AIS events]',e)} // p219: a bad event never stops the ships
     }finally{V.entities.resumeEvents()}
     if(d._stale||!seen.size){_aisFail(d.reason||'relay data is more than 10 minutes old');}
     else{
@@ -5683,8 +5689,38 @@ function connectAISstream(){
   _aisLive=true;_aisLocked=false;_aisFailStreak=0;_aisRetryMs=AIS_POLL_MS;_aisAnnounced=false;
   _aisSchedule(0);
 }
+// p219: behaviour events the relay infers from the AIS stream: went dark (silent while
+// ships around it are still heard), possible ship-to-ship transfer (tanker alongside
+// another slow ship 45+ min), impossible jump (spoofed or shared MMSI). They are
+// inferences: the marker, popup, search results and case file all say so.
+let _aisEventEnts=[];
+function _aisEventPopup(e){
+  const t=x=>x?new Date(x).toISOString().slice(0,16).replace('T',' ')+'Z':'';
+  const what=e.kind==='dark'?(e.backTs?'Went dark, then came back':'Went dark (AIS silent)'):e.kind==='sts'?'Possible ship-to-ship transfer':'Impossible jump';
+  const rows=[['Ship',esc(e.name||('MMSI '+e.mmsi))],['MMSI',e.mmsi]];
+  if(e.kind==='dark'){rows.push(['Last heard',t(e.ts)],['Silent',Math.round(e.gapMin||0)+' min'],['Ships still heard nearby',e.coverage||0]);if(e.backTs)rows.push(['Back',t(e.backTs)],['Moved while dark',(e.movedKm||0)+' km'])}
+  if(e.kind==='sts'){rows.push(['With',esc(e.otherName||('MMSI '+e.other))],['Alongside since',t(e.ts)],['Duration',Math.round(e.durMin||0)+' min']);if(e.endTs)rows.push(['Parted',t(e.endTs)])}
+  if(e.kind==='jump')rows.push(['At',t(e.ts)],['Jumped',(e.km||0)+' km'],['Implied speed',(e.kn||0)+' kt']);
+  return '<div style="font-family:\'JetBrains Mono\',monospace;font-size:11px;max-width:380px;background:#0a0e14;padding:14px;border-radius:2px;border:1px solid #FFB30033;color:#c8ccd6"><div style="color:#FFB300;font-size:13px;font-weight:700;letter-spacing:1px;margin-bottom:8px">'+what.toUpperCase()+'</div><table style="width:100%;border-collapse:collapse;font-size:10px">'+rows.map(r=>'<tr><td style="padding:2px 0;width:45%;color:#4a5068"><b>'+r[0].toUpperCase()+'</b></td><td>'+r[1]+'</td></tr>').join('')+'</table><div style="margin-top:8px;font-size:9px;color:#8a8f9e;line-height:1.4">Inferred by BDOC from the AIS stream, not reported by the ship. Ships also go quiet for ordinary reasons (receiver range, equipment, port rules). Check before acting.</div></div>';
+}
+function _aisEvents(list){
+  window.BDOCBehaviour={events:Array.isArray(list)?list:[],updated:Date.now()};
+  if(!V)return;
+  _aisEventEnts.forEach(x=>{try{V.entities.remove(x)}catch(_){}});_aisEventEnts=[];
+  if(!layers.vessels)return;
+  for(const e of window.BDOCBehaviour.events.slice(0,500)){
+    if(!isFinite(e.lat)||!isFinite(e.lon))continue;
+    const col=Cesium.Color.fromCssColorString(e.kind==='dark'?'#FFB300':e.kind==='sts'?'#E040FB':'#FF5252');
+    const lab=e.kind==='dark'?(e.backTs?'BACK ':'DARK ')+Math.round(e.gapMin||0)+'m':e.kind==='sts'?'STS? '+Math.round(e.durMin||0)+'m':'JUMP '+Math.round(e.kn||0)+'kt';
+    _aisEventEnts.push(V.entities.add({position:Cesium.Cartesian3.fromDegrees(e.lon,e.lat),name:esc((e.kind==='dark'?'Went dark: ':e.kind==='sts'?'Possible STS: ':'Impossible jump: ')+(e.name||('MMSI '+e.mmsi))),
+      point:{pixelSize:11,color:Cesium.Color.TRANSPARENT,outlineColor:col,outlineWidth:2.5,disableDepthTestDistance:5e6},
+      label:{text:lab,font:'bold 9px JetBrains Mono',fillColor:col,outlineColor:Cesium.Color.BLACK,outlineWidth:3,style:Cesium.LabelStyle.FILL_AND_OUTLINE,verticalOrigin:Cesium.VerticalOrigin.TOP,pixelOffset:new Cesium.Cartesian2(0,9),distanceDisplayCondition:new Cesium.DistanceDisplayCondition(0,3e6),disableDepthTestDistance:5e6},
+      description:_aisEventPopup(e)}));
+  }
+}
 function disconnectAISstream(){
   _aisLive=false;
+  _aisEventEnts.forEach(x=>{try{V.entities.remove(x)}catch(_){}});_aisEventEnts=[]; // p219
   if(_aisPollTimer){clearTimeout(_aisPollTimer);_aisPollTimer=null}
   _aisFailStreak=0;_aisRetryMs=AIS_POLL_MS;
 }

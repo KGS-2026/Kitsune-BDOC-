@@ -19,12 +19,15 @@
 //   every update), so evicting the oldest and taking the newest are both cheap.
 // - Bounded everywhere: 60,000 vessels kept for 30 minutes, 10,000 in a snapshot,
 //   3,000 messages a second parsed. A global subscription is a few hundred a second.
+// - p219: every accepted message also feeds AisBehaviour (lib/ais-behavior.js), and the
+//   snapshot carries its events (went dark, possible ship-to-ship, impossible jump).
 // - Reconnect with backoff, and a watchdog: a global stream that is silent for 90 s is
 //   dead, whatever the socket says.
 
 'use strict';
 
 const { log } = require('./util');
+const { AisBehaviour } = require('./ais-behavior'); // p219: dark / ship-to-ship / impossible-jump events
 
 const AIS_URL = 'wss://stream.aisstream.io/v0/stream';
 const POST_MS = 60000;
@@ -83,6 +86,7 @@ class AisRelay {
     this.c = { msgs: 0, dropped: 0, bad: 0 };
     this.min = { t: 0, n: 0, last: 0 };
     this.post = { ok: 0, failed: 0, lastOk: null, lastErr: null, bytes: 0, running: false };
+    this.behaviour = o.behaviour === false ? null : new AisBehaviour({ now: this.now });
   }
 
   enabled() { return !!this.key; }
@@ -117,7 +121,8 @@ class AisRelay {
       vessels: this.vessels.size,
       perMin: this.min.last,
       err: this.err,
-      post: { ok: this.post.ok, failed: this.post.failed, lastOk: this.post.lastOk, lastErr: this.post.lastErr, bytes: this.post.bytes }
+      post: { ok: this.post.ok, failed: this.post.failed, lastOk: this.post.lastOk, lastErr: this.post.lastErr, bytes: this.post.bytes },
+      behaviour: this.behaviour ? this.behaviour.status() : null
     };
   }
 
@@ -256,6 +261,7 @@ class AisRelay {
       if (n2 && !v.name) v.name = n2;
     }
     this.vessels.set(mmsi, v);
+    if (this.behaviour) this.behaviour.observe(v, t, !!pr);
     if (this.vessels.size > MAX_VESSELS) this.vessels.delete(this.vessels.keys().next().value);
     return true;
   }
@@ -279,7 +285,9 @@ class AisRelay {
       rows.push([v.mmsi, round(v.lat, 5), round(v.lon, 5), Math.round(v.hdg) % 360, round(v.sog, 1), Math.round(v.cog) % 360,
         v.type, v.name, v.dest, v.call, v.imo, v.nav, Math.max(0, Math.round((t - v.t) / 1000))]);
     }
-    return { v: 1, ts: t, total: this.vessels.size, rows };
+    const snap = { v: 1, ts: t, total: this.vessels.size, rows };
+    if (this.behaviour) { this.behaviour.sweep(t); snap.events = this.behaviour.list(t); }
+    return snap;
   }
 
   // Resolves true or false. Never rejects.
