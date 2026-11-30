@@ -55,6 +55,9 @@ exports.handler = async (event) => {
   try {
     const body = JSON.parse(event.body);
     const { tier, annual, promoCode } = body;
+    // p225: which link brought this buyer. Only known utm_* keys with clean short
+    // values survive; everything else in body.attribution is dropped.
+    const attribution = cleanAttribution(body.attribution);
     let { priceId } = body;
 
     // p158: identity comes from the verified token ONLY. Any userId/email in
@@ -142,9 +145,9 @@ exports.handler = async (event) => {
         line_items: [{ price: priceId, quantity: 1 }],
         success_url: `${process.env.URL || 'https://kgsbdoc.netlify.app'}?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: process.env.URL || 'https://kgsbdoc.netlify.app',
-        metadata: { userId },
+        metadata: { ...attribution, userId },
         subscription_data: {
-          metadata: { userId }
+          metadata: { ...attribution, userId }
         }
       };
       // Military promo: if the client applied a promo code (MILITARY50 etc.), attach the
@@ -170,6 +173,27 @@ exports.handler = async (event) => {
   }
 };
 
+// p225: link attribution. js/bdoc-attribution.js sends utm_* (last tagged link),
+// first_utm_* (first tagged link) and the days each was seen. Stripe allows 50
+// metadata keys of up to 40 characters with values up to 500; this keeps at most 12
+// keys from a fixed list, values of 1 to 64 characters from [a-z0-9._~-]. userId is
+// never on the list, so a caller cannot replace it.
+const ATTR_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term',
+  'first_utm_source', 'first_utm_medium', 'first_utm_campaign', 'first_utm_content', 'first_utm_term',
+  'first_seen', 'last_seen'];
+function cleanAttribution(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const k of ATTR_KEYS) {
+    if (!Object.prototype.hasOwnProperty.call(raw, k)) continue;
+    const v = raw[k];
+    if (typeof v !== 'string') continue;
+    const s = v.toLowerCase();
+    if (/^[a-z0-9._~-]{1,64}$/.test(s)) out[k] = s;
+  }
+  return out;
+}
+
 // p209: the one answer the client treats as "retry as monthly". 409 = the request is
 // fine but the account isn't set up for it yet. The reason goes to the function log
 // only; the buyer gets a plain sentence.
@@ -181,3 +205,5 @@ function annualUnavailable(reason) {
     body: JSON.stringify({ error: 'annual_unavailable', message: 'Annual billing is unavailable right now.' })
   };
 }
+
+exports._cleanAttribution = cleanAttribution;  // p225: for tests

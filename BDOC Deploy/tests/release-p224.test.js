@@ -727,9 +727,9 @@ test('layer meter: proxy-fused traffic and entities count against the right laye
 
 test('versions: SW bdoc-v209 (v207 kept as prev, v208 left for p220), pill p224, one changelog entry for p221-p224', () => {
   assert.equal((SW.match(/^const SW_VERSION = /gm) || []).length, 1);
-  assert.match(SW, /^const SW_VERSION = 'bdoc-v209';  \/\/ p221-p224:[^\n]*\n\/\/ \(prev\) const SW_VERSION = 'bdoc-v207';  \/\/ p219:/m);
+  assert.match(SW, /^(?:\/\/ \(prev\) )?const SW_VERSION = 'bdoc-v209';  \/\/ p221-p224:[^\n]*\n\/\/ \(prev\) const SW_VERSION = 'bdoc-v207';  \/\/ p219:/m);  // p225: or kept as prev
   assert.ok(!/SW_VERSION = 'bdoc-v208'/.test(SW), 'v208 is not taken here');
-  assert.match(HTML, /id="bdocBuildPill"[^>]*>BUILD p224<\/span>/);
+  assert.match(HTML, /id="bdocBuildPill"[^>]*>BUILD p2(?:2[4-9]|[3-9]\d)<\/span>/);  // p225: or later
   assert.ok(HTML.includes("_version: 'p212',"), 'only new module files, so the loader version stays');
   const c24 = HTML.indexOf("{ver:'p224 (2026-11-28) — "), c19 = HTML.indexOf("{ver:'p219 ");
   assert.ok(c24 > 0 && c24 < c19, 'p224 entry first');

@@ -119,7 +119,7 @@ test('config: /pricing and /vets rewrite to their pages, before the *.md catch-a
   assert.ok(site.includes('<loc>https://kgsbdoc.netlify.app/pricing</loc>'));
   assert.ok(site.includes('<loc>https://kgsbdoc.netlify.app/vets</loc>'));
   const priv = read('privacy.html');
-  assert.ok(priv.includes('Last updated: November 28, 2026'));
+  assert.match(priv, /Last updated: (?:November (?:2[89]|30)|December \d{1,2}), 2026/, 'privacy date is p216 or later');
   assert.ok(priv.includes('<b>Launch notes email</b>'));
   assert.ok(priv.includes('<b>Phone county brief</b>'));
   assert.ok(priv.includes('does not save it'));

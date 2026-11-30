@@ -51,7 +51,7 @@ test('plans window: one Annual button per paid plan, under the monthly button, a
 test('auth.js: no unconditional annual-to-monthly switch; falls back only on annual_unavailable', () => {
   assert.ok(!/if\(annual\)\{[^}]*annual=false;/.test(AUTH), 'the p187 forced fallback is still there');
   assert.match(AUTH, /data\.error==='annual_unavailable'/);
-  assert.match(AUTH, /body:JSON\.stringify\(\{tier:tierName,annual:!!isAnnual,promoCode\}\)/, 'annual flag and promo both sent');
+  assert.match(AUTH, /body:JSON\.stringify\(\{tier:tierName,annual:!!isAnnual,promoCode(?:,attribution:[^\n]*?)?\}\)/, 'annual flag and promo both sent');
 });
 
 test('webhook maps all three yearly price env vars to their tier (an annual buyer gets upgraded)', () => {

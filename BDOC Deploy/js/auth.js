@@ -44,6 +44,10 @@ const BDOC_Auth={
       // Stripe success return — clear the query, force a profile re-sync so tier reflects the new subscription.
       const params=new URLSearchParams(window.location.search);
       const returningFromStripe=params.get('session_id')||params.get('stripe_success');
+      // p225: Stripe only sends people to success_url after the checkout went through.
+      // Counted before the query is cleared; Plausible files it under the visit's own
+      // source and campaign, so Campaigns shows checkouts by link.
+      if(returningFromStripe){try{if(typeof plausible==='function')plausible('Checkout Complete')}catch(_){}}
       if(returningFromStripe){window.history.replaceState({},'',window.location.pathname)}
       // Keep client state in sync with auth changes across tabs / after session refresh.
       try{
@@ -74,7 +78,7 @@ const BDOC_Auth={
           this.user=sess?.user||null;
           setTimeout(async()=>{
             try{
-              if(this.user){await this.loadProfile();this._profileLoaded=true}
+              if(this.user){await this.loadProfile();this._profileLoaded=true;this._recordSignupAttribution()}
               else{this.profile=null;this.tier='recon';this._profileLoaded=false}
               this.updateUI();this.markLockedLayers();
             }catch(e){console.warn('[Auth] deferred profile load failed:',e.message)}
@@ -91,6 +95,7 @@ const BDOC_Auth={
           // and the callback used to BOTH load it (3x profiles?id=eq.… per load).
           await this.loadProfile();
           this._profileLoaded=true;
+          this._recordSignupAttribution();
           if(returningFromStripe){setTimeout(()=>this.loadProfile(),4000)} // webhook may land a beat after redirect
           this._initialized=true;
           this._resumePendingSub();
@@ -109,6 +114,28 @@ const BDOC_Auth={
     this._pendingSub=null;
     try{sessionStorage.removeItem('bdoc_pending_sub');}catch(_){}
     if(p&&p.tierName&&this.user)setTimeout(()=>this.subscribe(p.tierName,p.annual),300);
+  },
+  // p225: a Google sign-in can't carry user_metadata at sign-up the way the email
+  // form does. So a brand-new account (created in the last 24 hours) that has no
+  // tags yet gets this browser's tags here, once per account per browser. Older
+  // accounts are left alone: a returning user who clicks a tagged link is not a new
+  // signup from that link. Runs outside the onAuthStateChange lock (see p157).
+  async _recordSignupAttribution(){
+    try{
+      const u=this.user;
+      if(!u||!u.id||!this.client||!this.client.auth||!window.BDOC_Attribution)return;
+      const flag='bdoc_attr_sent_'+u.id;
+      try{if(localStorage.getItem(flag))return;localStorage.setItem(flag,'1')}catch(_){return}
+      const created=Date.parse(u.created_at||'');
+      const age=Date.now()-created;
+      if(!(age>=0&&age<864e5))return;
+      const provider=(u.app_metadata&&u.app_metadata.provider)||'email';
+      if(provider!=='email'&&age<15*60e3){try{if(typeof plausible==='function')plausible('Signup',{props:{method:provider}})}catch(_){}}
+      const meta=u.user_metadata||{};
+      if(meta.utm_source||meta.first_utm_source||!window.BDOC_Attribution.has())return;
+      const{error}=await this.client.auth.updateUser({data:window.BDOC_Attribution.flat()});
+      if(error)console.warn('[Auth] link tags not saved:',error.message);
+    }catch(e){console.warn('[Auth] link tag step failed:',e&&e.message)}
   },
   async loadProfile(){
     if(!this.client||!this.user)return;
@@ -153,18 +180,23 @@ const BDOC_Auth={
         // the DB trigger (migration 003) copies it into the profile row.
         const phone=(document.getElementById('authPhone')||{}).value||'';
         const consent=!!(document.getElementById('authConsent')||{}).checked;
+        // p225: the utm_* tags of the link that brought this visitor ride along in
+        // user_metadata (auth.users.raw_user_meta_data), cleaned by js/bdoc-attribution.js.
+        const attr=(window.BDOC_Attribution&&window.BDOC_Attribution.flat())||{};
         result=await this.client.auth.signUp({
           email,password:pass,
-          options:{data:{
+          options:{data:Object.assign({},attr,{
             phone:phone.trim(),
             marketing_consent:consent,
             consent_version:consent?this._CONSENT_VERSION:''
-          }}
+          })}
         });
       }
       if(result.error)throw result.error;
       this.user=result.data.user;
       if(this.mode==='signup'){
+        try{if(typeof plausible==='function')plausible('Signup',{props:{method:'email'}})}catch(_){}
+        try{if(this.user&&this.user.id)localStorage.setItem('bdoc_attr_sent_'+this.user.id,'1')}catch(_){}
         errEl.textContent='Account created! Check email for verification link.';
         errEl.style.display='block';errEl.style.color='var(--ok)';return;
       }
@@ -439,7 +471,9 @@ const BDOC_Auth={
           // verified JWT that js/bdoc-auth-fetch.js attaches to same-origin
           // function calls — sending them here was the vulnerability (a caller
           // could name someone else's Supabase id).
-          body:JSON.stringify({tier:tierName,annual:!!isAnnual,promoCode})
+          // p225: the link tags go along; stripe-checkout keeps only known utm_* keys
+          // with clean values and writes them into the session and subscription metadata.
+          body:JSON.stringify({tier:tierName,annual:!!isAnnual,promoCode,attribution:(window.BDOC_Attribution&&window.BDOC_Attribution.flat())||{}})
         });
         let data=null;try{data=await res.json();}catch(_){}
         return data||{};

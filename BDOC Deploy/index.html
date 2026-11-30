@@ -193,6 +193,8 @@ if('serviceWorker' in navigator){
   window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
   plausible.init()
 </script>
+<!-- p225: remember the utm_* tags of the link that brought this visitor (localStorage only; sent with signup and checkout) -->
+<script src="js/bdoc-attribution.js?v=p225"></script>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/cesium/1.146.0/Widgets/widgets.css" rel="stylesheet">
 <!-- BDOC PHASE 2 TURN 2: inline style block extracted to css/bdoc.css (2026-04-22) -->
 <link rel="stylesheet" href="css/bdoc.css?v=p210">
@@ -447,7 +449,7 @@ if('serviceWorker' in navigator){
 </div>
 <!-- TOPBAR -->
 <div class="tb">
-<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p224</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
+<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p225</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
 <!-- MENU BAR (Google Earth-style) -->
 <div class="menu-bar" id="menuBar">
 <div class="menu-item">
@@ -1594,7 +1596,7 @@ if(!window.Cesium){
 <script src="js/data.js?v=p210"></script>
 <script src="js/osm-cables.js?v=p212"></script>
 <script src="js/aircraft-photo.js?v=p210"></script>
-<script src="js/auth.js?v=p223"></script>
+<script src="js/auth.js?v=p225"></script>
 <!-- p157: must load AFTER auth.js (needs window.BDOC_Auth.client) and BEFORE any
      layer module that fetches. Attaches the Supabase JWT to our own function
      calls so the server can enforce tier; see netlify/functions/_lib/guard.js. -->
@@ -3266,6 +3268,13 @@ function bdocPlayScanner(feedUrl,name){
 }
 // Phase 5C (2026-05-04): Changelog popup wired to top-bar BUILD pill — deploy verification at a glance.
 const _BDOC_CHANGELOG=[
+  {ver:'p225 (2026-11-30) — WHICH LINK BROUGHT EACH SIGNUP AND PAYER',items:[
+    'The tagged link a visitor arrived on (utm_source, medium, campaign, content, term) is remembered in their browser for 90 days: the first link that found them and the latest one',
+    'A new account carries those tags in its sign-up record, for email sign-up and Google sign-in',
+    'A checkout carries them in the Stripe session and subscription metadata, next to the account id',
+    'Plausible gets two new events, Signup and Checkout Complete, so the Campaigns report can show both by link',
+    'Same tags are remembered on /pricing and /vets, so a visitor who lands there and clicks a plan keeps their link'
+  ]},
   {ver:'p224 (2026-11-28) — WEATHER REBUILT, LIVE SATELLITES, COUNTY MAPS',items:[
     'Weather rebuilt: radar loop runs the last 70 minutes plus up to 6 hours of forecast radar, real lightning flashes from GOES, animated wind, AirNow air quality, the hurricane cone and track, and a forecast card on right-click',
     'Clouds is now a real infrared satellite loop: GOES-East, GOES-West and Himawari every 10 minutes, Meteosat hourly, plus Meteosat lightning and fire every 10 minutes over Europe and Africa',

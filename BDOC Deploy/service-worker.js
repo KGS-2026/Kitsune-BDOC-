@@ -3,7 +3,8 @@
 // Strategies: Cache-first for static assets, Stale-while-revalidate for API data.
 // Cache names include version so bumping SW_VERSION forces a cache refresh on deploy.
 
-const SW_VERSION = 'bdoc-v209';  // p221-p224: weather rebuilt (proxy-wx, wx-suite), live satellite loop (geosat), U.S. sensor layers (proxy-sensors), fused county maps (proxy-fused); js/bdoc-layer-meter.js ?v=p224; modules stay p212; bdoc-v208 left for p220
+const SW_VERSION = 'bdoc-v210';  // p225: link attribution (js/bdoc-attribution.js ?v=p225: utm_* tags kept in localStorage, sent with signup and Stripe Checkout); js/auth.js ?v=p225
+// (prev) const SW_VERSION = 'bdoc-v209';  // p221-p224: weather rebuilt (proxy-wx, wx-suite), live satellite loop (geosat), U.S. sensor layers (proxy-sensors), fused county maps (proxy-fused); js/bdoc-layer-meter.js ?v=p224; modules stay p212; bdoc-v208 left for p220
 // (prev) const SW_VERSION = 'bdoc-v207';  // p219: AIS behaviour events from the relay (went dark, possible ship-to-ship, impossible jump; tools/wire/lib/ais-behavior.js), cleaned in _lib/ais.js, served by proxy-ais, drawn under the vessels layer and searchable (type:event kind:dark)
 // (prev) const SW_VERSION = 'bdoc-v206';  // p218: radius alerts by Telegram, ntfy, email, Discord, Slack, signed webhook (Signal and SMS when switched on): js/bdoc-alerts.js ?v=p218, TEXT ME on search results, js/bdoc-analyst.js ?v=p218.
 // (prev) const SW_VERSION = 'bdoc-v205';  // p217: analyst core: BQL + plain-English queries over every live layer (js/bdoc-query.js, bdoc-ontology.js, bdoc-rules.js, bdoc-analyst.js ?v=p217), alert rules with history, case file export (GeoJSON/KML/CSV/Markdown); search bar geocodes on Enter only; kitsune-ai.js ?v=p217.
@@ -107,7 +108,8 @@ const STATIC_PRECACHE = [
   '/js/data.js?v=p210',
   '/js/osm-cables.js?v=p212',
   '/js/aircraft-photo.js?v=p210',
-  '/js/auth.js?v=p223',
+  '/js/auth.js?v=p225',
+  '/js/bdoc-attribution.js?v=p225',
   '/js/bdoc-auth-fetch.js?v=p212',
   '/js/filters.js?v=p154',
   '/js/kitsune-ai.js?v=p217',

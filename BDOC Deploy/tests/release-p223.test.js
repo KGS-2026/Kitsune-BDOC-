@@ -441,12 +441,17 @@ test('all four sensor layers are Operator in guard.js and js/auth.js; Recon is r
   }
   guard._memo.clear();
   global.fetch = stub([[/ndbc/, () => txt(NDBC_TXT)]]);
+  // p225: pin the clock to the fixture's evening. NDBC_TXT is dated 28 Nov ~21:00Z and
+  // proxy-sensors keeps 6 hours, so on the wall clock this test turned 502 on 29 Nov.
+  const realNow = Date.now; Date.now = () => Date.UTC(2026, 10, 28, 21, 40);
+  try {
   const recon = await P.handler({ httpMethod: 'GET', headers: asUser('recon'), queryStringParameters: { what: 'buoys' } }, {});
   assert.equal(recon.statusCode, 402);
   assert.equal(calls.length, 0);
   const op = await P.handler({ httpMethod: 'GET', headers: asUser('operator'), queryStringParameters: { what: 'buoys' } }, {});
   assert.equal(op.statusCode, 200);
   assert.equal(calls.length, 1);
+  } finally { Date.now = realNow; }
   const guest = await P.handler({ httpMethod: 'GET', headers: {}, queryStringParameters: { what: '__proto__' } }, {});
   assert.equal(guest.statusCode, 401, 'a prototype name is not a free layer');
 });
@@ -468,7 +473,7 @@ test('index.html: four layer rows, four layer flags, one toggle branch that lazy
 
 test('js/auth.js and the layer meter are re-versioned in the page and the service worker together', () => {
   const av = /src="js\/auth\.js\?v=(\w+)"/.exec(HTML)[1];
-  assert.equal(av, 'p223');
+  assert.ok(av >= 'p223', 'auth.js ?v=p223 or later');  // p225 bumped it for link attribution
   assert.ok(SW.includes(`'/js/auth.js?v=${av}',`));
   const mv = /src="js\/bdoc-layer-meter\.js\?v=(\w+)"/.exec(HTML)[1];
   assert.ok(mv >= 'p223', 'layer meter ?v=p223 or later');  // p224 bumped it again for proxy-fused
