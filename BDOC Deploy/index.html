@@ -39,9 +39,10 @@
 ║                                                          ║
 ║  MARCH 6TH DEPLOYMENT:                                   ║
 ║                                                          ║
-║  1. CESIUM TOKEN (3 min):                                ║
-║     → ion.cesium.com → Sign Up → Access Tokens → Copy    ║
-║     → Ctrl+F "YOUR_CESIUM_ION_TOKEN" below → Replace     ║
+║  1. MAP KEY (optional, p226):                            ║
+║     → No Cesium ion token any more (p226 removed it)     ║
+║     → ESRI_API_KEY in Netlify env = Esri maps; without   ║
+║       it the globe uses NASA + USGS maps                 ║
 ║                                                          ║
 ║  1b. NASA FIRMS KEY (2 min):                             ║
 ║     → firms.modaps.eosdis.nasa.gov/api/ → Request Key    ║
@@ -52,7 +53,7 @@
 ║     git commit -m "v4.0 baseline"                        ║
 ║                                                          ║
 ║  3. DEPLOY (5 min):                                      ║
-║     python deploy.py --cesium YOUR_TOKEN                  ║
+║     python deploy.py                                     ║
 ║     → Drag bdoc-deploy/ folder to app.netlify.com/drop   ║
 ║                                                          ║
 ║  4. STRIPE (15 min):                                     ║
@@ -449,7 +450,7 @@ if('serviceWorker' in navigator){
 </div>
 <!-- TOPBAR -->
 <div class="tb">
-<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p225</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
+<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p226</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
 <!-- MENU BAR (Google Earth-style) -->
 <div class="menu-bar" id="menuBar">
 <div class="menu-item">
@@ -618,13 +619,13 @@ if('serviceWorker' in navigator){
 <button class="bm-btn" data-bm="streets" onclick="setBasemap('streets')">Streets</button>
 <button class="bm-btn" data-bm="topo" onclick="setBasemap('topo')">Topo</button>
 </div>
-<div style="display:flex;gap:4px;padding:0 4px 4px 4px">
-<button class="bm-btn" id="btn3d" onclick="toggle3DBuildings()" style="flex:1">3D Buildings</button>
+<div style="display:flex;gap:4px;padding:0 4px 8px 4px">
+<button class="bm-btn" id="btn3d" hidden onclick="toggle3DBuildings()" style="flex:1" title="p226: off until BDOC has a commercial 3D map licence">3D Buildings</button>
 <button class="bm-btn" id="btnTerrain" onclick="toggle3DTerrain()" style="flex:1">3D Terrain</button>
 </div>
-<div style="display:flex;gap:4px;padding:0 4px 8px 4px">
+<!-- p226: row stays out of view while Google 3D is off (an inline display:flex would beat the hidden attribute) -->
+<div style="display:none;gap:4px;padding:0 4px 8px 4px">
 <button class="bm-btn" id="btnGoogle3d" hidden onclick="toggleGoogle3D()" style="flex:1;color:#4285F4;border-color:rgba(66,133,244,0.3)" title="Google Photorealistic 3D Tiles via Cesium Ion (asset 2275207). p210: hidden until the Cesium ion Commercial plan is active">3D Photo</button>
-<button class="bm-btn" id="btnIon2521176" onclick="toggleIon2521176()" style="flex:1;color:#a78bfa;border-color:rgba(167,139,250,0.3)" title="Cesium Ion asset 2521176">ION 2521176</button>
 </div>
 <div class="lg-title lg-collapse collapsed" onclick="togCat(this)">CONFLICTS <span class="lg-arrow">&#9660;</span></div>
 <div class="lg-group closed">
@@ -1602,7 +1603,7 @@ if(!window.Cesium){
      calls so the server can enforce tier; see netlify/functions/_lib/guard.js. -->
 <script src="js/bdoc-auth-fetch.js?v=p212"></script>
 <script src="js/bdoc-wire-boot.js?v=p160" defer></script>
-<script src="js/filters.js?v=p154"></script>
+<script src="js/filters.js?v=p226"></script>
 <!-- layers-military.js is lazy-loaded on first toggle of milbases (Phase 3 Turn 7) -->
 <!-- layers-airfields.js is lazy-loaded on first toggle of milairfields (Phase 3 Turn 6) -->
 <!-- layers-nuke.js is lazy-loaded on first toggle of nukes (Phase 3 Turn 5) -->
@@ -1628,9 +1629,9 @@ if(!window.Cesium){
 // ═══════════════════════════════════════════
 const CFG={
   version:'7.0.0',
-  keys:{
-    cesium:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJub25jZSI6IlJBRllubzR3Y3FWVW9VYUgiLCJqdGkiOiI2OGE1MTE0My0xMzNjLTRmNTAtYTUxYS0zOTM0NTUyN2JhZWIiLCJpZCI6Mzk2NzYzLCJzdWIiOiJGb3h1bml0MTAxIiwiaXNzIjoiaHR0cHM6Ly9hcGkuY2VzaXVtLmNvbSIsImF1ZCI6IkZveHVuaXQxMDFfZGVmYXVsdCIsImlhdCI6MTc5NTEyMzQ5NH0.Qra9l0L3MAmjAO6wXu7Zp3IvR6OEo_bI5hlEupju6jM',
-  },
+  // p226: the Cesium ion token that lived here is gone. Map keys are read on the server from
+  // Netlify environment variables (ESRI_API_KEY) and never sit in this file.
+  keys:{},
   refresh:{aircraft:60000,earthquakes:60000,fires:900000,cables:86400000,satellites:600000,health:60000,anomaly:45000},
   // Phase 16 (2026-05-13): expanded from 6 COCOMs to 12 zones for true global aircraft coverage.
   // adsb.lol has no rate limit on free tier; 12 regions × 60s refresh = 720 req/hr, well within bounds.
@@ -3268,6 +3269,13 @@ function bdocPlayScanner(feedUrl,name){
 }
 // Phase 5C (2026-05-04): Changelog popup wired to top-bar BUILD pill — deploy verification at a glance.
 const _BDOC_CHANGELOG=[
+  {ver:'p226 (2026-12-01) — MAPS FROM SOURCES BDOC MAY USE COMMERCIALLY',items:[
+    'The free Cesium ion token is gone from the page. Its terms are for non-commercial use, so ion terrain, OSM Buildings, the night-lights layer and asset 2521176 no longer load from it',
+    '3D Terrain now comes from AWS Terrain Tiles (free, commercial use allowed), with a flat globe if the tiles stop answering',
+    'Esri maps load only through BDOC’s own Esri key (ESRI_API_KEY in Netlify). Without the key the globe shows NASA Blue Marble with USGS imagery and topo maps over the United States',
+    'Country borders and names come from Natural Earth when there is no Esri key; Hillshade is drawn from the AWS terrain tiles; the mini-map and NVG city lights moved to NASA',
+    'The credit line on the globe names every map source in use. 3D Buildings stays off until BDOC has a commercial 3D map licence'
+  ]},
   {ver:'p225 (2026-11-30) — WHICH LINK BROUGHT EACH SIGNUP AND PAYER',items:[
     'The tagged link a visitor arrived on (utm_source, medium, campaign, content, term) is remembered in their browser for 90 days: the first link that found them and the latest one',
     'A new account carries those tags in its sign-up record, for email sign-up and Google sign-in',
@@ -7543,23 +7551,20 @@ function toggleCoordGrid(on){
   }
 }
 // ═══ LABELS OVERLAY (Road/Place names on satellite) ═══
-let _labelsLayers=[];
-function toggleLabelsOverlay(on){
+// p226: was two keyless server.arcgisonline.com reference layers, which Esri's terms don't allow
+// in a commercial app. Now Esri's imagery labels through BDOC's own key (ESRI_API_KEY), or, with
+// no key, a short note: the Borders layer still draws country lines and names from Natural Earth.
+let _labelsOverlay=null;
+async function toggleLabelsOverlay(on){
   if(!V)return;
-  if(on&&_labelsLayers.length===0){
-    // ESRI reference labels
-    const refP=new Cesium.UrlTemplateImageryProvider({url:'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',credit:'ESRI Reference',maximumLevel:19});
-    const refL=V.imageryLayers.addImageryProvider(refP);refL.alpha=0.8;refL._isBdocLabels=true;
-    // ESRI transportation (roads)
-    const roadP=new Cesium.UrlTemplateImageryProvider({url:'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',credit:'ESRI Transportation',maximumLevel:19});
-    const roadL=V.imageryLayers.addImageryProvider(roadP);roadL.alpha=0.55;roadL._isBdocLabels=true;
-    _labelsLayers=[refL,roadL];
-    af('var(--kf)','Place labels + roads enabled');
-  }else if(!on&&_labelsLayers.length>0){
-    _labelsLayers.forEach(l=>{try{V.imageryLayers.remove(l)}catch(x){}});
-    _labelsLayers=[];
-    af('var(--t3)','Place labels disabled');
-  }
+  if(!window.BDOCBasemap){af('var(--yl)','Place labels: map module not loaded');return}
+  if(!_labelsOverlay)_labelsOverlay=BDOCBasemap.createLabelsOverlay(Cesium,V);
+  try{
+    const r=await _labelsOverlay.set(!!on);
+    if(on&&r==='esri')af('var(--kf)','Place labels enabled (Esri)');
+    else if(on)af('var(--yl)','Place labels need BDOC’s Esri map key. Country lines and names stay on through the Borders layer.');
+    else af('var(--t3)','Place labels disabled');
+  }catch(e){console.warn('[BDOC] labels overlay',e);af('var(--rd)','Place labels failed to load')}
 }
 // ═══ SETTINGS PANEL ═══
 function toggleSettings(){
@@ -7719,15 +7724,13 @@ function updateOverviewMap(){
   const carto=V.camera.positionCartographic;
   const lat=Cesium.Math.toDegrees(carto.latitude);
   const lon=Cesium.Math.toDegrees(carto.longitude);
-  // Use OSM static tile as mini-map
   const z=Math.min(8,Math.max(2,Math.floor(16-Math.log2(carto.height/500))));
   const x=Math.floor((lon+180)/360*Math.pow(2,z));
   const y=Math.floor((1-Math.log(Math.tan(carto.latitude)+1/Math.cos(carto.latitude))/Math.PI)/2*Math.pow(2,z));
-  // P77: was tile.openstreetmap.org, which now returns a "403 Access blocked"
-  // IMAGE (HTTP 200) for clients that don't follow its UA/Referer policy — so
-  // this mini-map rendered the block notice instead of a map. ESRI Canvas is
-  // keyless and has no such policy.
-  el.innerHTML='<img src="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/'+z+'/'+y+'/'+x+'" style="width:100%;height:100%;object-fit:cover;filter:brightness(0.9) saturate(0.6)" loading="lazy"><div class="ov-dot"></div><div class="ov-label">'+lat.toFixed(1)+'° '+lon.toFixed(1)+'°</div>';
+  // P77 moved this off tile.openstreetmap.org; p226 moves it off Esri's keyless server.arcgisonline.com
+  // (not allowed in a commercial app). Esri dark gray through BDOC's key when set, else NASA Blue Marble.
+  const src=window.BDOCBasemap?BDOCBasemap.miniMapUrl(z,x,y,BDOCBasemap.esriState()):'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_NextGeneration/default/default/GoogleMapsCompatible_Level8/'+z+'/'+y+'/'+x+'.jpg';
+  el.innerHTML='<img src="'+src+'" alt="" style="width:100%;height:100%;object-fit:cover;filter:brightness(0.9) saturate(0.6)" loading="lazy"><div class="ov-dot"></div><div class="ov-label">'+lat.toFixed(1)+'° '+lon.toFixed(1)+'°</div>';
 }
 // ═══════════════════════════════════════════
 // BATTLE TRACKING MODE — NATO APP-6 Tactical Graphics
@@ -11649,23 +11652,22 @@ async function loadVolcanoes(){
   }catch(e){console.error('[Volcanoes]',e.message);af('var(--rd)','Volcanoes: GDACS fetch failed — '+esc(e.message))}
 }
 
-// ═══ HILLSHADE TERRAIN (ESRI World Hillshade) ═══
+// ═══ HILLSHADE TERRAIN ═══
+// p226: was Esri's keyless World_Hillshade service (not allowed in a commercial app). Now shaded
+// in the browser from the same free AWS Terrain Tiles that feed 3D Terrain.
 let _hillshadeLayer=null;
-async function toggleHillshade(on){
+function toggleHillshade(on){
   if(on&&!_hillshadeLayer){
-    // ArcGisMapServerImageryProvider: try modern .fromUrl() first (Cesium 1.104+), fallback to legacy constructor
+    if(!window.BDOCBasemap){af('var(--rd)','Hillshade: map module not loaded');return}
     let provider;
-    try{
-      if(Cesium.ArcGisMapServerImageryProvider.fromUrl){
-        provider=await Cesium.ArcGisMapServerImageryProvider.fromUrl('https://services.arcgisonline.com/arcgis/rest/services/Elevation/World_Hillshade/MapServer');
-      }else{
-        provider=new Cesium.ArcGisMapServerImageryProvider({url:'https://services.arcgisonline.com/arcgis/rest/services/Elevation/World_Hillshade/MapServer'});
-      }
-    }catch(e){console.warn('[BDOC] Hillshade provider failed:',e);af('var(--rd)','Hillshade: provider init failed');return}
+    try{provider=BDOCBasemap.createHillshadeProvider(Cesium)}
+    catch(e){console.warn('[BDOC] Hillshade provider failed:',e);af('var(--rd)','Hillshade: provider init failed');return}
     _hillshadeLayer=V.imageryLayers.addImageryProvider(provider);
     _hillshadeLayer.alpha=0.45;
-    V.imageryLayers.lower(_hillshadeLayer);
-    af('#aaaaaa','Hillshade terrain overlay enabled (ESRI)');
+    // Sit just above the base map, under labels and data overlays.
+    let i=V.imageryLayers.indexOf(_hillshadeLayer);
+    while(i>0&&!V.imageryLayers.get(i-1)._isBaseLayer){V.imageryLayers.lower(_hillshadeLayer);i--}
+    af('#aaaaaa','Hillshade terrain overlay enabled (AWS terrain tiles)');
   }else if(!on&&_hillshadeLayer){
     V.imageryLayers.remove(_hillshadeLayer);_hillshadeLayer=null;
   }
@@ -13951,7 +13953,9 @@ WiresharkBridge.connect = async function() {
 })();
 </script>
 <!-- Cesium init MUST load AFTER inline shell so CFG and `let V` are defined -->
-<script src="js/cesium-init.js?v=p210"></script>
+<!-- p226: map sources (Esri with BDOC's key, else NASA GIBS + USGS; AWS terrain; Natural Earth borders). Loads before cesium-init, which reads window.BDOCBasemap. -->
+<script src="js/bdoc-basemap.js?v=p226"></script>
+<script src="js/cesium-init.js?v=p226"></script>
 <script src="js/deeplink.js?v=p206c"></script>
 <!-- P119: Section 508 / WCAG 2.1 AA remediation pass. Runtime-labels the 40+ layer
      switches, panels, buttons and the live intel feed; adds h1, skip link, focus
@@ -14482,7 +14486,7 @@ window.spotifyLogin=spotifyLogin;window.spotifyLogout=spotifyLogout;window.spLoa
 <script src="js/bdoc-offline-hud.js?v=p158f"></script>
 <!-- p178: every floating box / pop-up drags by its title bar; a covered box comes to the front when pressed -->
 <script src="js/bdoc-float.js?v=p186"></script>
-<script src="js/bdoc-layer-meter.js?v=p224"></script>
+<script src="js/bdoc-layer-meter.js?v=p226"></script>
 <!-- p213: FEEDS strip, last good pull per source (/.netlify/functions/feed-health) -->
 <script src="js/bdoc-feed-health.js?v=p213"></script>
 <script src="js/bdoc-layer-cull.js?v=p206"></script>

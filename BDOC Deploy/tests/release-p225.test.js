@@ -104,8 +104,9 @@ test('pages: index loads attribution right after Plausible and before auth.js; /
 
 test('versions: SW bdoc-v210 with v209 kept as prev, pill p225, changelog p225 first', () => {
   assert.equal((SW.match(/^const SW_VERSION = /gm) || []).length, 1);
-  assert.match(SW, /^const SW_VERSION = 'bdoc-v210';  \/\/ p225:[^\n]*\n\/\/ \(prev\) const SW_VERSION = 'bdoc-v209';  \/\/ p221-p224:/m);
-  assert.match(HTML, /id="bdocBuildPill"[^>]*>BUILD p225<\/span>/);
+  // p226: later releases move these on; v210 stays as p225's line (or its (prev) line), the pill p225 or later
+  assert.match(SW, /^(?:\/\/ \(prev\) )?const SW_VERSION = 'bdoc-v210';  \/\/ p225:[^\n]*\n\/\/ \(prev\) const SW_VERSION = 'bdoc-v209';  \/\/ p221-p224:/m);
+  assert.match(HTML, /id="bdocBuildPill"[^>]*>BUILD p2(?:2[5-9]|[3-9]\d)<\/span>/);
   const c25 = HTML.indexOf("{ver:'p225 (2026-11-30) — "), c24 = HTML.indexOf("{ver:'p224 ");
   assert.ok(c25 > 0 && c25 < c24, 'p225 entry first');
   const entry = HTML.slice(c25, HTML.indexOf(']}', c25));

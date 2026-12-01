@@ -204,7 +204,9 @@ test('Google 3D Photo off and hidden; map credit bar visible; Esri and OSM credi
   assert.match(CI, /if\(!GOOGLE3D_ENABLED\)\{af\(/);
   assert.match(HTML, /<button class="bm-btn" id="btnGoogle3d" hidden /);
   assert.ok(!/creditContainer:document\.createElement/.test(CI));
-  assert.match(CI, /new Cesium\.Credit\('Powered by <a href="https:\/\/www\.esri\.com\/"[^']*OpenStreetMap contributors<\/a>',true\)/);
+  // p226: the fixed Esri/OSM line went with Esri's keyless basemaps; the credit now names the map in use
+  // (BDOCBasemap.setCredit, checked in tests/release-p226.test.js).
+  assert.match(CI, /new Cesium\.Credit\('Powered by <a href="https:\/\/www\.esri\.com\/"[^']*OpenStreetMap contributors<\/a>',true\)|_BM\.setCredit\(Cesium,V,'base',_BM\.CREDIT\.nasa\)/);
   assert.match(CSS, /\.cesium-viewer-bottom\{display:block!important;/);
   assert.ok(!/\.cesium-viewer-bottom,[^{]*\{display:none/.test(CSS), 'credits are not hidden');
   assert.match(HTML, /id="navCredit"[^>]*>Routes: <a href="https:\/\/project-osrm\.org\/"/);

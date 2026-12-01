@@ -79,6 +79,14 @@ here, update §1 so Hermes knows where you left off.
 
 ## 1. WHERE HERMES LEFT OFF (2026-11-11)
 
+### Claude Code — p226 Maps from sources BDOC may use commercially (2026-12-01) — **pushed to `main` 2026-12-01 on Travon's "deploy"**, SW `bdoc-v211`, BUILD p226
+- Removed the free (non-commercial) Cesium ion token (`CFG.keys.cesium`, now `keys:{}`) and every keyless Esri basemap URL. `Cesium.Ion.defaultAccessToken` and `ArcGisMapService.defaultAccessToken` are blanked at boot so Cesium's own demo tokens are never used.
+- New `js/bdoc-basemap.js` (UMD, tested in node): 3D terrain = own TerrainProvider on AWS Terrain Tiles terrarium PNGs (z0-15, clamped at sea level, flat globe back after 8 errors in 30 s); base map = Esri Location Platform when `ESRI_API_KEY` is set in Netlify (served by `config.js`, referrer-locked to kgsbdoc.netlify.app, PAYG off), else NASA GIBS Blue Marble + USGS National Map over the US; borders = Esri labels (keyed) or Natural Earth 1:50m (`data/borders-ne50m.json`); hillshade drawn from the AWS tiles; mini-map Esri dark gray (keyed) or GIBS; NVG lights = GIBS VIIRS (two layer names tried).
+- OSM 3D Buildings, Google 3D tiles and ion asset 2521176 are off (need Cesium ion Commercial, $149/mo). OpenTopoMap and CARTO rows gone from `sources.html`; AWS terrain credit list at `/sources.html#terrain`.
+- SW passes Esri tile hosts through (not cached), caches AWS terrain tiles. Layer meter knows the new hosts. Tests: `tests/release-p226.test.js` (27); p210/p225 pins loosened.
+- Not verifiable from the build sandbox: GIBS night layer names, USGS tiles, Esri static style names, browser render. Check on the live site.
+- Travon's steps: optional Esri key (`/mnt/project-files/bdoc/BDOC_esri_key_sheet.md`), then regenerate the ion Default Token now that nothing uses it (Hermes flags, Travon rotates).
+
 ### Claude Code — p225 Which link brought each signup and payer (2026-11-30) — **branch `claude/p225-link-attribution` (on top of p224), NOT live; deploys on Travon's word**
 - `js/bdoc-attribution.js` (loaded on `/`, `/pricing`, `/vets`): keeps the `utm_source/medium/campaign/content/term` of the visit, first link and latest link, in localStorage `bdoc_attr_v1` for 90 days. Values cleaned to `[a-z0-9._~-]`, 64 chars. No network calls, never rewrites the address bar.
 - Sign-up: email sign-up sends the tags in Supabase `user_metadata` with phone and consent; a new Google account (under 24 h, not tagged yet) gets them once via `updateUser` after its first session. No schema change. Plausible `Signup` event (props `method`).

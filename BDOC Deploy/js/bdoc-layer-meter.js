@@ -150,6 +150,9 @@
     [/proxy-fused\?what=counties/, ['countyrisk']],  // p224
     [/proxy-fused\?what=roads/, ['roadwx']],
     [/proxy-fused\?what=flood/, ['floodrisk']],
+    // p226: the base map's own tiles (Esri with BDOC's key, AWS terrain, USGS) count as "Map and app", ahead of
+    // the broad arcgis.com rule below, which would otherwise pin Esri's basemap service on the infrastructure layers.
+    [/ibasemaps-api\.arcgis\.com|static-map-tiles-api\.arcgis\.com|basemaps-api\.arcgis\.com|elevation-tiles-prod|basemap\.nationalmap\.gov/, []],
     [/sentinel|copernicus|BlueMarble_NextGeneration/, ['sentinel']],  // p214: the satellite mosaic is NASA GIBS Blue Marble
     [/services\d*\.arcgis\.com|arcgis\.com\/arcgis\/rest|\/FeatureServer|\/MapServer\/\d/, ['volcanoes', 'gridinfra', 'substations', 'pipelines', 'metar', 'dartbuoys', 'fireperims', 'powerplants', 'oilgas']]
   ];

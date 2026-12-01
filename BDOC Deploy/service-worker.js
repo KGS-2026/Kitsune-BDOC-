@@ -3,7 +3,8 @@
 // Strategies: Cache-first for static assets, Stale-while-revalidate for API data.
 // Cache names include version so bumping SW_VERSION forces a cache refresh on deploy.
 
-const SW_VERSION = 'bdoc-v210';  // p225: link attribution (js/bdoc-attribution.js ?v=p225: utm_* tags kept in localStorage, sent with signup and Stripe Checkout); js/auth.js ?v=p225
+const SW_VERSION = 'bdoc-v211';  // p226: map sources commercial-OK: Cesium ion token and ion assets gone, Esri keyless basemaps gone; js/bdoc-basemap.js ?v=p226 (Esri via ESRI_API_KEY, else NASA GIBS + USGS; AWS Terrain Tiles; Natural Earth borders in /data/borders-ne50m.json), cesium-init.js / filters.js / bdoc-layer-meter.js ?v=p226; Esri tile requests pass straight to the network (their URLs carry the key)
+// (prev) const SW_VERSION = 'bdoc-v210';  // p225: link attribution (js/bdoc-attribution.js ?v=p225: utm_* tags kept in localStorage, sent with signup and Stripe Checkout); js/auth.js ?v=p225
 // (prev) const SW_VERSION = 'bdoc-v209';  // p221-p224: weather rebuilt (proxy-wx, wx-suite), live satellite loop (geosat), U.S. sensor layers (proxy-sensors), fused county maps (proxy-fused); js/bdoc-layer-meter.js ?v=p224; modules stay p212; bdoc-v208 left for p220
 // (prev) const SW_VERSION = 'bdoc-v207';  // p219: AIS behaviour events from the relay (went dark, possible ship-to-ship, impossible jump; tools/wire/lib/ais-behavior.js), cleaned in _lib/ais.js, served by proxy-ais, drawn under the vessels layer and searchable (type:event kind:dark)
 // (prev) const SW_VERSION = 'bdoc-v206';  // p218: radius alerts by Telegram, ntfy, email, Discord, Slack, signed webhook (Signal and SMS when switched on): js/bdoc-alerts.js ?v=p218, TEXT ME on search results, js/bdoc-analyst.js ?v=p218.
@@ -91,7 +92,7 @@ const STATIC_PRECACHE = [
   '/js/bdoc-link-manager.js?v=p156d',
   '/js/bdoc-offline-hud.js?v=p158f',
   '/js/bdoc-float.js?v=p186',
-  '/js/bdoc-layer-meter.js?v=p224',
+  '/js/bdoc-layer-meter.js?v=p226',
   '/js/bdoc-feed-health.js?v=p213',
   '/js/bdoc-layer-cull.js?v=p206',
   '/js/bdoc-lite.js?v=p216',
@@ -111,7 +112,7 @@ const STATIC_PRECACHE = [
   '/js/auth.js?v=p225',
   '/js/bdoc-attribution.js?v=p225',
   '/js/bdoc-auth-fetch.js?v=p212',
-  '/js/filters.js?v=p154',
+  '/js/filters.js?v=p226',
   '/js/kitsune-ai.js?v=p217',
   '/js/bdoc-query.js?v=p217',
   '/js/bdoc-ontology.js?v=p217',
@@ -119,7 +120,9 @@ const STATIC_PRECACHE = [
   '/js/bdoc-analyst.js?v=p218',
   '/js/bdoc-alerts.js?v=p218',
   '/js/bdoc-atak.js?v=p186',
-  '/js/cesium-init.js?v=p210',
+  '/js/bdoc-basemap.js?v=p226',
+  '/js/cesium-init.js?v=p226',
+  '/data/borders-ne50m.json?v=p226',
   '/js/deeplink.js?v=p206c',
   // p186: loaded by a <script> tag in index.html but never listed here, so the durable offline cache
   // did not hold them after an update (only the ordinary browser HTTP cache did). tests/release-p186.test.js
@@ -163,6 +166,14 @@ const TILE_HOSTS = [
   'c.tile.openstreetmap.org',
   'tile.openstreetmap.org',
   'stamen-tiles.a.ssl.fastly.net',
+];
+
+// p226: Esri hosts the base map talks to with BDOC's key (see js/bdoc-basemap.js). Never cached here.
+const ESRI_TILE_HOSTS = [
+  'ibasemaps-api.arcgis.com',
+  'static-map-tiles-api.arcgis.com',
+  'basemaps-api.arcgis.com',
+  'basemapstyles-api.arcgis.com',
 ];
 
 // ── Install: pre-cache all static assets ────────────────────────────────────
@@ -241,6 +252,9 @@ self.addEventListener('fetch', event => {
   // secret Realtime topic on disk. /api/wire is the same function via the /api/* rewrite.
   if (url.origin === self.location.origin &&
       (url.pathname === '/.netlify/functions/wire' || url.pathname === '/api/wire')) return;
+  // p226: Esri basemap tiles carry BDOC's Esri key in the URL. A bare return keeps them out of Cache
+  // Storage (no key on disk, and no stored copies of Esri's tiles), so the browser fetches them as usual.
+  if (ESRI_TILE_HOSTS.includes(url.hostname)) return;
 
   // HTML / navigation — NETWORK-FIRST so a new deploy is seen immediately
   // (cache-first on index.html was why fresh deploys required 2 reloads / never showed).
@@ -265,6 +279,7 @@ self.addEventListener('fetch', event => {
 
   // Map tiles — Cache-first with large tile cache
   if (TILE_HOSTS.some(h => url.hostname.includes(h)) ||
+      url.pathname.startsWith('/elevation-tiles-prod/terrarium/') ||   // p226: AWS Terrain Tiles (fixed elevation tiles)
       url.pathname.match(/\/tile\/\d+\/\d+\/\d+\.(png|jpg|jpeg|webp)/)) {
     event.respondWith(cacheFirst(event.request, TILE_CACHE));
     return;

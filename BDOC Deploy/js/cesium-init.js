@@ -70,15 +70,19 @@ window.BDOC_DDTD=(function(){
   });
   return p;
 })();
-Cesium.Ion.defaultAccessToken=CFG.keys.cesium;
+// p226: no Cesium ion. The free ion plan is for personal, non-commercial use, and the token used to sit
+// in index.html. CesiumJS also ships Cesium's own demo ion and ArcGIS tokens as defaults; both are
+// blanked so no layer can quietly fall back to them. Map sources: js/bdoc-basemap.js.
+try{Cesium.Ion.defaultAccessToken='';if(Cesium.ArcGisMapService)Cesium.ArcGisMapService.defaultAccessToken=''}catch(_){}
+const _BM=window.BDOCBasemap||null;
 try{
-V=new Cesium.Viewer('cesiumContainer',{animation:false,baseLayerPicker:false,fullscreenButton:false,vrButton:false,geocoder:false,homeButton:false,infoBox:true,sceneModePicker:false,selectionIndicator:true,timeline:false,navigationHelpButton:false,contextOptions:{webgl:{preserveDrawingBuffer:true}},baseLayer:new Cesium.ImageryLayer(new Cesium.UrlTemplateImageryProvider({url:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",credit:"ESRI",maximumLevel:19}))});
+V=new Cesium.Viewer('cesiumContainer',{animation:false,baseLayerPicker:false,fullscreenButton:false,vrButton:false,geocoder:false,homeButton:false,infoBox:true,sceneModePicker:false,selectionIndicator:true,timeline:false,navigationHelpButton:false,contextOptions:{webgl:{preserveDrawingBuffer:true}},baseLayer:new Cesium.ImageryLayer(new Cesium.UrlTemplateImageryProvider({url:_BM?_BM.GIBS_BMNG:'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_NextGeneration/default/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpg',maximumLevel:8}))});
 // p210: the credit bar is back. It used to go into a detached <div> (and css hid .cesium-viewer-bottom),
-// so no map credit ever showed. Cesium ion's terms need its logo on screen, Esri needs "Powered by
-// Esri" plus source credits, OSM needs its credit. Cesium's own bar shows the ion logo and a
-// "Data attribution" link listing every active layer's credit; this static line keeps the base map
-// credits on screen at all times.
-try{const _p210Credit=new Cesium.Credit('Powered by <a href="https://www.esri.com/" target="_blank" rel="noopener">Esri</a> \u00B7 Imagery: Esri, Maxar, Earthstar Geographics, GIS User Community \u00B7 Map data \u00A9 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>',true);const _cd=V.creditDisplay;(_cd.addStaticCredit||_cd.addDefaultCredit).call(_cd,_p210Credit)}catch(_ce){console.warn('[BDOC] credit line',_ce)}
+// so no map credit ever showed. Cesium's own bar shows its logo and a "Data attribution" link
+// listing every active layer's credit.
+// p226: the credit line now names whatever the map is drawn from (Esri, NASA/USGS, Natural Earth,
+// AWS Terrain Tiles) and changes with it; js/bdoc-basemap.js keeps one on-screen credit per source.
+try{if(_BM)_BM.setCredit(Cesium,V,'base',_BM.CREDIT.nasa)}catch(_ce){console.warn('[BDOC] credit line',_ce)}
 const s=V.scene;
 // ── P119: ADAPTIVE RENDER GOVERNOR ──────────────────────────────
 // Teardown finding: scene.requestRenderMode was false, so Cesium redrew at full
@@ -554,9 +558,9 @@ console.log('[BDOC] HD Milky Way skybox v2 — 6 faces @ '+SZ+'px, 60k+ stars/fa
     if(!_gl){
       _why='WebGL is not available in this browser';
       _fix='Enable hardware acceleration, or update your graphics driver.';
-    }else if(/ion|token|401|403|unauthor/i.test(_msg)){
-      _why='Cesium ion rejected the access token';
-      _fix='Generate a new token at ion.cesium.com and update CFG.keys.cesium.';
+    }else if(/token|401|403|unauthor/i.test(_msg)){
+      _why='A map service refused the request';
+      _fix='Check ESRI_API_KEY in the Netlify settings, or remove it to use the NASA/USGS maps.';
     }else if(/memory|out of|allocat|texture|context lost/i.test(_msg)){
       _why='Ran out of GPU/graphics memory while building the scene';
       _fix='Close other tabs and reload. Low-memory devices fall back automatically.';
@@ -591,17 +595,11 @@ Object.assign(il,window.BDOC_SAT_GRADE);
 // var (not let): setBasemap() lives in a sibling try{} block and needs access — let would block-scope these
 var _bordersLayer=null,_labelsLayer=null;
 (function initBordersOverlay(){
-  // CartoDB Dark Labels — thin clean white text on satellite, @2x retina, NO stacking
-  const labelsProvider=new Cesium.UrlTemplateImageryProvider({
-    url:'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-    credit:'CartoDB',maximumLevel:18
-  });
-  _labelsLayer=V.imageryLayers.addImageryProvider(labelsProvider);
-  _labelsLayer._isBordersOverlay=true;
-  _labelsLayer.alpha=1.0;
-  // Phase 15 fix (2026-05-13): togLy('borders') was reading _bordersLayer which was always null,
-  // so the BORDERS toggle did nothing. Alias both to the same CartoDB layer (dark_only_labels
-  // contains country/state outlines AND city labels — one layer, both purposes).
+  // p226: was Esri's keyless World_Boundaries_and_Places tiles. Now one object with .show: Esri's
+  // imagery labels when ESRI_API_KEY is set, Natural Earth borders and country names without it.
+  // On by default, as before; setBasemap() applies the BORDERS toggle once the user changes map.
+  if(!_BM)return;
+  _labelsLayer=_BM.createBorders(Cesium,V);
   _bordersLayer=_labelsLayer;
 })();
 // ── P119: FIRST-PAINT FIX — no more black sphere ────────────────
@@ -671,7 +669,6 @@ var _bordersLayer=null,_labelsLayer=null;
           console.warn('[BDOC] Removing last 3D tileset to recover:',p);
           try{
             if(typeof _google3dOn!=='undefined'&&_googleTileset===p){_google3dOn=false;_googleTileset=null;const b=document.getElementById('btnGoogle3d');if(b)b.classList.remove('bm-active')}
-            if(typeof _ion2521176On!=='undefined'&&_ion2521176Tileset===p){_ion2521176On=false;_ion2521176Tileset=null;const b=document.getElementById('btnIon2521176');if(b)b.classList.remove('bm-active')}
             if(typeof _3dBuildingsOn!=='undefined'&&_buildingsTileset===p){_3dBuildingsOn=false;_buildingsTileset=null;const b=document.getElementById('btn3d');if(b)b.classList.remove('bm-active')}
           }catch(_){}
           prims.remove(p);
@@ -1087,8 +1084,8 @@ try{
 let _currentBasemap='satellite';
 // ── P77 BASEMAP FIX ─────────────────────────────────────────────────────────
 // Two providers were serving BLOCK TILES, not imagery. This is the real source
-// of the "API KEY REQUIRED" text tiled across the globe — NOT the Cesium token
-// (which is valid: api.cesium.com/v1/me -> 200).
+// of the "API KEY REQUIRED" text tiled across the globe (not the Cesium token, which
+// p226 removed along with every ion asset).
 //
 //   basemaps.cartocdn.com  -> 256x256 PNG reading "API KEY REQUIRED
 //                             carto.com/basemaps/apikey". Carto ended keyless
@@ -1099,114 +1096,112 @@ let _currentBasemap='satellite';
 //                             User-Agent or Referer. Verified: the same URL
 //                             with a UA returns real, varied tiles.
 //
-// Replacements are ESRI Canvas basemaps: keyless, no attribution key, same
-// visual role, and verified to return distinct real tiles per coordinate.
+// P77's replacements were Esri's keyless server.arcgisonline.com basemaps. p226: Esri licenses those
+// only through an ArcGIS account and access token, so the styles below now come from
+// js/bdoc-basemap.js: Esri (static basemap tiles + World Imagery) when ESRI_API_KEY is set in
+// Netlify, otherwise public-domain NASA Blue Marble worldwide with USGS National Map imagery/topo
+// over the U.S. OpenTopoMap (a volunteer server) is gone from Terrain: Esri Outdoor, or USGS Topo,
+// with hillshade drawn from the AWS terrain tiles. Each entry is the colour grade for that style.
 const BASEMAPS={
-  dark:{url:'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',credit:'ESRI Dark Gray Canvas',brightness:1.15,contrast:1.2,saturation:0.5},
-  satellite:Object.assign({type:'arcgis',credit:'ESRI World Imagery'},window.BDOC_SAT_GRADE),
-  hybrid:Object.assign({type:'arcgis_labels',credit:'ESRI + OSM Labels'},window.BDOC_SAT_GRADE),
+  dark:{brightness:1.15,contrast:1.2,saturation:0.5},
+  satellite:Object.assign({},window.BDOC_SAT_GRADE),
+  hybrid:Object.assign({},window.BDOC_SAT_GRADE),
   // P154: light basemaps flagged isLight (bloom off) and toned ~10% down so labels and
   // roads keep contrast instead of clipping to white under the sun lighting.
-  terrain:{url:'https://tile.opentopomap.org/{z}/{x}/{y}.png',credit:'OpenTopoMap',brightness:0.92,contrast:1.08,saturation:0.85,gamma:1.05,isLight:true,maximumLevel:17},
-  streets:{url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',credit:'ESRI World Street Map',brightness:0.88,contrast:1.12,saturation:1.05,gamma:1.08,isLight:true,maximumLevel:19},
-  topo:{url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',credit:'ESRI World Topo',brightness:0.9,contrast:1.12,saturation:0.95,gamma:1.06,isLight:true,maximumLevel:19}
+  terrain:{brightness:0.92,contrast:1.08,saturation:0.85,gamma:1.05},
+  streets:{brightness:0.88,contrast:1.12,saturation:1.05,gamma:1.08},
+  topo:{brightness:0.9,contrast:1.12,saturation:0.95,gamma:1.06}
 };
-function setBasemap(name){
-  if(!V||!BASEMAPS[name])return;
-  const bm=BASEMAPS[name];
-  const il2=V.imageryLayers;
-  // Remove the tagged base layer (not by index — other layers may have shifted it)
-  for(let i=0;i<il2.length;i++){if(il2.get(i)._isBaseLayer){il2.remove(il2.get(i));break}}
-  // Also remove any existing label overlays (prevents duplicate labels on repeated hybrid clicks)
-  for(let i=il2.length-1;i>=0;i--){if(il2.get(i)._isLabelsOverlay){il2.remove(il2.get(i))}}
-  // Hide persistent labels when hybrid adds its own (prevent double); restore on other basemaps
-  if(_labelsLayer){
-    if(bm.type==='arcgis_labels'){_labelsLayer.show=false}
-    else{_labelsLayer.show=layers.borders}
-  }
-  if(_bordersLayer){
-    if(bm.type==='arcgis_labels'){_bordersLayer.show=false}
-    else{_bordersLayer.show=layers.borders}
-  }
-  let provider;
-  if(bm.type==='arcgis'||bm.type==='arcgis_labels'){
-    provider=new Cesium.UrlTemplateImageryProvider({url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',credit:bm.credit,maximumLevel:19});
-  }else{
-    provider=new Cesium.UrlTemplateImageryProvider({url:bm.url,credit:bm.credit,maximumLevel:bm.maximumLevel||19});
-  }
-  const newLayer=il2.addImageryProvider(provider);
-  il2.lowerToBottom(newLayer);
-  newLayer._isBaseLayer=true; // Tag for future removal
-  newLayer.brightness=bm.brightness;newLayer.contrast=bm.contrast;newLayer.saturation=bm.saturation;
-  if(bm.gamma)newLayer.gamma=bm.gamma; // p68 color grade support
-  if(bm.type==='arcgis_labels'){
-    // ESRI reference overlay — white state/country borders + city labels on satellite
-    const refProvider=new Cesium.UrlTemplateImageryProvider({url:'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',credit:'ESRI Reference',maximumLevel:19});
-    const refLayer=il2.addImageryProvider(refProvider);
-    refLayer._isLabelsOverlay=true;
-    refLayer.alpha=0.85;
-    // ESRI transportation overlay — highways/roads
-    const roadsProvider=new Cesium.UrlTemplateImageryProvider({url:'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',credit:'ESRI Transportation',maximumLevel:19});
-    const roadsLayer=il2.addImageryProvider(roadsProvider);
-    roadsLayer._isLabelsOverlay=true;
-    roadsLayer.alpha=0.6;
-  }
-  // Adjust globe styling for light vs dark basemaps
-  const isDark=(name==='dark'||bm.isDark);
-  V.scene.backgroundColor=isDark?Cesium.Color.fromCssColorString('#0a0e1a'):Cesium.Color.fromCssColorString('#1a2332');
-  V.scene.globe.baseColor=isDark?Cesium.Color.fromCssColorString('#121830'):Cesium.Color.fromCssColorString('#2a3a4a');
-  // Update button states
+let _basemapSeq=0;
+function _bmEsriFailed(){
+  // Esri tiles kept failing (bad or restricted key, quota, outage): the rest of this visit uses the
+  // NASA/USGS map, and the borders layer moves to Natural Earth.
+  if(!window.BDOCBasemap)return;
+  BDOCBasemap.markEsriFailed();
+  af('var(--yl)','Esri map tiles are not loading; switched to the NASA/USGS map');
+  setBasemap(_currentBasemap,{quiet:true});
+  try{if(_bordersLayer&&_bordersLayer.useSource)_bordersLayer.useSource(null)}catch(_){}
+}
+function setBasemap(name,opt){
+  if(!V||!BASEMAPS[name]||!window.BDOCBasemap)return;
+  const BM=window.BDOCBasemap,quiet=!!(opt&&opt.quiet);
+  const plan=BM.basePlan(name,BM.esriState());
+  if(!plan)return;
+  const seq=++_basemapSeq;
+  _currentBasemap=name;
   document.querySelectorAll('.bm-btn').forEach(b=>b.classList.remove('bm-active'));
   const activeBtn=document.querySelector(`.bm-btn[data-bm="${name}"]`);
   if(activeBtn)activeBtn.classList.add('bm-active');
-  _currentBasemap=name;
-  window._bdocBloomOff=!!bm.isLight;
-  try{if(window._bdocRetuneBloom)window._bdocRetuneBloom()}catch(_){}
-  try{window.BDOCRender&&window.BDOCRender.kick()}catch(_){}
-  EventLog.add('info',`Basemap: ${name.charAt(0).toUpperCase()+name.slice(1)}`);
-  af('var(--bl)',`Map style: ${name.toUpperCase()}`);
+  // Build the new layers first and swap after, so the old map stays up while Esri's service
+  // description loads. A newer click wins: stale builds remove their own layers.
+  BM.addBaseLayers(Cesium,V,plan,_bmEsriFailed).then(res=>{
+    const il2=V.imageryLayers;
+    if(seq!==_basemapSeq){res.layers.forEach(l=>{try{il2.remove(l)}catch(_){}});return}
+    for(let i=il2.length-1;i>=0;i--){const l=il2.get(i);if((l._isBaseLayer||l._isLabelsOverlay)&&res.layers.indexOf(l)<0)il2.remove(l)}
+    const g=BASEMAPS[name];
+    res.layers.forEach(l=>{
+      if(!l._isBaseLayer||l._bdocGraded)return;
+      if(typeof g.brightness==='number')l.brightness=g.brightness;
+      if(typeof g.contrast==='number')l.contrast=g.contrast;
+      if(typeof g.saturation==='number')l.saturation=g.saturation;
+      if(g.gamma)l.gamma=g.gamma;
+    });
+    // Terrain style: hillshade drawn from the AWS terrain tiles, just above the base layers.
+    if(plan.hillshade){
+      try{
+        const hl=il2.addImageryProvider(BM.createHillshadeProvider(Cesium));
+        hl.alpha=0.35;hl._isLabelsOverlay=true;
+        while(il2.indexOf(hl)>0&&!il2.get(il2.indexOf(hl)-1)._isBaseLayer)il2.lower(hl);
+      }catch(e){console.warn('[BDOC] hillshade for terrain style',e)}
+    }
+    // A style that already carries place labels hides the separate borders layer (no double labels).
+    try{
+      if(_bordersLayer){
+        if(!quiet)_bordersLayer.show=layers.borders;
+        if(_bordersLayer.suppress)_bordersLayer.suppress(!!plan.labels);
+      }
+    }catch(_){}
+    BM.setCredit(Cesium,V,'base',res.credit);
+    const isDark=(name==='dark'||plan.isDark);
+    V.scene.backgroundColor=isDark?Cesium.Color.fromCssColorString('#0a0e1a'):Cesium.Color.fromCssColorString('#1a2332');
+    V.scene.globe.baseColor=isDark?Cesium.Color.fromCssColorString('#121830'):Cesium.Color.fromCssColorString('#2a3a4a');
+    window._bdocBloomOff=!!plan.isLight;
+    try{if(window._bdocRetuneBloom)window._bdocRetuneBloom()}catch(_){}
+    try{window.BDOCRender&&window.BDOCRender.kick()}catch(_){}
+    if(!quiet){
+      EventLog.add('info',`Basemap: ${name.charAt(0).toUpperCase()+name.slice(1)}`);
+      af('var(--bl)',`Map style: ${name.toUpperCase()}`);
+    }
+  }).catch(e=>{
+    console.warn('[BDOC] basemap',name,e);
+    if(seq!==_basemapSeq)return;
+    // Esri refused the key or the service description (most often a 401/403): fall back once.
+    if(plan.layers.some(x=>x.esri)){_bmEsriFailed();return}
+    af('var(--rd)','Map style failed to load: '+(e&&e.message?e.message:e));
+  });
 }
+// p226: once the config answers, upgrade to Esri (ESRI_API_KEY set) or add the USGS U.S. layers to the
+// NASA map (no key). The borders layer picks its source at the same time.
+try{
+  if(window.BDOCBasemap)BDOCBasemap.ready().then(esri=>{
+    setBasemap(_currentBasemap,{quiet:true});
+    try{if(_bordersLayer&&_bordersLayer.useSource)_bordersLayer.useSource(esri)}catch(_){}
+  });
+}catch(e){console.warn('[BDOC] basemap ready',e)}
 // ═══ 3D TOGGLE FUNCTIONS ═══
 let _3dBuildingsOn=false,_3dTerrainOn=false;
-// P153: async so it can await createOsmBuildingsAsync (current Cesium dropped the sync createOsmBuildings).
-// var-assigned like toggle3DTerrain: async function DECLARATIONS don't hoist out of the try{} block.
+// p226: OSM 3D Buildings came from Cesium ion (asset 96188), and ion's free plan is non-commercial.
+// The button is hidden; this only explains why, until BDOC has an ion Commercial plan ($149/mo) and
+// a token served from an environment variable (never in the page).
 var toggle3DBuildings=async function toggle3DBuildings(){
-  if(!V)return;
-  _3dBuildingsOn=!_3dBuildingsOn;
-  if(_3dBuildingsOn){
-    // Create buildings tileset on first enable
-    if(!_buildingsTileset){
-      try{
-        _buildingsTileset=V.scene.primitives.add(Cesium.createOsmBuildingsAsync?await Cesium.createOsmBuildingsAsync():Cesium.createOsmBuildings());
-        // Style: subtle dark blue tint, lighter edges visible against satellite
-        _buildingsTileset.style=new Cesium.Cesium3DTileStyle({
-          color:{conditions:[
-            ["${feature['building']==='commercial'}","color('#3a6888',0.9)"],
-            ["${feature['building']==='residential'}","color('#4a5a6a',0.9)"],
-            ["true","color('#556677',0.9)"]
-          ]}
-        });
-        if(_buildingsTileset.readyPromise){_buildingsTileset.readyPromise.then(()=>{
-          console.log('[BDOC] OSM 3D Buildings ready — tiles loading');
-          af('var(--gn)','3D Buildings loaded successfully');
-        }).catch(e=>{
-          console.warn('[BDOC] OSM Buildings readyPromise rejected:',e);
-          af('var(--rd)','3D Buildings failed to load — check Cesium Ion token');
-        })}else{console.log('[BDOC] OSM 3D Buildings added (no readyPromise — Cesium 1.107+)');af('var(--gn)','3D Buildings loaded successfully')}
-        console.log('[BDOC] OSM 3D Buildings initializing...');
-      }catch(e){console.warn('[BDOC] OSM Buildings failed:',e);_3dBuildingsOn=false;const _btnFail=document.getElementById('btn3d');if(_btnFail)_btnFail.classList.remove('bm-active');af('var(--rd)','3D Buildings error: '+e.message);return;}
-    } else {
-      _buildingsTileset.show=true;
-    }
-    af('var(--bl)','3D Buildings: ON — zoom into a city to see (loading tiles...)');
-  } else {
-    if(_buildingsTileset)_buildingsTileset.show=false;
-    af('var(--bl)','3D Buildings: OFF');
-  }
+  _3dBuildingsOn=false;
+  af('var(--yl)','3D Buildings are off for now; they return with BDOC’s commercial 3D map licence');
   const btn=document.getElementById('btn3d');
-  if(btn)btn.classList.toggle('bm-active',_3dBuildingsOn);
-}
+  if(btn)btn.classList.remove('bm-active');
+};
 // var-assigned async function expression (not `async function` declaration): legacy block-scope hoisting in try{} works for `function` decls but NOT for `async function` decls — so the inline onclick="toggle3DTerrain()" hits ReferenceError. var-binding hoists the name and lets the assignment land at try-block exec time.
+// p226: terrain is AWS Terrain Tiles (free, commercial use allowed with source credits), built by
+// js/bdoc-basemap.js. It used to be Cesium World Terrain through ion with the hard-coded token.
 var toggle3DTerrain=async function toggle3DTerrain(){
   if(!V)return;
   _3dTerrainOn=!_3dTerrainOn;
@@ -1219,37 +1214,18 @@ var toggle3DTerrain=async function toggle3DTerrain(){
     af('var(--rd)',msg);
   };
   if(_3dTerrainOn){
-    if(!CFG||!CFG.keys||!CFG.keys.cesium||CFG.keys.cesium.length<20){
-      revert('3D Terrain: missing/invalid Cesium Ion token');
-      return;
-    }
     try{
-      // requestVertexNormals MUST be true — globe.enableLighting=true (init line 24) renders unlit terrain near-black.
-      // requestWaterMask:false to keep payload light.
-      let tp;
-      const opts={requestWaterMask:false,requestVertexNormals:true};
-      if(Cesium.createWorldTerrainAsync){
-        tp=await Cesium.createWorldTerrainAsync(opts);
-      }else if(Cesium.createWorldTerrain){
-        tp=Cesium.createWorldTerrain(opts);
-      }else if(Cesium.CesiumTerrainProvider&&Cesium.CesiumTerrainProvider.fromUrl){
-        tp=await Cesium.CesiumTerrainProvider.fromUrl(Cesium.IonResource.fromAssetId(1),opts);
-      }else if(Cesium.Terrain&&Cesium.Terrain.fromWorldTerrain){
-        tp=await Cesium.Terrain.fromWorldTerrain(opts);
-      }
-      // Guard: if no API matched, tp is undefined — assigning undefined wipes the renderer.
-      if(!tp){revert('3D Terrain: no compatible Cesium terrain API in this build');return}
+      if(!window.BDOCBasemap){revert('3D Terrain: map module did not load');return}
+      const tp=BDOCBasemap.createTerrainProvider(Cesium);
       // Suspend depth-test while tiles hydrate — otherwise imagery is culled against an empty depth buffer and the surface goes transparent.
       V.scene.globe.depthTestAgainstTerrain=false;
-      // Listen for tile-fetch failures (bad token, quota, network) — provider resolves OK then 401s on every tile.
-      let firstError=true;
-      if(tp.errorEvent&&tp.errorEvent.addEventListener){
-        tp.errorEvent.addEventListener((err)=>{
-          if(!firstError)return;firstError=false;
-          console.warn('[BDOC] Terrain tile error:',err);
-          revert('3D Terrain: tile fetch failed — '+(err&&err.message?err.message:'check Ion token/quota'));
-        });
-      }
+      // One missing tile is upsampled from its parent. Eight failures inside 30 s means the source
+      // is down or blocked: drop back to the smooth globe instead of a patchwork.
+      BDOCBasemap.watchErrors(tp,8,30000,()=>{
+        if(!_3dTerrainOn||V.terrainProvider!==tp)return;
+        console.warn('[BDOC] Terrain tiles failing',tp.stats);
+        revert('3D Terrain: elevation tiles are not loading; showing the flat globe');
+      });
       V.terrainProvider=tp;
       V.scene.requestRender();
       // Re-enable depth-test once tiles have actually loaded — not a guessed 2-second timer.
@@ -1261,7 +1237,7 @@ var toggle3DTerrain=async function toggle3DTerrain(){
           restored=true;
           try{V.scene.globe.tileLoadProgressEvent.removeEventListener(onProgress)}catch(_){}
           try{V.scene.globe.depthTestAgainstTerrain=true;V.scene.requestRender()}catch(_){}
-          console.log('[BDOC] World Terrain loaded successfully');
+          console.log('[BDOC] Terrain loaded (AWS Terrain Tiles)');
           af('var(--bl)','3D Terrain: ON — zoom into mountains to see elevation');
         }
       };
@@ -1272,11 +1248,11 @@ var toggle3DTerrain=async function toggle3DTerrain(){
         restored=true;
         try{V.scene.globe.tileLoadProgressEvent.removeEventListener(onProgress)}catch(_){}
         try{V.scene.globe.depthTestAgainstTerrain=true;V.scene.requestRender()}catch(_){}
-        console.log('[BDOC] World Terrain fallback timer restored depth-test');
+        console.log('[BDOC] Terrain fallback timer restored depth-test');
         af('var(--bl)','3D Terrain: ON — zoom into mountains to see elevation');
       },4000);
     }catch(e){
-      console.warn('[BDOC] World Terrain failed:',e);
+      console.warn('[BDOC] Terrain failed:',e);
       revert('3D Terrain: failed to load — '+e.message);
       return;
     }
@@ -1288,119 +1264,20 @@ var toggle3DTerrain=async function toggle3DTerrain(){
   if(btn)btn.classList.toggle('bm-active',_3dTerrainOn);
 };
 
-// ═══ GOOGLE PHOTOREAL 3D TILES (via Cesium Ion asset 2275207) ═══
-// Google captures photoreal city meshes (airplane LIDAR + ground photos).
-// Google contributed those tiles to Cesium Ion as asset 2275207 — accessible with our Ion token.
-// We do NOT need a Google Maps Platform API key for this path. No Google billing involved.
-// Old code (pre-p14) was hitting tile.googleapis.com directly with a hardcoded Google key — that's gone.
-let _googleTileset=null;
-let _google3dOn=false;
+// ═══ GOOGLE PHOTOREAL 3D TILES ═══
 // p210: OFF until BDOC is on a Cesium ion Commercial plan. Google's tiles reach BDOC through ion,
 // and ion's free Community plan is for personal, non-commercial use only. Google also requires
 // its logo and per-tile credits on screen. Set to true only once the ion Commercial plan is active.
+// p226: the ion loader that followed is gone along with the ion token. Bringing 3D Photo back means
+// the ion Commercial plan, a token served from an environment variable, and the loader re-added.
 const GOOGLE3D_ENABLED=false;
 async function toggleGoogle3D(){
-  if(!GOOGLE3D_ENABLED){af('var(--yl)','3D Photo is switched off for now; it returns with BDOC\u2019s commercial 3D map licence');return}
-  if(!BDOC_Auth.canAccess('google3d')){showMo();return}
-  if(!V){af('var(--rd)','Globe not initialized');return}
-  _google3dOn=!_google3dOn;
-  const btn=document.getElementById('btnGoogle3d');
-  if(_google3dOn){
-    if(!_googleTileset){
-      try{
-        af('var(--yl)','Google 3D Tiles: loading photorealistic imagery via Cesium Ion…');
-        // Use Ion asset 2275207 — operator's library has this. Bypasses Google Maps API key entirely.
-        if(Cesium.Cesium3DTileset.fromIonAssetId){
-          _googleTileset=await Cesium.Cesium3DTileset.fromIonAssetId(2275207,{maximumScreenSpaceError:8,preloadWhenHidden:false});
-        }else if(Cesium.IonResource&&Cesium.IonResource.fromAssetId){
-          // Older Cesium fallback
-          _googleTileset=new Cesium.Cesium3DTileset({url:Cesium.IonResource.fromAssetId(2275207),maximumScreenSpaceError:8});
-        }else{
-          throw new Error('Cesium version does not support Ion 3D Tiles loading');
-        }
-        V.scene.primitives.add(_googleTileset);
-        console.log('[BDOC] Google 3D Photoreal loaded from Ion asset 2275207');
-        af('var(--gn)','Google 3D Photorealistic Tiles: LOADED — zoom into any city + right-click drag to tilt');
-        if(_buildingsTileset&&_3dBuildingsOn){_buildingsTileset.show=false}
-      }catch(e){
-        console.warn('[BDOC] Google 3D Tiles Ion load failed:',e);
-        af('var(--rd)','Google 3D Tiles error: '+(e.message||e));
-        _google3dOn=false;
-        _googleTileset=null;
-        if(btn)btn.classList.remove('bm-active');
-        return;
-      }
-    }else{
-      _googleTileset.show=true;
-      if(_buildingsTileset&&_3dBuildingsOn)_buildingsTileset.show=false;
-      af('var(--bl)','Google 3D Photorealistic Tiles: ON');
-    }
-  }else{
-    if(_googleTileset)_googleTileset.show=false;
-    if(_buildingsTileset&&_3dBuildingsOn)_buildingsTileset.show=true;
-    af('var(--bl)','Google 3D Photorealistic Tiles: OFF');
-  }
-  if(btn)btn.classList.toggle('bm-active',_google3dOn);
+  if(!GOOGLE3D_ENABLED){af('var(--yl)','3D Photo is switched off for now; it returns with BDOC’s commercial 3D map licence');return}
 }
 // Phase 15 fix (2026-05-13): function decl inside try{} block is NOT hoisted to window in strict mode.
 // Inline onclick="toggleGoogle3D()" was hitting ReferenceError. Explicit export resolves it.
 window.toggleGoogle3D=toggleGoogle3D;
-
-// ═══ ION ASSET 2521176 (operator-supplied — Phase 14b 2026-05-12) ═══
-// Loaded with the exact pattern from Cesium docs: viewer.scene.primitives.add(await Cesium.Cesium3DTileset.fromIonAssetId(2521176))
-// Stays as a separate toggle so it doesn't conflict with Google 3D / OSM Buildings / Terrain.
-let _ion2521176Tileset=null;
-let _ion2521176On=false;
-async function toggleIon2521176(){
-  if(!V){af('var(--rd)','Globe not initialized');return}
-  _ion2521176On=!_ion2521176On;
-  const btn=document.getElementById('btnIon2521176');
-  if(_ion2521176On){
-    if(!_ion2521176Tileset){
-      try{
-        af('var(--yl)','Ion asset 2521176: loading…');
-        if(Cesium.Cesium3DTileset.fromIonAssetId){
-          _ion2521176Tileset=await Cesium.Cesium3DTileset.fromIonAssetId(2521176);
-        }else if(Cesium.IonResource&&Cesium.IonResource.fromAssetId){
-          _ion2521176Tileset=new Cesium.Cesium3DTileset({url:Cesium.IonResource.fromAssetId(2521176)});
-        }else{
-          throw new Error('Cesium version does not support Ion 3D Tiles loading');
-        }
-        V.scene.primitives.add(_ion2521176Tileset);
-        console.log('[BDOC] Ion asset 2521176 loaded:',_ion2521176Tileset);
-        // Phase 15c (2026-05-13): validate bounding sphere BEFORE auto-flying.
-        // Some Ion assets return NaN/Infinity bounds which crash createPotentiallyVisibleSet.
-        try{
-          const bs=_ion2521176Tileset.boundingSphere;
-          if(bs&&bs.center&&isFinite(bs.center.x)&&isFinite(bs.center.y)&&isFinite(bs.center.z)&&isFinite(bs.radius)&&bs.radius>0&&bs.radius<1e9){
-            V.camera.flyToBoundingSphere(bs,{duration:2.0});
-            af('var(--gn)','Ion 2521176: LOADED — flying to tileset bounds');
-          }else{
-            console.warn('[BDOC] Ion 2521176 has invalid boundingSphere — staying at current view',bs);
-            af('var(--yl)','Ion 2521176: loaded but bounds are invalid — manually zoom to find it');
-          }
-        }catch(e){console.warn('[BDOC] Ion 2521176 flyToBoundingSphere failed:',e)}
-      }catch(e){
-        console.warn('[BDOC] Ion 2521176 load failed:',e);
-        af('var(--rd)','Ion 2521176 error: '+(e.message||e));
-        _ion2521176On=false;
-        _ion2521176Tileset=null;
-        if(btn)btn.classList.remove('bm-active');
-        return;
-      }
-    }else{
-      _ion2521176Tileset.show=true;
-      // Re-fly to bounds on re-enable
-      try{if(_ion2521176Tileset.boundingSphere)V.camera.flyToBoundingSphere(_ion2521176Tileset.boundingSphere,{duration:1.5})}catch(_){}
-      af('var(--bl)','Ion 2521176: ON');
-    }
-  }else{
-    if(_ion2521176Tileset)_ion2521176Tileset.show=false;
-    af('var(--bl)','Ion 2521176: OFF');
-  }
-  if(btn)btn.classList.toggle('bm-active',_ion2521176On);
-}
-window.toggleIon2521176=toggleIon2521176;
+// p226: the "ION 2521176" button and its loader are removed (a Cesium ion asset, same licence problem).
 // Phase 15: export the other inline-onclicked basemap/3D toggles too — same try{} block-scope issue
 try{if(typeof toggle3DBuildings==='function')window.toggle3DBuildings=toggle3DBuildings}catch(_){}
 try{if(typeof toggle3DTerrain==='function')window.toggle3DTerrain=toggle3DTerrain}catch(_){}

@@ -31,7 +31,10 @@ const _FLIR_PALETTES=['WHOT','BHOT','IRONBOW'];
 const _NVG_PHOSPHORS={P43:[0.36,1.0,0.42],P45:[0.86,0.94,1.0]};
 function _lsGet(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(_){return d}}
 function _lsSet(k,v){try{localStorage.setItem(k,v)}catch(_){}}
-// ── NVG night-lights imagery (NASA Black Marble / Earth at Night, Ion asset 3812) ──
+// ── NVG night-lights imagery (NASA Black Marble / city lights, from NASA GIBS) ──
+// p226: was Cesium ion asset 3812, served on the free (non-commercial) ion token, which is gone.
+// Now the first NASA GIBS night-lights layer that answers (public domain, no key); see
+// BDOCBasemap.NIGHT_CANDIDATES. If none answers, NVG still works without the city lights.
 // Lazy-loaded on first NVG engage. dayAlpha/nightAlpha make Cesium blend it ONLY
 // on the dark side of the terminator (requires globe.enableLighting=true), so city
 // lights appear where it's actually night — a real sensor sim, not just a tint.
@@ -41,18 +44,16 @@ function _ensureNightLayer(){
   if(_nvgNightLoading)return _nvgNightLoading;
   _nvgNightLoading=(async()=>{
     try{
-      let layer;
-      if(Cesium.ImageryLayer&&Cesium.ImageryLayer.fromProviderAsync&&Cesium.IonImageryProvider.fromAssetId){
-        layer=Cesium.ImageryLayer.fromProviderAsync(Cesium.IonImageryProvider.fromAssetId(3812));
-      }else{
-        layer=new Cesium.ImageryLayer(new Cesium.IonImageryProvider({assetId:3812}));
-      }
+      if(!window.BDOCBasemap)return null;
+      const provider=await window.BDOCBasemap.createNightProvider(Cesium);
+      if(!provider){console.warn('[NVG] no NASA night-lights layer answered; NVG runs without city lights');return null}
+      const layer=new Cesium.ImageryLayer(provider);
       layer.dayAlpha=0.0;   // invisible on the lit side
       layer.nightAlpha=0.0; // stays hidden until NVG engages
       layer.brightness=2.0;
       V.imageryLayers.add(layer); // top of stack — blends over basemap
       window._nightEarthLayer=layer;
-      console.log('[NVG] Earth-at-Night imagery loaded (Ion 3812)');
+      console.log('[NVG] Earth-at-Night imagery loaded (NASA GIBS)');
       return layer;
     }catch(e){console.warn('[NVG] night imagery failed:',e.message);return null}
     finally{_nvgNightLoading=null}
