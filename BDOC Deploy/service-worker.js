@@ -3,7 +3,8 @@
 // Strategies: Cache-first for static assets, Stale-while-revalidate for API data.
 // Cache names include version so bumping SW_VERSION forces a cache refresh on deploy.
 
-const SW_VERSION = 'bdoc-v211';  // p226: map sources commercial-OK: Cesium ion token and ion assets gone, Esri keyless basemaps gone; js/bdoc-basemap.js ?v=p226 (Esri via ESRI_API_KEY, else NASA GIBS + USGS; AWS Terrain Tiles; Natural Earth borders in /data/borders-ne50m.json), cesium-init.js / filters.js / bdoc-layer-meter.js ?v=p226; Esri tile requests pass straight to the network (their URLs carry the key)
+const SW_VERSION = 'bdoc-v212';  // p227: feed health stops crying wolf — a source nobody has pulled lately is IDLE (last pull fine), not DOWN; only a failed pull is DOWN. js/bdoc-feed-health.js ?v=p227, css/bdoc-feed-health.css ?v=p227, _lib/feed-health.js grade + feed-health.mjs counts.idle
+// (prev) const SW_VERSION = 'bdoc-v211';  // p226: map sources commercial-OK: Cesium ion token and ion assets gone, Esri keyless basemaps gone; js/bdoc-basemap.js ?v=p226 (Esri via ESRI_API_KEY, else NASA GIBS + USGS; AWS Terrain Tiles; Natural Earth borders in /data/borders-ne50m.json), cesium-init.js / filters.js / bdoc-layer-meter.js ?v=p226; Esri tile requests pass straight to the network (their URLs carry the key)
 // (prev) const SW_VERSION = 'bdoc-v210';  // p225: link attribution (js/bdoc-attribution.js ?v=p225: utm_* tags kept in localStorage, sent with signup and Stripe Checkout); js/auth.js ?v=p225
 // (prev) const SW_VERSION = 'bdoc-v209';  // p221-p224: weather rebuilt (proxy-wx, wx-suite), live satellite loop (geosat), U.S. sensor layers (proxy-sensors), fused county maps (proxy-fused); js/bdoc-layer-meter.js ?v=p224; modules stay p212; bdoc-v208 left for p220
 // (prev) const SW_VERSION = 'bdoc-v207';  // p219: AIS behaviour events from the relay (went dark, possible ship-to-ship, impossible jump; tools/wire/lib/ais-behavior.js), cleaned in _lib/ais.js, served by proxy-ais, drawn under the vessels layer and searchable (type:event kind:dark)
@@ -93,7 +94,7 @@ const STATIC_PRECACHE = [
   '/js/bdoc-offline-hud.js?v=p158f',
   '/js/bdoc-float.js?v=p186',
   '/js/bdoc-layer-meter.js?v=p226',
-  '/js/bdoc-feed-health.js?v=p213',
+  '/js/bdoc-feed-health.js?v=p227',
   '/js/bdoc-layer-cull.js?v=p206',
   '/js/bdoc-lite.js?v=p216',
   '/css/bdoc.css?v=p210',
@@ -102,7 +103,7 @@ const STATIC_PRECACHE = [
   '/css/bdoc-p159.css?v=p159',
   '/css/bdoc-p159d.css?v=p159d',
   '/css/bdoc-layer-meter.css?v=p206',
-  '/css/bdoc-feed-health.css?v=p213',
+  '/css/bdoc-feed-health.css?v=p227',
   '/css/bdoc-lite.css?v=p216',
   '/js/telemetry.js?v=p59',
   '/js/converters.js?v=p156g',

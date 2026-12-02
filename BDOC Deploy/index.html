@@ -205,7 +205,7 @@ if('serviceWorker' in navigator){
 <link rel="stylesheet" href="css/bdoc-p159.css?v=p159">
 <link rel="stylesheet" href="css/bdoc-p159d.css?v=p159d">
 <link rel="stylesheet" href="css/bdoc-layer-meter.css?v=p206">
-<link rel="stylesheet" href="css/bdoc-feed-health.css?v=p213">
+<link rel="stylesheet" href="css/bdoc-feed-health.css?v=p227">
 <link rel="stylesheet" href="css/bdoc-lite.css?v=p216">
 <!-- Phase 4A.1 (2026-05-04): preload heaviest blocking script so browser starts fetch in parallel with stylesheet/CSS parse -->
 <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/cesium/1.146.0/Cesium.js" as="script" integrity="sha384-1lWK5deN/B+lLaUw4lk6xKp/L19ii/98SZLk6K8YthDskgvc+GbdixLzbCnSS2Wn" crossorigin="anonymous">
@@ -450,7 +450,7 @@ if('serviceWorker' in navigator){
 </div>
 <!-- TOPBAR -->
 <div class="tb">
-<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p226</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
+<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p227</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
 <!-- MENU BAR (Google Earth-style) -->
 <div class="menu-bar" id="menuBar">
 <div class="menu-item">
@@ -3269,6 +3269,11 @@ function bdocPlayScanner(feedUrl,name){
 }
 // Phase 5C (2026-05-04): Changelog popup wired to top-bar BUILD pill — deploy verification at a glance.
 const _BDOC_CHANGELOG=[
+  {ver:'p227 (2026-12-02) — FEED HEALTH STOPS CRYING WOLF',items:[
+    'A source nobody has pulled lately (most layers need a sign-in, and a fresh visit starts with no layers on) is now IDLE — blue-gray dot, "last asked X ago, no errors" — instead of DOWN',
+    'DOWN now means what it says: the last pull actually failed, and the row names the error',
+    'The FEEDS strip counts idle sources separately from down ones, so a wall of red means real failures only'
+  ]},
   {ver:'p226 (2026-12-01) — MAPS FROM SOURCES BDOC MAY USE COMMERCIALLY',items:[
     'The free Cesium ion token is gone from the page. Its terms are for non-commercial use, so ion terrain, OSM Buildings, the night-lights layer and asset 2521176 no longer load from it',
     '3D Terrain now comes from AWS Terrain Tiles (free, commercial use allowed), with a flat globe if the tiles stop answering',
@@ -14488,7 +14493,7 @@ window.spotifyLogin=spotifyLogin;window.spotifyLogout=spotifyLogout;window.spLoa
 <script src="js/bdoc-float.js?v=p186"></script>
 <script src="js/bdoc-layer-meter.js?v=p226"></script>
 <!-- p213: FEEDS strip, last good pull per source (/.netlify/functions/feed-health) -->
-<script src="js/bdoc-feed-health.js?v=p213"></script>
+<script src="js/bdoc-feed-health.js?v=p227"></script>
 <script src="js/bdoc-layer-cull.js?v=p206"></script>
 <script src="js/bdoc-lite.js?v=p216"></script>
 </body>

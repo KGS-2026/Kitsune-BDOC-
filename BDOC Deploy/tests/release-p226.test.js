@@ -352,10 +352,12 @@ test('Natural Earth borders file: country lines, state lines and country names, 
 });
 
 // ── 9. release bookkeeping ───────────────────────────────────────────────────────────────────
-test('versions: SW bdoc-v211 with v210 kept as prev, pill p226, changelog p226 first', () => {
+test('versions: SW bdoc-v211 shipped with v210 kept as prev, pill p226+, changelog p226 first', () => {
   assert.equal((SW.match(/^const SW_VERSION = /gm) || []).length, 1);
-  assert.match(SW, /^const SW_VERSION = 'bdoc-v211';  \/\/ p226:[^\n]*\n\/\/ \(prev\) const SW_VERSION = 'bdoc-v210';  \/\/ p225:/m);
-  assert.match(HTML, /id="bdocBuildPill"[^>]*>BUILD p226<\/span>/);
+  // p227 took the current slot (v212/p227); p226's v211 and its v210 prev line must still be recorded.
+  assert.match(SW, /const SW_VERSION = 'bdoc-v211';  \/\/ p226:/);
+  assert.match(SW, /\/\/ \(prev\) const SW_VERSION = 'bdoc-v210';  \/\/ p225:/);
+  assert.match(HTML, /id="bdocBuildPill"[^>]*>BUILD p2(2[6-9]|[3-9]\d)<\/span>/);
   const c26 = HTML.indexOf("{ver:'p226 (2026-12-01) — "), c25 = HTML.indexOf("{ver:'p225 ");
   assert.ok(c26 > 0 && c26 < c25, 'p226 entry first');
   const entry = HTML.slice(c26, HTML.indexOf(']}', c26));

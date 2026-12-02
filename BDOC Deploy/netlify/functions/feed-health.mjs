@@ -14,7 +14,7 @@
 import { getStore } from '@netlify/blobs';
 import health from './_lib/feed-health.js';
 
-const ORDER = { down: 0, stale: 1, unknown: 2, ok: 3 };
+const ORDER = { down: 0, stale: 1, idle: 2, unknown: 3, ok: 4 };
 
 export async function report({ store, now = Date.now() } = {}) {
   const rows = new Map();
@@ -27,7 +27,7 @@ export async function report({ store, now = Date.now() } = {}) {
   for (const id of Object.keys(health.SOURCES)) if (!rows.has(id)) rows.set(id, { id });
   const sources = [...rows.values()].map(r => health.grade(r, now))
     .sort((a, b) => ORDER[a.status] - ORDER[b.status] || String(a.label).localeCompare(String(b.label)));
-  const counts = { ok: 0, stale: 0, down: 0, unknown: 0 };
+  const counts = { ok: 0, stale: 0, idle: 0, down: 0, unknown: 0 };
   for (const s of sources) counts[s.status]++;
   return { ok: !!store, checked: new Date(now).toISOString(), counts, sources };
 }

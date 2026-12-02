@@ -202,7 +202,9 @@ test('feed health: judge, grade, and record writes on a state change but throttl
   assert.equal(row.okCount, 1); assert.equal(row.failCount, 1); assert.equal(row.lastErr, 'HTTP 503');
   const g = health.grade(row, NOW + 130e3);
   assert.equal(g.status, 'stale');
-  assert.equal(health.grade({ id: 'fn:proxy-adsb', lastOk: new Date(NOW - 60 * 60e3).toISOString() }, NOW).status, 'down');
+  // p227: age with no failed pull is IDLE (nobody asked), not down; a failed pull is down
+  assert.equal(health.grade({ id: 'fn:proxy-adsb', lastOk: new Date(NOW - 60 * 60e3).toISOString() }, NOW).status, 'idle');
+  assert.equal(health.grade({ id: 'fn:proxy-adsb', lastOk: new Date(NOW - 60 * 60e3).toISOString(), lastTry: new Date(NOW - 60 * 60e3).toISOString(), lastFail: new Date(NOW - 5 * 60e3).toISOString(), lastErr: 'HTTP 429' }, NOW).status, 'down');
   assert.equal(health.grade({ id: 'x' }, NOW).status, 'unknown');
 });
 
@@ -243,10 +245,10 @@ test('feed-health panel: strip after the LOAD meter, pinned in the page and the 
   assert.ok(js.includes("'/.netlify/functions/feed-health'"));
   assert.ok(js.includes("getElementById('lyMeter')"));
   assert.ok(!/innerHTML\s*=/.test(js), 'text only, no HTML from the server');
-  assert.ok(HTML.includes('<script src="js/bdoc-feed-health.js?v=p213"></script>'));
-  assert.ok(HTML.includes('<link rel="stylesheet" href="css/bdoc-feed-health.css?v=p213">'));
-  assert.ok(SW.includes("'/js/bdoc-feed-health.js?v=p213',"));
-  assert.ok(SW.includes("'/css/bdoc-feed-health.css?v=p213',"));
+  assert.ok(HTML.includes('<script src="js/bdoc-feed-health.js?v=p227"></script>'));
+  assert.ok(HTML.includes('<link rel="stylesheet" href="css/bdoc-feed-health.css?v=p227">'));
+  assert.ok(SW.includes("'/js/bdoc-feed-health.js?v=p227',"));
+  assert.ok(SW.includes("'/css/bdoc-feed-health.css?v=p227',"));
   const vm = require('vm');
   const sb = { window: {}, document: { readyState: 'complete', hidden: true, querySelector: () => null, getElementById: () => null, addEventListener() {}, contains: () => false }, setInterval: () => 0, clearTimeout() {}, setTimeout: () => 0, fetch: () => Promise.reject(new Error('x')) };
   sb.window = sb;

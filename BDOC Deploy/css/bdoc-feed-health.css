@@ -8,6 +8,8 @@
 .fdh[data-level="ok"] .fdh-strip .fdh-dot,.fdh-row[data-status="ok"] .fdh-dot{background:#33cc33}
 .fdh[data-level="stale"] .fdh-strip .fdh-dot,.fdh-row[data-status="stale"] .fdh-dot{background:#E8B349}
 .fdh[data-level="down"] .fdh-strip .fdh-dot,.fdh-row[data-status="down"] .fdh-dot{background:#ff5c5c}
+/* p227: idle = nobody has pulled the source lately; the last pull was fine. Not an alarm. */
+.fdh[data-level="idle"] .fdh-strip .fdh-dot,.fdh-row[data-status="idle"] .fdh-dot{background:#7aa2c7}
 .fdh-list{margin-top:6px;max-height:42vh;overflow:auto;font-size:9px;color:#C9CED6}
 .fdh-sum{color:#8B919A;margin:0 0 4px;line-height:1.4}
 .fdh-row{display:grid;grid-template-columns:8px minmax(0,1fr);align-items:start;gap:7px;padding:4px 0;border-top:1px solid rgba(255,255,255,.05)}

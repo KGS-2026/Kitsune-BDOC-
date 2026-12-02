@@ -106,18 +106,26 @@ async function record(store, id, result, now = Date.now()) {
   } catch (_) { return false; }
 }
 
-// Row as kept → row as shown. status: ok | stale | down | unknown
+// Row as kept → row as shown. status: ok | stale | down | idle | unknown
+// p227: p212 put most proxies behind a sign-in and p206c starts every visit with no
+// layers on, so a healthy source can simply not be ASKED for a day. Age alone (the old
+// 8× rule) graded that "down" and the panel cried wolf — on 2026-12-02 it showed 18 down
+// feeds that were all fine. Now: DOWN means the last call failed; IDLE means the last
+// call was fine but nobody has pulled the source for 8× its interval.
 function grade(row, now = Date.now()) {
   const meta = SOURCES[row.id] || { label: String(row.id).replace(/^fn:(?:proxy-)?/, ''), layer: '', every: 60 };
   const okAge = row.lastOk ? (now - Date.parse(row.lastOk)) / 60000 : Infinity;
+  const tryAge = row.lastTry ? (now - Date.parse(row.lastTry)) / 60000 : Infinity;
   const failedLast = !!(row.lastFail && (!row.lastOk || Date.parse(row.lastFail) > Date.parse(row.lastOk)));
   let status = 'ok';
-  if (!row.lastOk && !row.lastFail) status = 'unknown';
-  else if (okAge > meta.every * 8 || (failedLast && okAge > meta.every * 3)) status = 'down';
+  if (!row.lastOk && !row.lastFail && !row.lastTry) status = 'unknown';
+  else if (failedLast && okAge > meta.every * 3) status = 'down';
+  else if (!failedLast && tryAge > meta.every * 8) status = 'idle';
   else if (okAge > meta.every * 3 || failedLast) status = 'stale';
   return {
     id: row.id, label: meta.label, layer: meta.layer, every: meta.every, status,
     lastOk: row.lastOk || null, lastTry: row.lastTry || null, okAgeMin: isFinite(okAge) ? Math.round(okAge) : null,
+    tryAgeMin: isFinite(tryAge) ? Math.round(tryAge) : null,
     n: row.n == null ? null : row.n, lastErr: failedLast ? (row.lastErr || null) : null
   };
 }

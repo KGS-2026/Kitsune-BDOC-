@@ -29,6 +29,7 @@
     if (!c) return 'unknown';
     if (c.down) return 'down';
     if (c.stale) return 'stale';
+    if (c.idle) return 'idle';
     return c.ok ? 'ok' : 'unknown';
   }
   function summary(d) {
@@ -36,6 +37,7 @@
     var c = d.counts, parts = [c.ok + ' live'];
     if (c.stale) parts.push(c.stale + ' stale');
     if (c.down) parts.push(c.down + ' down');
+    if (c.idle) parts.push(c.idle + ' idle');
     if (c.unknown) parts.push(c.unknown + ' not pulled yet');
     return parts.join(' · ');
   }
@@ -85,7 +87,8 @@
     if (!open) return;
     list.textContent = '';
     if (!d || !d.sources) { list.appendChild(el('div', 'fdh-sum', d === false ? 'Could not read feed status just now.' : 'Checking…')); return; }
-    list.appendChild(el('div', 'fdh-sum', 'Last good pull per source, checked ' + new Date(d.checked).toLocaleTimeString() + '.'));
+    list.appendChild(el('div', 'fdh-sum', 'Last good pull per source, checked ' + new Date(d.checked).toLocaleTimeString() + '.' +
+      (d.counts && d.counts.idle ? ' Idle = nobody has pulled it lately (most layers need a sign-in); the last pull was fine.' : '')));
     d.sources.forEach(function (s) {
       var row = el('div', 'fdh-row');
       row.setAttribute('data-status', s.status);
@@ -93,6 +96,8 @@
       var main = el('div', 'fdh-main');
       main.appendChild(el('div', 'fdh-n', s.label));
       var sub = (s.layer ? s.layer + ' · ' : '') + 'last data ' + ago(s.okAgeMin) + (s.n != null ? ' · ' + s.n + ' items' : '');
+      // p227: idle means nobody has asked for the source lately, not that it failed
+      if (s.status === 'idle') sub += ' · last asked ' + ago(s.tryAgeMin) + ', no errors';
       main.appendChild(el('div', 'fdh-sub', sub));
       if (s.lastErr) main.appendChild(el('div', 'fdh-err', s.lastErr));
       row.appendChild(main);
