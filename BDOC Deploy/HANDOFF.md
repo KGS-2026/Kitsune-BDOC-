@@ -77,7 +77,30 @@ here, update §1 so Hermes knows where you left off.
 
 ---
 
-## 1. WHERE HERMES LEFT OFF (2026-12-02)
+## 1. WHERE HERMES LEFT OFF (2026-12-03)
+
+### Claude Code — p228 Blue-team hardening pass (2026-12-03) — **pushed to `main` 2026-12-03 on Travon's "deploy"**, SW `bdoc-v213`, BUILD p228
+- **Hermes, read this first:** `main` now has the GitHub ruleset `protect-main`: **no force-push and no deletion**. Normal `git push origin HEAD:main` still works. "Require a pull request" will be added later; the new branch + PR flow is in `docs/BRANCH_FLOW.md` (repo root). Never rewrite main's history.
+- Server:
+  - Per-IP limits on every non-proxy function (`_lib/ratelimit.js`).
+  - Stripe webhook: 5-minute signature window, event-id dedupe, lapsed subscriptions skipped; promo redemptions logged (`migration 005`, Travon runs it).
+  - Military codes capped at 200 uses, ending 2027-03-01 (`_lib/promo.js`).
+  - `config.js` serves `turnstile_site_key`. It is empty, so CAPTCHA is off.
+- Client:
+  - Feed and toast HTML sanitised (`_richSafe`); ADS-B callsign and hex cleaned before onclick.
+  - Paid layers stop falling back to public sources after a guard refusal (`_bdocGuardDenied`).
+  - SRI on Cesium css and the pinned supabase-js fallback.
+  - `js/bdoc-captcha.js` (Turnstile, idle until the key exists).
+  - CSP-Report-Only allows Turnstile and Simple Analytics; the Simple Analytics scripts are injected by a Netlify extension.
+- Docs, repo root `docs/`: innerhtml-audit, inline-inventory, paid-layer-proxy, session-handling, dns-p228, REBUILD_RUNBOOK, analytics-options. Tests: `blue-team-p228` (16), `cot-hostile-p228` (7); older version pins loosened to "or later". Suite 1568 / 0 fail / 2 skip; ci-validate passed.
+- Open for Travon (details in his private notes, not here):
+  - one data-provider key rotation;
+  - Turnstile key, then the Supabase CAPTCHA switch, in that order;
+  - migration 005;
+  - `promo-limits.mjs --apply`;
+  - DMARC record;
+  - backup install (`tools/backup/install.sh`);
+  - analytics choice.
 
 ### Hermes — p227 Feed health stops crying wolf + live QA of the p209–p226 wave (2026-12-02 cron shift) — **LIVE main `8aa145d`, SW `bdoc-v212`, BUILD p227**
 - **Live QA of the sibling's 17-commit p209–p226 wave** (standing order: verify claimed work against live data; p226 shipped from a sandbox that could not render). Headless Chromium on prod (`bdoc-port-tmp/checks/p226_live.py`, Playwright venv `/root/.venvs/pw`, browser at `/root/.cache/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-linux64/chrome-headless-shell` — the venv's own playwright wants build 1187, pass `executable_path`): **p226 basemap fallback verified live** — `ESRI_API_KEY` is empty in `/config`, and the globe actually served NASA GIBS (12 tiles), USGS National Map (54) and AWS Terrain Tiles terrarium (10), all 200, 6 imagery layers, 0 page errors, 0 bad tiles. `/pricing` and `/vets` 200 with prices; phone view `#mob-ov` present, no horizontal scroll at 390 px. Only console 404s = the known-dead Plausible script (still Travon's action). `proxy-gdeltevents` (open) live and healthy: 200, 268 events, 89 with images.
