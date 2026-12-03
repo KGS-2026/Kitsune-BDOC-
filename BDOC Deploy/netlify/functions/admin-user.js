@@ -11,9 +11,11 @@
 //   .../admin-user?key=ADMIN_KEY&action=status&email=someone@yahoo.com
 //   .../admin-user?key=ADMIN_KEY&action=confirm&email=someone@yahoo.com
 //
+const rl = require('./_lib/ratelimit');  // p228: per-IP limit
 const { sameSecret, adminKeyFrom } = require('./_lib/secret');
 
 exports.handler = async (event) => {
+  const _rl = rl.check(event, 'admin-user', 'auth'); if (_rl) return _rl;
   const p = event.queryStringParameters || {};
   const adminKey = process.env.ADMIN_EXPORT_KEY;
   if (!adminKey) return resp(503, { error: 'ADMIN_EXPORT_KEY not set' });

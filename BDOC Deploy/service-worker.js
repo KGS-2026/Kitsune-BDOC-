@@ -3,7 +3,8 @@
 // Strategies: Cache-first for static assets, Stale-while-revalidate for API data.
 // Cache names include version so bumping SW_VERSION forces a cache refresh on deploy.
 
-const SW_VERSION = 'bdoc-v212';  // p227: feed health stops crying wolf — a source nobody has pulled lately is IDLE (last pull fine), not DOWN; only a failed pull is DOWN. js/bdoc-feed-health.js ?v=p227, css/bdoc-feed-health.css ?v=p227, _lib/feed-health.js grade + feed-health.mjs counts.idle
+const SW_VERSION = 'bdoc-v213';  // p228: blue-team pass: per-IP limits on functions, Stripe webhook tolerance + idempotency, promo caps, feed/toast HTML sanitised, paid layers stop falling back to public sources on a guard refusal, Turnstile-ready auth; js/bdoc-captcha.js ?v=p228 (new), js/auth.js ?v=p228, js/bdoc-wire.js ?v=p228, js/modules/* ?v=p228
+// (prev) const SW_VERSION = 'bdoc-v212';  // p227: feed health stops crying wolf — a source nobody has pulled lately is IDLE (last pull fine), not DOWN; only a failed pull is DOWN. js/bdoc-feed-health.js ?v=p227, css/bdoc-feed-health.css ?v=p227, _lib/feed-health.js grade + feed-health.mjs counts.idle
 // (prev) const SW_VERSION = 'bdoc-v211';  // p226: map sources commercial-OK: Cesium ion token and ion assets gone, Esri keyless basemaps gone; js/bdoc-basemap.js ?v=p226 (Esri via ESRI_API_KEY, else NASA GIBS + USGS; AWS Terrain Tiles; Natural Earth borders in /data/borders-ne50m.json), cesium-init.js / filters.js / bdoc-layer-meter.js ?v=p226; Esri tile requests pass straight to the network (their URLs carry the key)
 // (prev) const SW_VERSION = 'bdoc-v210';  // p225: link attribution (js/bdoc-attribution.js ?v=p225: utm_* tags kept in localStorage, sent with signup and Stripe Checkout); js/auth.js ?v=p225
 // (prev) const SW_VERSION = 'bdoc-v209';  // p221-p224: weather rebuilt (proxy-wx, wx-suite), live satellite loop (geosat), U.S. sensor layers (proxy-sensors), fused county maps (proxy-fused); js/bdoc-layer-meter.js ?v=p224; modules stay p212; bdoc-v208 left for p220
@@ -110,7 +111,8 @@ const STATIC_PRECACHE = [
   '/js/data.js?v=p210',
   '/js/osm-cables.js?v=p212',
   '/js/aircraft-photo.js?v=p210',
-  '/js/auth.js?v=p225',
+  '/js/bdoc-captcha.js?v=p228',
+  '/js/auth.js?v=p228',
   '/js/bdoc-attribution.js?v=p225',
   '/js/bdoc-auth-fetch.js?v=p212',
   '/js/filters.js?v=p226',
@@ -129,22 +131,22 @@ const STATIC_PRECACHE = [
   // did not hold them after an update (only the ordinary browser HTTP cache did). tests/release-p186.test.js
   // now fails when a local <script src> or stylesheet in index.html is missing from this list.
   '/js/snapshot-client.js?v=p122',
-  '/js/bdoc-wire-boot.js?v=p160',
+  '/js/bdoc-wire-boot.js?v=p228',
   '/js/a11y.js?v=p119',
   '/js/mesh-globe-layer.js?v=p208',
   '/js/bdoc-plugin-renderer.js?v=p166',
-  '/js/modules/layers-military.js?v=p212',
-  '/js/modules/layers-conflict.js?v=p212',
-  '/js/modules/layers-infra.js?v=p212',
-  '/js/modules/layers-air.js?v=p212',
-  '/js/modules/layers-nuke.js?v=p212',
-  '/js/modules/nuke-sim.js?v=p212',
-  '/js/modules/layers-airfields.js?v=p212',
-  '/js/modules/net-builder.js?v=p212',
-  '/js/modules/mesh-world.js?v=p212',
-  '/js/modules/skybridge.js?v=p212',
-  '/js/modules/milsymbol-loader.js?v=p212',
-  '/js/modules/battle-symbols.js?v=p212',
+  '/js/modules/layers-military.js?v=p228',
+  '/js/modules/layers-conflict.js?v=p228',
+  '/js/modules/layers-infra.js?v=p228',
+  '/js/modules/layers-air.js?v=p228',
+  '/js/modules/layers-nuke.js?v=p228',
+  '/js/modules/nuke-sim.js?v=p228',
+  '/js/modules/layers-airfields.js?v=p228',
+  '/js/modules/net-builder.js?v=p228',
+  '/js/modules/mesh-world.js?v=p228',
+  '/js/modules/skybridge.js?v=p228',
+  '/js/modules/milsymbol-loader.js?v=p228',
+  '/js/modules/battle-symbols.js?v=p228',
   '/assets/fallout-shelters-us.kml?v=p31',
   '/usa_star.svg',
   '/usaf_wings.svg',

@@ -17,9 +17,11 @@
 //   SUPABASE_SERVICE_KEY    (Supabase > Project Settings > API > service_role)
 //   ADMIN_EXPORT_KEY        (any long random string you choose)
 
+const rl = require('./_lib/ratelimit');  // p228: per-IP limit
 const { sameSecret, adminKeyFrom } = require('./_lib/secret');
 
 exports.handler = async (event) => {
+  const _rl = rl.check(event, 'export-contacts', 'auth'); if (_rl) return _rl;
   const params = event.queryStringParameters || {};
   const adminKey = process.env.ADMIN_EXPORT_KEY;
 

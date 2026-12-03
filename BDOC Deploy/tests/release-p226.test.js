@@ -63,7 +63,7 @@ test('nothing loads from Cesium ion: no ion terrain, imagery, 3D tiles or OSM Bu
 test("no keyless Esri basemap URLs (server/services.arcgisonline.com) are fetched anywhere", () => {
   for (const [name, text] of PAGE_FILES) {
     assert.ok(!/https?:\/\/(?:server|services|tile)\.arcgisonline\.com/.test(text), name + ' still fetches a keyless Esri basemap');
-    assert.ok(!/fromBasemapType\([^)]*\)(?![^;]*token)/.test(text.replace(/\{ token: state\.key \}/g, 'token')) || name === 'js/bdoc-basemap.js');
+    assert.ok(!/fromBasemapType\([^)]*\)(?![^;]*token)/.test(text.replace(/\{ token: state\.key \}/g, 'token')) || name.split(path.sep).join('/') === 'js/bdoc-basemap.js');
   }
   // the only Esri tiles go through BDOC's key
   assert.match(SRC, /fromBasemapType\(Cesium\.ArcGisBaseMapType\.SATELLITE, \{ token: state\.key \}\)/);

@@ -24,8 +24,20 @@
 //
 // (c) 2026 Kitsune Global Solutions LLC
 // ============================================================
+const rl = require('./_lib/ratelimit');  // p228: per-IP limit
 const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY || process.env.Stripe_s_key);
 const { adminClient, configReport } = require('./_supabase');
+const promo = require('./_lib/promo');  // p228: redemption log
+
+// p228: Stripe's signature check rejects any event whose signed timestamp is more than this
+// many seconds from now, so a captured delivery cannot be replayed later. 300 is Stripe's own
+// default, written out so a library upgrade cannot change it silently.
+const SIGNATURE_TOLERANCE_SEC = 300;
+// A subscription in one of these states must not be given (or keep) paid access.
+// ('incomplete' is NOT here: a slow payment method completes checkout while the subscription is
+// still incomplete, and the later subscription.updated can only find the profile if this run
+// stored stripe_subscription_id.)
+const LAPSED = ['canceled', 'unpaid', 'incomplete_expired'];
 
 // Map Stripe price IDs to tier names
 function mapPriceToTier(priceId) {
@@ -85,7 +97,54 @@ async function profileBySubscription(sb, subId) {
   return (data && data[0]) || null;
 }
 
+// p228: has this Stripe event id already been written to audit_log? Best effort: if the lookup
+// fails the event is processed (the writes are idempotent anyway).
+async function alreadyProcessed(sb, eventId) {
+  if (!eventId) return false;
+  try {
+    const { data, error } = await sb.from('audit_log').select('id').eq('metadata->>eventId', eventId).limit(1);
+    if (error) { console.warn('[stripe-webhook] dedupe lookup failed:', error.message); return false; }
+    return !!(data && data.length);
+  } catch (e) { return false; }
+}
+
+// p228: one row per checkout session that used a military / veteran promotion code
+// (public.promo_redemptions, migration 005). Never blocks the upgrade; a duplicate session is
+// refused by the table's unique key, which is what makes webhook retries safe here.
+async function logPromo(sb, session, eventId) {
+  try {
+    const d = (Array.isArray(session.discounts) && session.discounts[0]) || null;
+    const pc = d && d.promotion_code;
+    if (!pc) return;
+    const pcId = typeof pc === 'string' ? pc : pc.id;
+    let code = typeof pc === 'object' && pc.code ? pc.code : '';
+    let coupon = typeof d.coupon === 'string' ? d.coupon : (d.coupon && d.coupon.id) || null;
+    if (!code) {
+      const p = await stripe.promotionCodes.retrieve(pcId);
+      code = p && p.code;
+      coupon = coupon || (p && p.coupon && p.coupon.id) || null;
+    }
+    code = promo.normalize(code);
+    if (!promo.isProgramCode(code)) return;
+    const { error } = await sb.from(promo.TABLE).insert({
+      code,
+      promotion_code: pcId,
+      coupon,
+      user_id: (session.metadata && session.metadata.userId) || null,
+      stripe_customer: session.customer || null,
+      checkout_session: session.id,
+      subscription: session.subscription || null,
+      stripe_event: eventId,
+      amount_discount: (session.total_details && Number.isFinite(session.total_details.amount_discount)) ? session.total_details.amount_discount : null
+    });
+    if (error && !/duplicate|unique/i.test(error.message || '')) console.error('[stripe-webhook] promo log failed:', error.message);
+  } catch (e) {
+    console.error('[stripe-webhook] promo log threw:', e && e.message);
+  }
+}
+
 exports.handler = async (event) => {
+  const _rl = rl.check(event, 'stripe-webhook', 'webhook'); if (_rl) return _rl;
   // ── Health/selftest: booleans only, no secrets, no DB writes ──────────────
   if (event.httpMethod === 'GET') {
     const cfg = configReport();
@@ -135,14 +194,17 @@ exports.handler = async (event) => {
   }
 
   try {
+    if (!sig) throw new Error('No stripe-signature header');
     webhookEvent = stripe.webhooks.constructEvent(
       rawBody,
       sig,
-      process.env.STRIPE_WEBHOOK_SECRET
+      process.env.STRIPE_WEBHOOK_SECRET,
+      SIGNATURE_TOLERANCE_SEC
     );
   } catch (e) {
     console.error('[stripe-webhook] Signature verification failed:', e.message);
-    return { statusCode: 400, body: `Webhook Error: ${e.message}` };
+    // p228: no library detail back to the caller (it named which check failed).
+    return { statusCode: 400, body: 'Webhook signature verification failed' };
   }
 
   // P136: null-safe. A missing service key is a CONFIG failure, not a payload
@@ -159,10 +221,23 @@ exports.handler = async (event) => {
         const session = webhookEvent.data.object;
         if (session.mode !== 'subscription' || !session.subscription) break;
 
+        // p228 idempotency. Stripe may deliver the same event more than once, late, or after
+        // later events. This handler only ever SETS state (tier = what the subscription is NOW,
+        // read live from Stripe), it never adds time or stacks plans, so a repeat converges on
+        // the same row. Two guards on top: an event already logged is acknowledged without
+        // writing, and a subscription that has since lapsed is never upgraded by a late copy.
+        if (await alreadyProcessed(supabase, webhookEvent.id)) {
+          console.log('[stripe-webhook] duplicate delivery %s ignored', webhookEvent.id);
+          break;
+        }
         const sub = await stripe.subscriptions.retrieve(session.subscription);
         const priceId = sub.items.data[0]?.price?.id;
-        const tier = mapPriceToTier(priceId);
         const userId = session.metadata?.userId;
+        if (LAPSED.includes(sub.status)) {
+          console.warn('[stripe-webhook] checkout %s: subscription %s is %s now, no upgrade', session.id, sub.id, sub.status);
+          break;
+        }
+        const tier = mapPriceToTier(priceId);
 
         if (!userId) {
           // Checkout was created without userId metadata — nothing to attach the
@@ -186,17 +261,25 @@ exports.handler = async (event) => {
           await audit(supabase, {
             user_id: userId,
             action: 'subscription_created',
-            metadata: { tier, priceId, subscriptionId: session.subscription }
+            metadata: { tier, priceId, subscriptionId: session.subscription, eventId: webhookEvent.id }
           });
         }
+        await logPromo(supabase, session, webhookEvent.id);
         break;
       }
 
       case 'customer.subscription.updated': {
-        const sub = webhookEvent.data.object;
+        // p228: events can arrive out of order, so the tier comes from the subscription as it is
+        // NOW (read live), not from the snapshot inside this event. Falls back to the snapshot
+        // only if Stripe cannot be reached.
+        const snap = webhookEvent.data.object;
+        let sub = snap;
+        try { sub = await stripe.subscriptions.retrieve(snap.id); } catch (e) { console.warn('[stripe-webhook] live subscription read failed, using event snapshot:', e && e.message); }
         const priceId = sub.items.data[0]?.price?.id;
         // A past_due/unpaid/canceled subscription must not keep paid access.
         const lapsed = ['canceled', 'unpaid', 'incomplete_expired'].includes(sub.status);
+        // p228: the same event delivered twice is acknowledged without a second write.
+        if (await alreadyProcessed(supabase, webhookEvent.id)) break;
         const tier = lapsed ? 'recon' : mapPriceToTier(priceId);
 
         const profile = await profileBySubscription(supabase, sub.id);
@@ -209,7 +292,7 @@ exports.handler = async (event) => {
         await audit(supabase, {
           user_id: profile.id,
           action: 'subscription_updated',
-          metadata: { tier, priceId, status: sub.status, lapsed }
+          metadata: { tier, priceId, status: sub.status, lapsed, eventId: webhookEvent.id }
         });
         break;
       }

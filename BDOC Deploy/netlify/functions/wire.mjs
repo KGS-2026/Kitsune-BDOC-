@@ -13,7 +13,10 @@
 
 import { getStore } from '@netlify/blobs';
 import { handle } from './_lib/wire-core.mjs';
+// p228: per-IP limit. A dynamic import (esbuild bundles it) so tests that load this file from a
+// data: URL, where relative imports cannot resolve, still run; there it resolves to null.
+const _rlMod = import('./_lib/ratelimit.js').then(m => m.default || m).catch(() => null);
 
-export default (req) => handle(req, { store: () => getStore('wire') });
+export default async (req) => (await _rlMod)?.checkRequest(req, 'wire', 'data') || handle(req, { store: () => getStore('wire') });
 
 export const config = { path: '/.netlify/functions/wire' };

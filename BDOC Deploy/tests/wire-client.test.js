@@ -487,7 +487,11 @@ test('wire.html loads the exact pinned Supabase tag from index.html', () => {
   const fromPage = page.match(re);
   assert.ok(fromApp && fromPage);
   assert.equal(fromPage[0], fromApp[0]);
-  assert.ok(fromPage[0].includes(SUPABASE_SRI), 'the fallback in bdoc-wire.js must use the same hash');
+  assert.ok(fromPage[0].includes(SUPABASE_SRI), 'bdoc-wire.js must know the page tag hash');
+  // p228: the unpkg fallback is a different file (unminified UMD), pinned with its own hash.
+  assert.match(src, /SUPABASE_FALLBACK = 'https:\/\/unpkg\.com\/@supabase\/supabase-js@[\d.]+\/dist\/umd\/supabase\.js'/);
+  assert.match(src, /integrity: SUPABASE_FALLBACK_SRI/);
+  assert.match(src, /SUPABASE_FALLBACK_SRI = 'sha384-[A-Za-z0-9+/]{64}'/);
   assert.ok(src.includes(fromPage[0].match(/@supabase\/supabase-js@[\d.]+/)[0]), 'the fallback must pin the same version');
 });
 

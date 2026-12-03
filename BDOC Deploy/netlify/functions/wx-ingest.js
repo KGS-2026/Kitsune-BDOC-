@@ -14,6 +14,7 @@
 // ============================================================
 'use strict';
 
+const rl = require('./_lib/ratelimit');  // p228: per-IP limit
 const wx = require('./_lib/wx');
 const blobstore = require('./_lib/blobstore');
 const health = require('./_lib/feed-health');
@@ -68,4 +69,4 @@ async function handle(event, deps = {}) {
 }
 
 exports.handle = handle;
-exports.handler = (event) => handle(event);
+exports.handler = (event) => rl.check(event, 'wx-ingest', 'ingest') || handle(event);

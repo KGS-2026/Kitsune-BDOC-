@@ -30,7 +30,7 @@ const between = (a, b) => { const i = HTML.indexOf(a); assert.ok(i >= 0, a); con
 const fnSrc = start => { const i = HTML.indexOf(start); assert.ok(i >= 0, start); return HTML.slice(i, HTML.indexOf('\n}\n', i) + 3); };
 
 const ESC_SRC = line('function esc(s){');
-const FEED_SRC = [line('let _rfPending=false;'), line('function af(c,x){'), line('function rf(){')].join('\n');
+const FEED_SRC = [line('let _rfPending=false;'), line('function _richSafe(x,rich){'), line('function af(c,x){'), line('function rf(){')].join('\n');
 const UNDO_SRC = between('window.BDOCUndo=(function(){', 'var battleEntities=_bdocTrackedArray();');
 const KEY_SRC = between("document.addEventListener('keydown',function(e){\n  const t=e.target", '\n});');
 const WL_SRC = between('const Watchlist={', '\n};\n');

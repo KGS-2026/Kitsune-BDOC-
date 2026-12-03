@@ -13,8 +13,10 @@
 // priceId was already allowlisted against VALID_PRICES — that part was right.
 'use strict';
 
+const rl = require('./_lib/ratelimit');  // p228: per-IP limit
 const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY || process.env.Stripe_s_key);
-const { supabaseUrl, anonKey } = require('./_supabase');
+const { supabaseUrl, anonKey, serviceKey } = require('./_supabase');
+const promo = require('./_lib/promo');  // p228: caps, expiry, redemption log
 
 const ALLOWED_ORIGINS = (process.env.BDOC_ALLOWED_ORIGINS || 'https://kgsbdoc.netlify.app')
   .split(',').map(s => s.trim()).filter(Boolean);
@@ -36,6 +38,7 @@ async function callerFromToken(token) {
 }
 
 exports.handler = async (event) => {
+  const _rl = rl.check(event, 'stripe-checkout', 'payment'); if (_rl) return _rl;
   const hdr = {};
   for (const [k, v] of Object.entries(event.headers || {})) hdr[k.toLowerCase()] = v;
   const origin = hdr['origin'] || '';
@@ -128,10 +131,19 @@ exports.handler = async (event) => {
     // Stripe promotion code. Whitelisted to prevent arbitrary code probing. Non-fatal:
     // on any failure we fall back to manual promo entry on the Checkout page.
     let resolvedPromo = null;
-    const PROMO_WHITELIST = ['MILITARY50', 'VETERAN50', 'GWOT50', 'YUT50'];
+    // p228: the list, the cap and the expiry live in _lib/promo.js (PROMO_CODES, MAX_REDEMPTIONS,
+    // EXPIRES_AT). An expired code or one at its cap is not pre-applied; Stripe's own
+    // max_redemptions / expires_at on the promotion code is the hard limit.
+    const PROMO_WHITELIST = promo.PROMO_CODES;
     // normalize "YUT/50" / "YUT 50" -> "YUT50" before whitelist check + Stripe lookup
-    const normalizedPromo = promoCode ? String(promoCode).toUpperCase().replace(/[\s/\\-]+/g, '') : '';
-    if (normalizedPromo && PROMO_WHITELIST.includes(normalizedPromo)) {
+    const normalizedPromo = promo.normalize(promoCode);
+    const promoGate = normalizedPromo && PROMO_WHITELIST.includes(normalizedPromo)
+      ? await promo.mayApply(normalizedPromo, { base: supabaseUrl(), serviceKey: serviceKey() })
+      : { ok: false };
+    if (normalizedPromo && PROMO_WHITELIST.includes(normalizedPromo) && !promoGate.ok) {
+      console.warn('[stripe-checkout] promo %s not applied: %s', normalizedPromo, promoGate.reason);
+    }
+    if (promoGate.ok) {
       try {
         const found = await stripe.promotionCodes.list({ code: normalizedPromo, active: true, limit: 1 });
         if (found.data.length) resolvedPromo = found.data[0].id;

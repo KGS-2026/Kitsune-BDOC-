@@ -10,6 +10,7 @@
 // ============================================================
 'use strict';
 
+const rl = require('./_lib/ratelimit');  // p228: per-IP limit
 const ais = require('./_lib/ais');
 const blobstore = require('./_lib/blobstore');
 const health = require('./_lib/feed-health');
@@ -49,4 +50,4 @@ async function handle(event, deps = {}) {
 }
 
 exports.handle = handle;
-exports.handler = (event) => handle(event);
+exports.handler = (event) => rl.check(event, 'ais-ingest', 'ingest') || handle(event);

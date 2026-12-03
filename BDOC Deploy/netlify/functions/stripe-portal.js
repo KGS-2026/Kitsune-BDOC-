@@ -17,6 +17,7 @@
 
 'use strict';
 
+const rl = require('./_lib/ratelimit');  // p228: per-IP limit
 const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY || process.env.Stripe_s_key);
 const { supabaseUrl, anonKey, serviceKey } = require('./_supabase');
 
@@ -48,6 +49,7 @@ async function callerFromToken(token) {
 }
 
 exports.handler = async (event) => {
+  const _rl = rl.check(event, 'stripe-portal', 'payment'); if (_rl) return _rl;
   const hdr = {};
   for (const [k, v] of Object.entries(event.headers || {})) hdr[k.toLowerCase()] = v;
   const origin = hdr['origin'] || '';

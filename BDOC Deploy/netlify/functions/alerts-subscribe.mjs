@@ -11,8 +11,12 @@ import { lookup } from 'node:dns/promises';
 import api from './_lib/alerts-api.js';
 import guard from './_lib/guard.js';
 import io from './_lib/alert-io.js';
+// p228: per-IP limit. A dynamic import (esbuild bundles it) so tests that load this file from a
+// data: URL, where relative imports cannot resolve, still run; there it resolves to null.
+const _rlMod = import('./_lib/ratelimit.js').then(m => m.default || m).catch(() => null);
 
 export default async (req) => {
+  const _rl = (await _rlMod)?.checkRequest(req, 'alerts-subscribe', 'auth'); if (_rl) return _rl;
   const url = new URL(req.url);
   let body = null;
   if (req.method === 'POST' && !url.searchParams.get('off')) {

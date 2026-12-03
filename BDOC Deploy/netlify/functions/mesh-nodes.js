@@ -5,6 +5,7 @@
 // the site pins NODE_VERSION=18, and supabase-js v2 requires a native WebSocket
 // (Node 20+) at import time, which made this function 500 with
 // "Node.js detected but native WebSocket not found". We only need a REST read.
+const rl = require('./_lib/ratelimit');  // p228: per-IP limit
 
 const headers = {
   'Access-Control-Allow-Origin': '*',
@@ -21,6 +22,7 @@ const COLUMNS = [
 ].join(',');
 
 exports.handler = async (event) => {
+  const _rl = rl.check(event, 'mesh-nodes', 'data'); if (_rl) return _rl;
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers, body: '' };
   if (event.httpMethod !== 'GET') {
     return { statusCode: 405, headers, body: JSON.stringify({ status: 'error', error: 'Method not allowed' }) };

@@ -8,6 +8,9 @@
 // ============================================================
 import { getStore } from '@netlify/blobs';
 import lib from './_lib/gps-interference.js';
+// p228: per-IP limit. A dynamic import (esbuild bundles it) so tests that load this file from a
+// data: URL, where relative imports cannot resolve, still run; there it resolves to null.
+const _rlMod = import('./_lib/ratelimit.js').then(m => m.default || m).catch(() => null);
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json' };
 
@@ -28,7 +31,8 @@ export async function build({ now = Date.now(), store = getStore('gps-interferen
   };
 }
 
-export default async () => {
+export default async (req) => {
+  const _rl = (await _rlMod)?.checkRequest(req, 'gps-interference', 'data'); if (_rl) return _rl;
   try {
     const body = await build();
     return new Response(JSON.stringify(body), {

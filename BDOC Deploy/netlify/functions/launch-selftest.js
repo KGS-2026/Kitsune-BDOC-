@@ -24,6 +24,7 @@
 //
 // (c) 2026 Kitsune Global Solutions LLC
 // ============================================================
+const rl = require('./_lib/ratelimit');  // p228: per-IP limit
 const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY || process.env.Stripe_s_key);
 const { supabaseUrl, serviceKey, configReport } = require('./_supabase');
 
@@ -51,6 +52,7 @@ async function safe(label, fn) {
 }
 
 exports.handler = async (event) => {
+  const _rl = rl.check(event, 'launch-selftest', 'auth'); if (_rl) return _rl;
   const key = (event.queryStringParameters || {}).key;
   // ADMIN_EXPORT_KEY is the existing admin secret; LAUNCH_SELFTEST_KEY is a
   // separate, rotatable key so a read-only launch audit can be run without

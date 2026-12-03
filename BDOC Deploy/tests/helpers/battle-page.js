@@ -39,7 +39,7 @@ const span = (a, b, how, close) => {
 const PAGE = [
   ['esc', line('function esc(s){')],
   ['svgToDataUri', line('function svgToDataUri(svg){')],
-  ['feed', [line('let _rfPending=false;'), line('function af(c,x){'), line('function rf(){')].join('\n')],
+  ['feed', [line('let _rfPending=false;'), line('function _richSafe(x,rich){'), line('function af(c,x){'), line('function rf(){')].join('\n')],
   ['battleMode', line('let battleMode=false;')],
   ['undo', span('window.BDOCUndo=(function(){', 'var battleEntities=_bdocTrackedArray();', 'line')],
   ['draw-state', span('let battleTempEntities=[];', 'let battleRectCorner=null;', 'line')],

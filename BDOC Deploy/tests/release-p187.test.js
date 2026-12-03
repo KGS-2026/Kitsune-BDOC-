@@ -88,8 +88,10 @@ test('?vet=1 applies VETERAN50; ?promo= only takes whitelisted codes', () => {
 });
 
 test('the whitelist in the page matches the checkout function', () => {
-  const fn = read('netlify/functions/stripe-checkout.js');
-  const server = /PROMO_WHITELIST = \[([^\]]+)\]/.exec(fn)[1].match(/'([A-Z0-9]+)'/g).map(s => s.slice(1, -1)).sort();
+  // p228: the list moved to _lib/promo.js (with the cap and expiry); checkout reads it from there.
+  assert.match(read('netlify/functions/stripe-checkout.js'), /const PROMO_WHITELIST = promo\.PROMO_CODES;/);
+  const fn = read('netlify/functions/_lib/promo.js');
+  const server = /PROMO_CODES = Object\.freeze\(\[([^\]]+)\]\)/.exec(fn)[1].match(/'([A-Z0-9]+)'/g).map(s => s.slice(1, -1)).sort();
   const line = HTML.split('\n').find(l => l.includes("q.get('vet')"));
   const page = /\[('MILITARY50'[^\]]+)\]/.exec(line)[1].match(/'([A-Z0-9]+)'/g).map(s => s.slice(1, -1)).sort();
   assert.deepEqual(page, server);

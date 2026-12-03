@@ -546,7 +546,7 @@ test('page wiring: script after the analyst, precached, TEXT ME and Settings ent
   assert.ok(!HTML.slice(start, HTML.indexOf(']}', start)).includes('\\'));
   assert.ok(start < HTML.indexOf("{ver:'p216 "));
   assert.ok(HTML.includes('onclick="window.BDOCAlerts&&BDOCAlerts.open()"'), 'Settings > Alerts button');
-  assert.ok(HTML.includes("_version: 'p212',"), 'no js/modules change');
+  assert.match(HTML, /_version: 'p2(?:1[2-9]|[2-9]\d)',/, 'no js/modules change');  // p228: or later
   const AN = read('js/bdoc-analyst.js');
   assert.match(AN, /BDOCAnalyst\.ui\.textMe\(\)/);
   assert.match(AN, /root\.BDOCAlerts && root\.BDOCAlerts\.chatHook\(q\)/);

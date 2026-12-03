@@ -318,7 +318,7 @@ Commit and redeploy:
    - Layer visibility toggles
 
 **Live link with dashboard visible:**
-`https://kgsbdoc.netlify.app?dev=KGSBDOC-ADMIN-7X`
+`https://kgsbdoc.netlify.app?dev=[old dev key, removed]`
 
 Cache version bumped to **p72**.
 
@@ -378,7 +378,7 @@ Netlify is temporarily down. Let me retry:
 
 **How to use:**
 
-1. Go to https://kgsbdoc.netlify.app?dev=KGSBDOC-ADMIN-7X
+1. Go to https://kgsbdoc.netlify.app?dev=[old dev key, removed]
 2. **Drag panels** by their headers (📡 Layers, 📊 Live Data, Entity Details)
 3. Position them where you want them
 4. Click **🔓 UNLOCK** button (top-right) to toggle to **🔒 LOCKED**
@@ -409,7 +409,7 @@ Remove duplicate position declarations:
 Commit and deploy:
 
 ### 1790003846.8242838
-✅ **Redeployed with fixed panels.** Go to https://kgsbdoc.netlify.app?dev=KGSBDOC-ADMIN-7X
+✅ **Redeployed with fixed panels.** Go to https://kgsbdoc.netlify.app?dev=[old dev key, removed]
 
 **The panels should NOW be visible and draggable:**
 - Sidebar (left)
@@ -885,7 +885,7 @@ Commit and redeploy:
    - Layer visibility toggles
 
 **Live link with dashboard visible:**
-`https://kgsbdoc.netlify.app?dev=KGSBDOC-ADMIN-7X`
+`https://kgsbdoc.netlify.app?dev=[old dev key, removed]`
 
 Cache version bumped to **p72**.
 
@@ -945,7 +945,7 @@ Netlify is temporarily down. Let me retry:
 
 **How to use:**
 
-1. Go to https://kgsbdoc.netlify.app?dev=KGSBDOC-ADMIN-7X
+1. Go to https://kgsbdoc.netlify.app?dev=[old dev key, removed]
 2. **Drag panels** by their headers (📡 Layers, 📊 Live Data, Entity Details)
 3. Position them where you want them
 4. Click **🔓 UNLOCK** button (top-right) to toggle to **🔒 LOCKED**
@@ -976,7 +976,7 @@ Remove duplicate position declarations:
 Commit and deploy:
 
 ### 1790004478.5480938
-✅ **Redeployed with fixed panels.** Go to https://kgsbdoc.netlify.app?dev=KGSBDOC-ADMIN-7X
+✅ **Redeployed with fixed panels.** Go to https://kgsbdoc.netlify.app?dev=[old dev key, removed]
 
 **The panels should NOW be visible and draggable:**
 - Sidebar (left)
@@ -2425,7 +2425,7 @@ You don't need the dev key — **just set your own account to enterprise in Supa
 
 Valid values: `recon` (free default), `operator`, `analyst`, `enterprise`. Both `analyst` and `enterprise` map to `['*']` — everything unlocked. Use `enterprise`.
 
-That's strictly better than the old dev key: it's *your account*, not a string anyone could paste into a browser. The reason the old one was a vulnerability is that `KGSBDOC-ADMIN-7X` was hardcoded in public JS — anyone reading the bundle got free enterprise forever.
+That's strictly better than the old dev key: it's *your account*, not a string anyone could paste into a browser. The reason the old one was a vulnerability is that `[old dev key, removed]` was hardcoded in public JS — anyone reading the bundle got free enterprise forever.
 
 The dev key still exists, by the way — I locked it to `localhost`/`127.0.0.1` rather than deleting it. So if you ever run the site locally it still works there.
 
@@ -2948,7 +2948,7 @@ You don't need the dev key — **just set your own account to enterprise in Supa
 
 Valid values: `recon` (free default), `operator`, `analyst`, `enterprise`. Both `analyst` and `enterprise` map to `['*']` — everything unlocked. Use `enterprise`.
 
-That's strictly better than the old dev key: it's *your account*, not a string anyone could paste into a browser. The reason the old one was a vulnerability is that `KGSBDOC-ADMIN-7X` was hardcoded in public JS — anyone reading the bundle got free enterprise forever.
+That's strictly better than the old dev key: it's *your account*, not a string anyone could paste into a browser. The reason the old one was a vulnerability is that `[old dev key, removed]` was hardcoded in public JS — anyone reading the bundle got free enterprise forever.
 
 The dev key still exists, by the way — I locked it to `localhost`/`127.0.0.1` rather than deleting it. So if you ever run the site locally it still works there.
 

@@ -162,6 +162,14 @@ const BDOC_Auth={
       }
     }catch(_){}
   },
+  // p228: Turnstile token for Supabase Auth CAPTCHA; undefined while turnstile_site_key is unset.
+  async _captchaToken(){
+    const k=this._cfg&&this._cfg.turnstile_site_key;
+    if(!k)return undefined;
+    if(!window.BDOCCaptcha)throw new Error('CAPTCHA unavailable. Reload the page.');
+    const host=(document.getElementById('authErr')||{}).parentNode||document.body;
+    return await window.BDOCCaptcha.token(k,host);
+  },
   async doAuth(){
     const email=document.getElementById('authEmail').value.trim();
     const pass=document.getElementById('authPass').value;
@@ -174,7 +182,8 @@ const BDOC_Auth={
     if(btn){btn.disabled=true;btn.textContent=(this.mode==='login'?'SIGNING IN…':'CREATING ACCOUNT…')}
     try{
       let result;
-      if(this.mode==='login'){result=await this.client.auth.signInWithPassword({email,password:pass})}
+      const captchaToken=await this._captchaToken();
+      if(this.mode==='login'){result=await this.client.auth.signInWithPassword({email,password:pass,options:captchaToken?{captchaToken}:undefined})}
       else{
         // Capture phone + marketing consent at signup. Stored as user_metadata;
         // the DB trigger (migration 003) copies it into the profile row.
@@ -185,7 +194,7 @@ const BDOC_Auth={
         const attr=(window.BDOC_Attribution&&window.BDOC_Attribution.flat())||{};
         result=await this.client.auth.signUp({
           email,password:pass,
-          options:{data:Object.assign({},attr,{
+          options:{captchaToken,data:Object.assign({},attr,{
             phone:phone.trim(),
             marketing_consent:consent,
             consent_version:consent?this._CONSENT_VERSION:''
@@ -272,11 +281,13 @@ const BDOC_Auth={
     if(!em){this._err('Enter your email above first, then click Forgot password.');return;}
     if(!this.client){this._err('Authentication service unavailable');return;}
     try{
+      const captchaToken=await this._captchaToken();
       const{error}=await this.client.auth.resetPasswordForEmail(em,{
-        redirectTo:window.location.origin+'/?type=recovery'
+        redirectTo:window.location.origin+'/?type=recovery',captchaToken
       });
       if(error)throw error;
-      this._err('Password reset link sent — check your email.',true);
+      // p228: same words whether or not an account exists (Supabase answers 200 either way).
+      this._err('If an account exists for that email, a reset link is on its way.',true);
     }catch(e){this._err((e&&e.message)||'Could not send reset email');}
   },
   async setNewPassword(){

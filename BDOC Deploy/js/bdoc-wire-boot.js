@@ -25,7 +25,7 @@
 (function () {
   'use strict';
 
-  var VERSION = 'p160';
+  var VERSION = 'p228';  // p228: bdoc-wire.js changed (pinned supabase fallback + SRI, Turnstile sign-in)
   var PROBE_URL = '/.netlify/functions/wire?probe=1';
 
   // Only for 5xx and network errors. A 401 or 403 is an answer, not a failure.

@@ -89,7 +89,7 @@ test('attribution: the file only reads the address bar and localStorage (no netw
 
 // ── 2. the pages ────────────────────────────────────────────────────────────
 test('pages: index loads attribution right after Plausible and before auth.js; /pricing and /vets load it too', () => {
-  const p = HTML.indexOf('plausible.init()'), a = HTML.indexOf('<script src="js/bdoc-attribution.js?v=p225"></script>'), au = HTML.indexOf('<script src="js/auth.js?v=p225"></script>');
+  const p = HTML.indexOf('plausible.init()'), a = HTML.indexOf('<script src="js/bdoc-attribution.js?v=p225"></script>'), au = HTML.search(/<script src="js\/auth\.js\?v=p2(?:2[5-9]|[3-9]\d)"><\/script>/);  // p228: or later
   assert.ok(p > 0 && a > p && au > a, 'order: plausible, attribution, auth');
   assert.ok(a < HTML.indexOf('</head>'), 'in <head>');
   for (const page of [PRICING, VETS]) {
@@ -97,7 +97,7 @@ test('pages: index loads attribution right after Plausible and before auth.js; /
     assert.ok(pp > 0 && pa > pp && pa < page.indexOf('</head>'));
   }
   assert.ok(SW.includes("'/js/bdoc-attribution.js?v=p225',"));
-  assert.ok(SW.includes("'/js/auth.js?v=p225',"));
+  assert.match(SW, /'\/js\/auth\.js\?v=p2(?:2[5-9]|[3-9]\d)',/);  // p228: or later
   assert.match(PRIVACY, /Campaign tags/);
   assert.match(PRIVACY, /Last updated: November 30, 2026/);
 });
@@ -228,7 +228,7 @@ function loadCheckout() {
   const origLoad = Module._load;
   Module._load = function (req, parent, ...rest) {
     if (req === 'stripe') return () => fakeStripe;
-    if (/(^|\/)_supabase$/.test(req)) return { supabaseUrl: () => 'https://sb.test', anonKey: () => 'anon' };
+    if (/(^|\/)_supabase$/.test(req)) return { supabaseUrl: () => 'https://sb.test', anonKey: () => 'anon', serviceKey: () => '' };
     return origLoad.call(this, req, parent, ...rest);
   };
   const file = path.join(FN, 'stripe-checkout.js');

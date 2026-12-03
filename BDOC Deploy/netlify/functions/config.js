@@ -7,7 +7,9 @@
 // Esri keys are made to sit in browser code, so handing it out is expected; what keeps it from being
 // used elsewhere is the referrer restriction set on the key in Esri's portal (kgsbdoc.netlify.app) and
 // pay-as-you-go staying off. Read ONLY from the Netlify env var ESRI_API_KEY; empty = NASA/USGS maps.
+const rl = require('./_lib/ratelimit');  // p228: per-IP limit
 exports.handler = async (event) => {
+  const _rl = rl.check(event, 'config', 'data'); if (_rl) return _rl;
   return {
     statusCode: 200,
     headers: {
@@ -19,6 +21,8 @@ exports.handler = async (event) => {
       supabase_url: process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://ulgxbqhbgbyxlzoyxcus.supabase.co',
       // Key read ONLY from env (Netlify var named "supabase"). Never hardcode — secrets scanner blocks the build.
       esri_api_key: (process.env.ESRI_API_KEY || '').trim(),
+      // p228: Cloudflare Turnstile site key (public by design). Empty = CAPTCHA off in the client.
+      turnstile_site_key: (process.env.TURNSTILE_SITE_KEY || '').trim(),
       supabase_anon_key: process.env.supabase || process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '',
       prices: {
         operator: process.env.STRIPE_PRICE_OPERATOR_MONTHLY || '',

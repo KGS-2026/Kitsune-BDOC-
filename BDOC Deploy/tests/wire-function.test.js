@@ -747,7 +747,7 @@ test('the /wire page is noindex with a short cache', () => {
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace(/\r\n/g, '\n');
 
 test('index.html loads the boot script right after bdoc-auth-fetch', () => {
-  assert.match(html, /<script src="js\/bdoc-auth-fetch\.js\?v=[^"]+"><\/script>\n<script src="js\/bdoc-wire-boot\.js\?v=p160" defer><\/script>\n/);
+  assert.match(html, /<script src="js\/bdoc-auth-fetch\.js\?v=[^"]+"><\/script>\n<script src="js\/bdoc-wire-boot\.js\?v=[^"]+" defer><\/script>\n/);
   assert.equal(html.match(/bdoc-wire-boot\.js/g).length, 1, 'loaded twice');
 });
 
@@ -1118,7 +1118,7 @@ test('a retry left over from the previous user does not run under the new one', 
   assert.equal(b.fetches.length, 2, 'one probe per user, and 403 is final');
 });
 
-test('clicking WIRE lazy-loads the panel at p160 and opens it embedded', async () => {
+test('clicking WIRE lazy-loads the panel at p228 and opens it embedded', async () => {
   const b = browser({ session: SESSION });
   await b.settle();
   assert.equal(b.head.children.length, 0, 'the panel must not load for nothing');
@@ -1127,8 +1127,8 @@ test('clicking WIRE lazy-loads the panel at p160 and opens it embedded', async (
   await b.settle();
   const [css, js] = b.head.children;
   assert.equal(css.rel, 'stylesheet');
-  assert.equal(css.href, 'css/bdoc-wire.css?v=p160');
-  assert.equal(js.src, 'js/bdoc-wire.js?v=p160');
+  assert.equal(css.href, 'css/bdoc-wire.css?v=p228');
+  assert.equal(js.src, 'js/bdoc-wire.js?v=p228');
 
   const opened = [];
   b.window.BDOCWire = { open(o) { opened.push(o); } };

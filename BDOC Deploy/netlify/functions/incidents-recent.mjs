@@ -5,6 +5,9 @@
 // ============================================================
 import { getStore } from '@netlify/blobs';
 import lib from './_lib/incidents.js';
+// p228: per-IP limit. A dynamic import (esbuild bundles it) so tests that load this file from a
+// data: URL, where relative imports cannot resolve, still run; there it resolves to null.
+const _rlMod = import('./_lib/ratelimit.js').then(m => m.default || m).catch(() => null);
 
 const { theaterOf } = lib;
 
@@ -14,6 +17,7 @@ const CORS = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/
 const ymdOf = ms => new Date(ms).toISOString().slice(0, 10).replace(/-/g, '');
 
 export default async (req) => {
+  const _rl = (await _rlMod)?.checkRequest(req, 'incidents-recent', 'data'); if (_rl) return _rl;
   const store = getStore('incidents');
   const url = new URL(req.url);
   const floor = ymdOf(Date.now() - KEEP_DAYS * 864e5);

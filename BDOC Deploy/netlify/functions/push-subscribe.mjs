@@ -23,6 +23,9 @@
 import { createECDH } from 'node:crypto';
 import { getStore } from '@netlify/blobs';
 import zoneLib from './_lib/zone-alerts.js';
+// p228: per-IP limit. A dynamic import (esbuild bundles it) so tests that load this file from a
+// data: URL, where relative imports cannot resolve, still run; there it resolves to null.
+const _rlMod = import('./_lib/ratelimit.js').then(m => m.default || m).catch(() => null);
 
 export const STORE = 'bdoc-push';
 
@@ -112,6 +115,7 @@ export async function indexRemove(st, key) {
 }
 
 export default async (req) => {
+  const _rl = (await _rlMod)?.checkRequest(req, 'push-subscribe', 'auth'); if (_rl) return _rl;
   if (req.method === 'OPTIONS') return new Response('', { status: 204, headers: HEADERS });
 
   if (req.method === 'GET') {

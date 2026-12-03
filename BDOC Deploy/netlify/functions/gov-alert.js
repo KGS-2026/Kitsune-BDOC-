@@ -10,6 +10,7 @@
 // (c) 2026 Kitsune Global Solutions LLC
 // ============================================================
 'use strict';
+const rl = require('./_lib/ratelimit');  // p228: per-IP limit
 const lib = require('./_lib/ipaws.js');
 
 const UA = 'KitsuneGlobal/BDOC (kgsbdoc.netlify.app)';
@@ -67,6 +68,7 @@ async function collect({ now = Date.now(), fetchImpl = globalThis.fetch } = {}) 
 exports.collect = collect;
 
 exports.handler = async (event) => {
+  const _rl = rl.check(event, 'gov-alert', 'data'); if (_rl) return _rl;
   const json = { 'Content-Type': 'application/json; charset=utf-8' };
   if (event && event.httpMethod && event.httpMethod !== 'GET') {
     return { statusCode: 405, headers: json, body: JSON.stringify({ error: 'GET only' }) };

@@ -85,7 +85,7 @@ function loadCheckout({ priceObjects = {}, env = PRICES } = {}) {
   const origLoad = Module._load;
   Module._load = function (req, parent, ...rest) {
     if (req === 'stripe') return () => fakeStripe;
-    if (/(^|\/)_supabase$/.test(req)) return { supabaseUrl: () => 'https://sb.test', anonKey: () => 'anon' };
+    if (/(^|\/)_supabase$/.test(req)) return { supabaseUrl: () => 'https://sb.test', anonKey: () => 'anon', serviceKey: () => '' };
     return origLoad.call(this, req, parent, ...rest);
   };
   const file = path.join(FN, 'stripe-checkout.js');

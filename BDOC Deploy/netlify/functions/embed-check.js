@@ -12,6 +12,7 @@
 // GET ?url=<http(s) url>  →  { embeddable: bool, reason: string }
 // Headers only: the body is cancelled as soon as headers arrive.
 // Cached 6 h at the edge — providers don't flip framing policy often.
+const rl = require('./_lib/ratelimit');  // p228: per-IP limit
 
 const OK_CACHE = 'public, max-age=3600, s-maxage=21600';
 
@@ -29,6 +30,7 @@ function json(code, obj, cache) {
 }
 
 exports.handler = async (event) => {
+  const _rl = rl.check(event, 'embed-check', 'data'); if (_rl) return _rl;
   const target = (event.queryStringParameters || {}).url || '';
   let u;
   try { u = new URL(target); } catch { return json(400, { embeddable: false, reason: 'bad-url' }); }

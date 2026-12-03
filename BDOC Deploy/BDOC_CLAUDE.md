@@ -257,8 +257,8 @@ Applies to BDOC in these ways:
 - Cesium `about:blank` sandboxed iframe — Cesium internal, not fixable without patching library. Benign.
 
 ### 2026-05-20 (EVE) — PHANTOM Zero-Tolerance Sweep
-- 7 additional PHANTOM refs found and killed: kitsune-ai.js help brief header, auth.js dev key (now `KGSBDOC-ADMIN-7X`), package.json name+desc, privacy.html + terms.html titles+body, supabase schema comment, BDOC_CLAUDE.md header.
-- **Update your dev bookmark**: `?dev=KGSBDOC-ADMIN-7X` (old PHANTOM key is now dead).
+- 7 additional PHANTOM refs found and killed: kitsune-ai.js help brief header, auth.js dev key (now `[old dev key, removed]`), package.json name+desc, privacy.html + terms.html titles+body, supabase schema comment, BDOC_CLAUDE.md header.
+- **Update your dev bookmark**: `?dev=[old dev key, removed]` (old PHANTOM key is now dead).
 
 ### 2026-05-20 (PM) — Kojima Naming + mkFace Perf Fix
 - Feature names set: FOXEYE (R&B tracker), FOXPRINT (breadcrumbs), FOXHOLE (geofencing), FOXFIRE (emergency beacon). All fox-themed, owned by KGS, zero IP issues.

@@ -12,6 +12,9 @@
 // (c) 2026 Kitsune Global Solutions LLC
 // ============================================================
 import lib from './_lib/county-brief.js';
+// p228: per-IP limit. A dynamic import (esbuild bundles it) so tests that load this file from a
+// data: URL, where relative imports cannot resolve, still run; there it resolves to null.
+const _rlMod = import('./_lib/ratelimit.js').then(m => m.default || m).catch(() => null);
 
 const UA = 'KitsuneGlobal/BDOC (kgsbdoc.netlify.app)';
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json' };
@@ -60,6 +63,7 @@ export async function brief({ lat, lon, now = Date.now(), site = process.env.URL
 }
 
 export default async (req) => {
+  const _rl = (await _rlMod)?.checkRequest(req, 'county-brief', 'data'); if (_rl) return _rl;
   const u = new URL(req.url);
   const lat = Number(u.searchParams.get('lat')), lon = Number(u.searchParams.get('lon'));
   if (!(lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) || u.searchParams.get('lat') === null || u.searchParams.get('lon') === null) {

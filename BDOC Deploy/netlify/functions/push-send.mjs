@@ -20,6 +20,9 @@
 
 import webpush from 'web-push';
 import { store, keyFor, VAPID_PUBLIC, SIGNING_PUBLIC, isStale, readIndex, indexRemove } from './push-subscribe.mjs';
+// p228: per-IP limit. A dynamic import (esbuild bundles it) so tests that load this file from a
+// data: URL, where relative imports cannot resolve, still run; there it resolves to null.
+const _rlMod = import('./_lib/ratelimit.js').then(m => m.default || m).catch(() => null);
 
 const HEADERS = {
   'Content-Type': 'application/json',
@@ -34,6 +37,7 @@ const TIER_RANK = { recon: 0, analyst: 1, operator: 2, enterprise: 3 };
 const J = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: HEADERS });
 
 export default async (req) => {
+  const _rl = (await _rlMod)?.checkRequest(req, 'push-send', 'auth'); if (_rl) return _rl;
   if (req.method === 'OPTIONS') return new Response('', { status: 204, headers: HEADERS });
   if (req.method !== 'POST') return J({ error: 'method not allowed' }, 405);
 

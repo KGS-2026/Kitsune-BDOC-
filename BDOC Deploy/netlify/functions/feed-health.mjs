@@ -13,6 +13,9 @@
 // ============================================================
 import { getStore } from '@netlify/blobs';
 import health from './_lib/feed-health.js';
+// p228: per-IP limit. A dynamic import (esbuild bundles it) so tests that load this file from a
+// data: URL, where relative imports cannot resolve, still run; there it resolves to null.
+const _rlMod = import('./_lib/ratelimit.js').then(m => m.default || m).catch(() => null);
 
 const ORDER = { down: 0, stale: 1, idle: 2, unknown: 3, ok: 4 };
 
@@ -32,7 +35,8 @@ export async function report({ store, now = Date.now() } = {}) {
   return { ok: !!store, checked: new Date(now).toISOString(), counts, sources };
 }
 
-export default async () => {
+export default async (req) => {
+  const _rl = (await _rlMod)?.checkRequest(req, 'feed-health', 'data'); if (_rl) return _rl;
   let store = null;
   try { store = getStore(health.STORE); } catch (_) { store = null; }
   const body = await report({ store });

@@ -196,7 +196,7 @@ if('serviceWorker' in navigator){
 </script>
 <!-- p225: remember the utm_* tags of the link that brought this visitor (localStorage only; sent with signup and checkout) -->
 <script src="js/bdoc-attribution.js?v=p225"></script>
-<link href="https://cdnjs.cloudflare.com/ajax/libs/cesium/1.146.0/Widgets/widgets.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/cesium/1.146.0/Widgets/widgets.css" rel="stylesheet" integrity="sha384-ghEeMdcWWzRv/BPeUcX835vcKDGrxvROXisl/Btpv3GeekBUXTSPVcFJpI1Tcrgp" crossorigin="anonymous" referrerpolicy="no-referrer">
 <!-- BDOC PHASE 2 TURN 2: inline style block extracted to css/bdoc.css (2026-04-22) -->
 <link rel="stylesheet" href="css/bdoc.css?v=p210">
 <link rel="stylesheet" href="css/bdoc-glass.css?v=p75">
@@ -450,7 +450,7 @@ if('serviceWorker' in navigator){
 </div>
 <!-- TOPBAR -->
 <div class="tb">
-<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p227</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
+<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p228</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
 <!-- MENU BAR (Google Earth-style) -->
 <div class="menu-bar" id="menuBar">
 <div class="menu-item">
@@ -1579,7 +1579,7 @@ Bug or support request? <a href="mailto:support@kitsuneglobalsolutions.com?subje
 // jsDelivr (same 1.146.0 build) synchronously so boot order is unchanged.
 if(!window.Cesium){
   console.warn('[BDOC] cdnjs Cesium failed — loading jsDelivr fallback');
-  document.write('<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.146.0/Build/Cesium/Widgets/widgets.css"><script src="https://cdn.jsdelivr.net/npm/cesium@1.146.0/Build/Cesium/Cesium.js" integrity="sha384-1lWK5deN/B+lLaUw4lk6xKp/L19ii/98SZLk6K8YthDskgvc+GbdixLzbCnSS2Wn" crossorigin="anonymous" referrerpolicy="no-referrer"><\/script>');
+  document.write('<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.146.0/Build/Cesium/Widgets/widgets.css" integrity="sha384-ghEeMdcWWzRv/BPeUcX835vcKDGrxvROXisl/Btpv3GeekBUXTSPVcFJpI1Tcrgp" crossorigin="anonymous" referrerpolicy="no-referrer"><script src="https://cdn.jsdelivr.net/npm/cesium@1.146.0/Build/Cesium/Cesium.js" integrity="sha384-1lWK5deN/B+lLaUw4lk6xKp/L19ii/98SZLk6K8YthDskgvc+GbdixLzbCnSS2Wn" crossorigin="anonymous" referrerpolicy="no-referrer"><\/script>');
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js" integrity="sha384-UagCvVPT5XXA0Hx+nJYUAGBFseHT9zBgpJMSebsAxl9lciTwbT+39j5VfRjdP5Tp" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -1597,12 +1597,13 @@ if(!window.Cesium){
 <script src="js/data.js?v=p210"></script>
 <script src="js/osm-cables.js?v=p212"></script>
 <script src="js/aircraft-photo.js?v=p210"></script>
-<script src="js/auth.js?v=p225"></script>
+<script src="js/bdoc-captcha.js?v=p228"></script>
+<script src="js/auth.js?v=p228"></script>
 <!-- p157: must load AFTER auth.js (needs window.BDOC_Auth.client) and BEFORE any
      layer module that fetches. Attaches the Supabase JWT to our own function
      calls so the server can enforce tier; see netlify/functions/_lib/guard.js. -->
 <script src="js/bdoc-auth-fetch.js?v=p212"></script>
-<script src="js/bdoc-wire-boot.js?v=p160" defer></script>
+<script src="js/bdoc-wire-boot.js?v=p228" defer></script>
 <script src="js/filters.js?v=p226"></script>
 <!-- layers-military.js is lazy-loaded on first toggle of milbases (Phase 3 Turn 7) -->
 <!-- layers-airfields.js is lazy-loaded on first toggle of milairfields (Phase 3 Turn 6) -->
@@ -1723,7 +1724,7 @@ window.addEventListener('error',ev=>{
 window.BDOC = window.BDOC || {};
 BDOC.LazyLoader = {
   _basePath: 'js/modules/',     // change here if folder layout shifts
-  _version: 'p212',            // MUST bump on ANY js/modules/* change. MUST ALSO MATCH the ?v= on every
+  _version: 'p228',            // MUST bump on ANY js/modules/* change. MUST ALSO MATCH the ?v= on every
                                  // /js/modules/* entry in service-worker.js PRECACHE, or the SW
                                  // serves a stale copy / misses entirely. p149 = aircraft silhouettes.
   _cache: Object.create(null),  // name → Promise<true>
@@ -3269,6 +3270,12 @@ function bdocPlayScanner(feedUrl,name){
 }
 // Phase 5C (2026-05-04): Changelog popup wired to top-bar BUILD pill — deploy verification at a glance.
 const _BDOC_CHANGELOG=[
+  {ver:'p228 (2026-12-03) — SECURITY HARDENING',items:[
+    'Every server function now has a per-address request limit (stricter on sign-in and payment)',
+    'Feed and toast messages are cleaned before they are shown, and aircraft callsigns can no longer carry page code',
+    'Paid layers no longer fetch from the public source when the server says the plan does not include them',
+    'Stripe webhooks: 5-minute signature window and no double-processing of the same event; military codes get a cap and an end date'
+  ]},
   {ver:'p227 (2026-12-02) — FEED HEALTH STOPS CRYING WOLF',items:[
     'A source nobody has pulled lately (most layers need a sign-in, and a fresh visit starts with no layers on) is now IDLE — blue-gray dot, "last asked X ago, no errors" — instead of DOWN',
     'DOWN now means what it says: the last pull actually failed, and the row names the error',
@@ -3752,9 +3759,15 @@ if(window.innerWidth<1600&&lpOpen)togL();
 // ═══════════════════════════════════════════
 // SECTION 8: HELPERS
 // ═══════════════════════════════════════════
-function msg(t,x){const c=document.getElementById('am');const d=document.createElement('div');const tm=new Date().toLocaleTimeString('en-US',{hour12:false,timeZone:'UTC'});const lb={sy:'KITSUNE AI',us:'YOU',al:'ALERT',in:'INTEL'};d.className=`mg ${t}`;d.innerHTML=`<div class="mg-t">${lb[t]||'SYS'} \u00B7 ${tm}Z</div>${x}`;c.appendChild(d);c.scrollTop=c.scrollHeight}
+function msg(t,x){const c=document.getElementById('am');const d=document.createElement('div');const tm=new Date().toLocaleTimeString('en-US',{hour12:false,timeZone:'UTC'});const lb={sy:'KITSUNE AI',us:'YOU',al:'ALERT',in:'INTEL'};d.className=`mg ${t}`;d.innerHTML=`<div class="mg-t">${lb[t]||'SYS'} \u00B7 ${tm}Z</div>${_richSafe(x,true)}`;c.appendChild(d);c.scrollTop=c.scrollHeight}
 let _rfPending=false;
-function af(c,x){feed.push({c,x});if(feed.length>100)feed.shift();if(!_rfPending){_rfPending=true;requestAnimationFrame(()=>{rf();_rfPending=false})}}
+// p228: the feed and the AI panel render their text as HTML, and ~110 callers build it, some from
+// upstream data (ADS-B callsigns, feed names, API errors). Sanitize once here: formatting tags stay,
+// scripts / handlers / javascript: URLs go. Without DOMPurify (CDN down) tags are dropped, entities kept.
+// p228: a refusal from _lib/guard.js (sign-in, plan, origin, rate limit) is deliberate. Paid layers must not then fetch the same data straight from the public source.
+function _bdocGuardDenied(r){return !!r&&(r.status===401||r.status===402||r.status===403||r.status===429)&&!!(r.headers&&r.headers.get&&r.headers.get('X-BDOC-Guard'))}
+function _richSafe(x,rich){x=String(x==null?'':x);if(typeof DOMPurify!=='undefined'&&DOMPurify.sanitize)return DOMPurify.sanitize(x,{ALLOWED_TAGS:rich?['b','i','em','strong','br','span','code','small','div','p','pre','table','thead','tbody','tr','td','th','a','ul','ol','li','hr','sup','sub','u']:['b','i','em','strong','br','span','code','small'],ALLOWED_ATTR:['style','title','href','target','rel','colspan']});return x.replace(/<[^>]*>/g,'')}
+function af(c,x){x=_richSafe(x,false);feed.push({c,x});if(feed.length>100)feed.shift();if(!_rfPending){_rfPending=true;requestAnimationFrame(()=>{rf();_rfPending=false})}}
 function rf(){const e=document.getElementById('fdEl');if(!e)return;const h=feed.map(f=>`<div class="fd-i"><div class="fd-d" style="background:${f.c}"></div>${f.x}</div>`).join('');e.innerHTML=h+h}
 function us(n){srcN+=n;const _s=document.getElementById('srcN');if(_s)_s.textContent=srcN}
 // p207: header clock shows server-corrected UTC; amber + tooltip when the device clock is off.
@@ -4828,7 +4841,7 @@ async function loadHurricanes(){
     // so connection-pool saturation under preset load silently blanked the layer. Retry at 5s/8s.
     const _hurrTry=async()=>{
       let r=await fetch('/.netlify/functions/proxy-weather?type=hurricanes',{signal:AbortSignal.timeout(15000)}).catch(()=>null);
-      if(!r||!r.ok){r=await fetch('https://api.weather.gov/alerts/active?event=Hurricane,Typhoon,Tropical%20Storm',{headers:{'User-Agent':'KGS-BDOC/8.0 kitsuneglobal.com'},signal:AbortSignal.timeout(15000)}).catch(()=>null)}
+      if(!r||(!r.ok&&!_bdocGuardDenied(r))){r=await fetch('https://api.weather.gov/alerts/active?event=Hurricane,Typhoon,Tropical%20Storm',{headers:{'User-Agent':'KGS-BDOC/8.0 kitsuneglobal.com'},signal:AbortSignal.timeout(15000)}).catch(()=>null)}
       return r;
     };
     let stormRes=await _hurrTry();
@@ -5382,7 +5395,7 @@ async function loadLightning(){
     // p102: raw-fetch retry chain (p98c/p99 class) — retry whole proxy→direct chain at 5s/8s.
     const _ltTry=async()=>{
       let r=await fetch('/.netlify/functions/proxy-weather?type=lightning',{signal:AbortSignal.timeout(15000)}).catch(()=>null);
-      if(!r||!r.ok){
+      if(!r||(!r.ok&&!_bdocGuardDenied(r))){
         r=await fetch('https://api.weather.gov/alerts/active?status=actual&event=Severe%20Thunderstorm%20Warning,Tornado%20Warning,Special%20Marine%20Warning',{headers:{'User-Agent':'KGS-BDOC/8.0 kitsuneglobal.com'},signal:AbortSignal.timeout(15000)}).catch(()=>null);
       }
       return r;
@@ -5479,7 +5492,7 @@ async function loadVesselMetadata(){
   try{
     const attempt=async()=>{
       let r=await fetch('/.netlify/functions/proxy-maritime?type=vessels',{signal:AbortSignal.timeout(20000)}).catch(()=>null);
-      if(!r||!r.ok){r=await fetch('https://meri.digitraffic.fi/api/ais/v1/vessels',{headers:{'Digitraffic-User':'KitsuneGlobal/BDOC-8.0'},signal:AbortSignal.timeout(20000)}).catch(()=>null)}
+      if(!r||(!r.ok&&!_bdocGuardDenied(r))){r=await fetch('https://meri.digitraffic.fi/api/ais/v1/vessels',{headers:{'Digitraffic-User':'KitsuneGlobal/BDOC-8.0'},signal:AbortSignal.timeout(20000)}).catch(()=>null)}
       return r;
     };
     let res=await attempt();
@@ -5503,7 +5516,7 @@ async function loadVessels(){
     // p100: same 5s/8s retry chain — '[Vessels] Load failed: Failed to fetch' verified live.
     const attemptPos=async()=>{
       let r=await fetch('/.netlify/functions/proxy-maritime?type=locations',{signal:AbortSignal.timeout(20000)}).catch(()=>null);
-      if(!r||!r.ok){r=await fetch('https://meri.digitraffic.fi/api/ais/v1/locations',{headers:{'Digitraffic-User':'KitsuneGlobal/BDOC-8.0'},signal:AbortSignal.timeout(20000)}).catch(()=>null)}
+      if(!r||(!r.ok&&!_bdocGuardDenied(r))){r=await fetch('https://meri.digitraffic.fi/api/ais/v1/locations',{headers:{'Digitraffic-User':'KitsuneGlobal/BDOC-8.0'},signal:AbortSignal.timeout(20000)}).catch(()=>null)}
       return r;
     };
     let res=await attemptPos();
@@ -6830,8 +6843,8 @@ async function loadDeflock(){
   const query=`[out:json][timeout:30];(node["man_made"="surveillance"](${south},${west},${north},${east});node["surveillance:type"](${south},${west},${north},${east}););out body 1000;`;
   try{
     let res=await fetch('/.netlify/functions/proxy-overpass',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(query),signal:AbortSignal.timeout(25000)}).catch(()=>null);
-    if(!res||!res.ok){res=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(query),signal:AbortSignal.timeout(25000)}).catch(()=>null)}
-    if(!res||!res.ok){res=await fetch('https://overpass.kumi.systems/api/interpreter',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(query),signal:AbortSignal.timeout(25000)}).catch(()=>null)}
+    if(!res||(!res.ok&&!_bdocGuardDenied(res))){res=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(query),signal:AbortSignal.timeout(25000)}).catch(()=>null)}
+    if(!res||(!res.ok&&!_bdocGuardDenied(res))){res=await fetch('https://overpass.kumi.systems/api/interpreter',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(query),signal:AbortSignal.timeout(25000)}).catch(()=>null)}
     if(!res||!res.ok){
       af('var(--rd)','DeFlock: Overpass API returned HTTP '+(res?res.status:'timeout'));
       return;
@@ -7024,8 +7037,8 @@ async function loadCellTowers(){
   let data;
   try{
     let res=await fetch('/.netlify/functions/proxy-overpass',{method:'POST',body:'data='+encodeURIComponent(query),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:AbortSignal.timeout(25000)}).catch(()=>null);
-    if(!res||!res.ok){res=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(query),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:AbortSignal.timeout(25000)}).catch(()=>null)}
-    if(!res||!res.ok){res=await fetch('https://overpass.kumi.systems/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(query),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:AbortSignal.timeout(25000)}).catch(()=>null)}
+    if(!res||(!res.ok&&!_bdocGuardDenied(res))){res=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(query),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:AbortSignal.timeout(25000)}).catch(()=>null)}
+    if(!res||(!res.ok&&!_bdocGuardDenied(res))){res=await fetch('https://overpass.kumi.systems/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(query),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:AbortSignal.timeout(25000)}).catch(()=>null)}
     if(!res||!res.ok)throw new Error('Overpass API HTTP '+(res?res.status:'unreachable'));
     data=await res.json();
   }catch(e){af('var(--rd)','Cell Towers: Overpass API error \u2014 '+esc(e.message));return}
@@ -12673,12 +12686,12 @@ function showMetar(icao,name,lat,lon){
   const cp=document.getElementById('cisaPanel');if(cp)cp.style.display='none';
   if(!panel||!content)return;
   panel.style.display='block';
-  content.innerHTML=`<div style="color:var(--t3)">Fetching METAR for <b style="color:#E8B349">${esc(name)}</b> (${icao})…</div>`;
+  content.innerHTML=`<div style="color:var(--t3)">Fetching METAR for <b style="color:#E8B349">${esc(name)}</b> (${esc(icao)})…</div>`;
   fetch(`/.netlify/functions/proxy-aw?icao=${encodeURIComponent(icao)}&type=metar`)
     .then(r=>r.json())
     .then(data=>{
       const obs=Array.isArray(data)&&data.length?data[0]:null;
-      if(!obs){content.innerHTML=`<div style="color:var(--t3)">No METAR available for ${icao}.<br>Station may be closed or restricted.</div>`;return;}
+      if(!obs){content.innerHTML=`<div style="color:var(--t3)">No METAR available for ${esc(icao)}.<br>Station may be closed or restricted.</div>`;return;}
       const fc=obs.fltcat||'UNK';
       const fcColor={VFR:'#3FB950',MVFR:'#2D72D2',IFR:'#DA3633',LIFR:'#c778dd',UNKN:'#9BA1A8',UNK:'#9BA1A8'}[fc]||'#9BA1A8';
       const wdir=obs.wdir!=null?`${obs.wdir}°`:'—';
@@ -12743,7 +12756,7 @@ function showCISAKEV(){
           </div>
           <div style="color:var(--kf);font-size:8px;margin:1px 0">${esc(v.vendorProject)} — ${esc(v.product)}</div>
           <div style="color:var(--t3);font-size:7.5px;line-height:1.4;margin-top:2px">${esc((v.shortDescription||'').slice(0,120))}${v.shortDescription?.length>120?'…':''}</div>
-          <div style="color:${col};font-size:7px;margin-top:2px;letter-spacing:.3px">Added ${v.dateAdded} · Due ${v.dueDate||'—'}</div>
+          <div style="color:${col};font-size:7px;margin-top:2px;letter-spacing:.3px">Added ${esc(v.dateAdded)} · Due ${esc(v.dueDate||'—')}</div>
         </div>`;
       }).join('');
     })
@@ -12785,7 +12798,7 @@ function showPolymarket(){
         const endStr=ev.endDate?new Date(ev.endDate).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'2-digit'}):'—';
         // Build outcome bars
         const bars=outcomes.map((o,i)=>{
-          const p=probs[i]??0;
+          const p=Math.max(0,Math.min(100,Number(probs[i])||0));
           const col=p>=70?'#22c55e':p>=40?'#E8B339':'#DA3633';
           return `<div style="display:flex;align-items:center;gap:5px;margin-bottom:3px">
             <div style="width:52px;font-size:7.5px;color:var(--t3);text-align:right;flex-shrink:0;letter-spacing:.2px">${esc(o).slice(0,8)}</div>
@@ -14243,7 +14256,7 @@ async function spotifyLoadPlaylists(){
     const pr=await fetch('https://api.spotify.com/v1/me/playlists?limit=30',{headers:{Authorization:'Bearer '+tok}});
     const pl=await pr.json();
     const el=document.getElementById('spPlaylists');
-    if(el&&pl.items){el.innerHTML=pl.items.map(p=>`<div onclick="spLoadPl('${p.id}')" style="cursor:pointer;padding:6px 10px;font-size:9px;color:#c8ccd6;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #0d1117" onmouseover="this.style.background='rgba(29,185,84,0.08)'" onmouseout="this.style.background='none'"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px">${DOMPurify.sanitize(p.name)}</span><span style="color:#888;font-size:8px;flex-shrink:0;margin-left:8px">${p.tracks.total} tracks</span></div>`).join('');}
+    if(el&&pl.items){el.innerHTML=pl.items.map(p=>`<div onclick="spLoadPl('${String(p.id||'').replace(/[^A-Za-z0-9]/g,'')}')" style="cursor:pointer;padding:6px 10px;font-size:9px;color:#c8ccd6;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #0d1117" onmouseover="this.style.background='rgba(29,185,84,0.08)'" onmouseout="this.style.background='none'"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px">${DOMPurify.sanitize(p.name)}</span><span style="color:#888;font-size:8px;flex-shrink:0;margin-left:8px">${Number(p.tracks&&p.tracks.total)||0} tracks</span></div>`).join('');}
     const authEl=document.getElementById('spAuth'),liEl=document.getElementById('spLoggedIn');
     if(authEl)authEl.style.display='none';if(liEl)liEl.style.display='block';
     const dot=document.getElementById('spStatusDot'),lbl=document.getElementById('spStatusLabel');

@@ -629,7 +629,7 @@ function buildAircraftCard(a){
       <span style="color:#7a8194;margin-left:6px">${a.isVIP?'VIP/GOV':'MIL'}${a.dbFlags&1?' \u00B7 DB-CONFIRMED':''}${isMilCallsign(a.cs)?' \u00B7 CALLSIGN-MATCH':''}</span>
     </div>`:''}
     <div style="display:flex;gap:6px;margin-top:10px">
-      <button onclick="if(parent.trackAircraft)parent.trackAircraft('${a.hex}','${(a.cs||a.hex).replace(/'/g,'')}')" style="flex:1;padding:5px;background:#0a0e14;color:#4A9EFF;border:1px solid rgba(74,158,255,0.2);border-radius:2px;cursor:pointer;font-family:monospace;font-size:9px;letter-spacing:.5px">\u25CE TRACK</button>
+      <button onclick="if(parent.trackAircraft)parent.trackAircraft('${String(a.hex||'').replace(/[^0-9a-fA-F]/g,'').slice(0,6)}','${String(a.cs||a.hex||'').replace(/[^A-Za-z0-9 _-]/g,'').slice(0,12)}')" style="flex:1;padding:5px;background:#0a0e14;color:#4A9EFF;border:1px solid rgba(74,158,255,0.2);border-radius:2px;cursor:pointer;font-family:monospace;font-size:9px;letter-spacing:.5px">\u25CE TRACK</button>
       <button onclick="if(parent.V)parent.V.camera.flyTo({destination:parent.Cesium.Cartesian3.fromDegrees(${a.lon},${a.lat},200000),duration:1})" style="flex:1;padding:5px;background:#0a0e14;color:#7a8194;border:1px solid #1e2436;border-radius:2px;cursor:pointer;font-family:monospace;font-size:9px;letter-spacing:.5px">AREA VIEW</button>
     </div>
     <div style="margin-top:8px;font-size:7px;color:#1e2436;letter-spacing:1px;text-align:right">KITSUNE BDOC \u2014 ${a.src==='opensky'?'OPENSKY':'ADS-B'} FEED</div>
@@ -656,7 +656,7 @@ function trackAircraft(hex,callsign){
     document.body.appendChild(ti);
   }
   ti.innerHTML='\u25CE TRACKING: <span style="color:#c8ccd6;font-weight:600">'+esc(callsign)+'</span> <button onclick="untrackAircraft()" style="background:none;border:1px solid rgba(196,80,74,0.3);color:#c4504a;padding:2px 8px;border-radius:2px;cursor:pointer;font-family:var(--m);font-size:8px;letter-spacing:.5px;margin-left:4px">UNTRACK</button>';
-  af('var(--kf)','Camera locked on '+callsign+' \u2014 click UNTRACK or select another entity to release');
+  af('var(--kf)','Camera locked on '+esc(callsign)+' \u2014 click UNTRACK or select another entity to release');
 }
 function untrackAircraft(){
   if(V)V.trackedEntity=undefined;
@@ -1134,7 +1134,7 @@ function buildAcReadout(a){
       <div><span class="acr-lbl">HEX</span> <span class="acr-mono">${esc(a.hex.toUpperCase())}</span> ${squawkBadge}</div>
     </div>
     <div class="acr-actions">
-      <button onclick="if(window.trackAircraft)trackAircraft('${a.hex}','${(a.cs||a.hex).replace(/'/g,'')}')">◎ TRACK</button>
+      <button onclick="if(window.trackAircraft)trackAircraft('${String(a.hex||'').replace(/[^0-9a-fA-F]/g,'').slice(0,6)}','${String(a.cs||a.hex||'').replace(/[^A-Za-z0-9 _-]/g,'').slice(0,12)}')">◎ TRACK</button>
       <button onclick="if(parent.V)parent.V.camera.flyTo({destination:parent.Cesium.Cartesian3.fromDegrees(${a.lon},${a.lat},${Math.max(50000,a.alt*0.3048*8)}),duration:1.2})">FLY TO</button>
       <button onclick="hideAcReadout()" class="acr-close">CLOSE</button>
     </div>`;

@@ -9,11 +9,13 @@
 // P136: SUPABASE_URL is not set on this Netlify site — gate on the SERVICE KEY
 // (the actual secret) and resolve the URL through the shared fallback, or mesh
 // ingest silently no-ops forever.
+const rl = require('./_lib/ratelimit');  // p228: per-IP limit
 const { adminClient } = require('./_supabase');
 const { sameSecret } = require('./_lib/secret');
 const supabase = adminClient();
 
 exports.handler = async (event) => {
+  const _rl = rl.check(event, 'mesh-ingest', 'ingest'); if (_rl) return _rl;
   if (event.httpMethod === 'OPTIONS') {
     return { 
       statusCode: 204, 

@@ -8,10 +8,14 @@ import { getStore } from '@netlify/blobs';
 import { timingSafeEqual } from 'node:crypto';
 import bot from './_lib/telegram-bot.js';
 import io from './_lib/alert-io.js';
+// p228: per-IP limit. A dynamic import (esbuild bundles it) so tests that load this file from a
+// data: URL, where relative imports cannot resolve, still run; there it resolves to null.
+const _rlMod = import('./_lib/ratelimit.js').then(m => m.default || m).catch(() => null);
 
 const same = (a, b) => { const A = Buffer.from(String(a || '')), B = Buffer.from(String(b || '')); return A.length === B.length && A.length > 0 && timingSafeEqual(A, B); };
 
 export default async (req) => {
+  const _rl = (await _rlMod)?.checkRequest(req, 'telegram-webhook', 'webhook'); if (_rl) return _rl;
   if (req.method !== 'POST') return new Response('', { status: 405 });
   const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
   if (!secret || !same(req.headers.get('x-telegram-bot-api-secret-token'), secret)) return new Response('', { status: 403 });

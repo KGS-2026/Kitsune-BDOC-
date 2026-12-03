@@ -554,7 +554,7 @@ test('index.html: three layer rows next to their relatives, three flags, one tog
   assert.ok(HTML.includes("if(ly==='countyrisk'||ly==='roadwx'||ly==='floodrisk'){"));
   assert.ok(HTML.includes("BDOC.LazyLoader.load('fused-layers').then(()=>layers[k]?window.BDOCFused[k].load():{cancelled:true})"));
   assert.ok(HTML.includes('else if(window.BDOCFused)window.BDOCFused[k].destroy()'));
-  assert.ok(HTML.includes("_version: 'p212',"), 'a new module file needs no LazyLoader bump');
+  assert.match(HTML, /_version: 'p2(?:1[2-9]|[2-9]\d)',/, 'a new module file needs no LazyLoader bump');  // p228: or later
   const mv = /src="js\/bdoc-layer-meter\.js\?v=(\w+)"/.exec(HTML)[1];
   assert.ok(mv >= 'p224');
   assert.ok(SW.includes(`'/js/bdoc-layer-meter.js?v=${mv}',`));
@@ -730,7 +730,7 @@ test('versions: SW bdoc-v209 (v207 kept as prev, v208 left for p220), pill p224,
   assert.match(SW, /^(?:\/\/ \(prev\) )?const SW_VERSION = 'bdoc-v209';  \/\/ p221-p224:[^\n]*\n\/\/ \(prev\) const SW_VERSION = 'bdoc-v207';  \/\/ p219:/m);  // p225: or kept as prev
   assert.ok(!/SW_VERSION = 'bdoc-v208'/.test(SW), 'v208 is not taken here');
   assert.match(HTML, /id="bdocBuildPill"[^>]*>BUILD p2(?:2[4-9]|[3-9]\d)<\/span>/);  // p225: or later
-  assert.ok(HTML.includes("_version: 'p212',"), 'only new module files, so the loader version stays');
+  assert.match(HTML, /_version: 'p2(?:1[2-9]|[2-9]\d)',/, 'only new module files, so the loader version stays');  // p228: or later
   const c24 = HTML.indexOf("{ver:'p224 (2026-11-28) — "), c19 = HTML.indexOf("{ver:'p219 ");
   assert.ok(c24 > 0 && c24 < c19, 'p224 entry first');
   const entry = HTML.slice(c24, HTML.indexOf(']}', c24));

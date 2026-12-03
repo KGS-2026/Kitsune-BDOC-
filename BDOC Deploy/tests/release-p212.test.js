@@ -507,10 +507,11 @@ test('analytics never receives a workspace name or which scanner feed was opened
 test('versions: SW bdoc-v201 (v200 kept as prev), LazyLoader and every module p212, changed scripts p212, pill, changelog', () => {
   assert.match(SW, /^(?:\/\/ \(prev\) )?const SW_VERSION = 'bdoc-v201';/m);  // p213: kept as prev
   assert.match(SW, /^\/\/ \(prev\) const SW_VERSION = 'bdoc-v200';/m);
-  assert.ok(HTML.includes("_version: 'p212',"));
+  assert.match(HTML, /_version: 'p2(?:1[2-9]|[2-9]\d)',/);  // p228: or later
   const mods = [...SW.matchAll(/'\/js\/modules\/[^']+\?v=([a-z0-9]+)'/g)].map(m => m[1]);
   assert.ok(mods.length >= 10);
-  assert.deepStrictEqual([...new Set(mods)], ['p212']);
+  assert.equal(new Set(mods).size, 1, 'every module on one version');  // p228: p212 or later
+  assert.match(mods[0], /^p2(?:1[2-9]|[2-9]\d)$/);
   for (const f of ['js/bdoc-auth-fetch.js', 'js/osm-cables.js']) {
     assert.ok(HTML.includes(`<script src="${f}?v=p212"></script>`), f + ' html pin');
     assert.ok(SW.includes(`'/${f}?v=p212',`), f + ' sw pin');

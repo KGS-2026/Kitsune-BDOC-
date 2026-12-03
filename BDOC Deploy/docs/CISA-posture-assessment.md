@@ -104,7 +104,7 @@ After `npm audit fix --omit=dev`: **0 vulnerabilities.**
 | Goal | Status | Evidence |
 |---|---|---|
 | **1. MFA** | **NOT MET** | No MFA offered to users; owner-account MFA unconfirmed. SSP POA&M-8. |
-| **2. Default passwords** | MET | No default or shipped credentials. The hardcoded dev key `KGSBDOC-ADMIN-7X` was removed and the dev path locked to localhost (p149). |
+| **2. Default passwords** | MET | No default or shipped credentials. The hardcoded dev key `[old dev key, removed]` was removed and the dev path locked to localhost (p149). |
 | **3. Reduce vuln classes** | **PARTIAL** | XSS: `esc()`/`safeUrl()`/DOMPurify used broadly, but 83 `innerHTML` sinks remain and `SituationManager` renders 4 fields unescaped. IDOR: closed p158b. Supply chain: SRI + pinned deps, p157. |
 | **4. Security patches** | **NOT MET** | Electron 31 is EOL with 14 KEV CVEs. No published patch cadence. |
 | **5. Vuln disclosure policy** | **NOT MET** | No `SECURITY.md`, no `security.txt`, no advertised contact. A researcher who finds something today has no way to report it responsibly. |

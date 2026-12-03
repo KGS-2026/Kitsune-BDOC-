@@ -446,7 +446,7 @@ test('carrier outages: tier 1 is the GDELT pool (last 6 h), the DOC API only whe
 test('versions: SW bdoc-v202 (v201 kept as prev), modules stay p212, pill and changelog p213', () => {
   assert.match(SW, /^(?:\/\/ \(prev\) )?const SW_VERSION = 'bdoc-v202';/m);  // p214: kept as prev
   assert.match(SW, /^\/\/ \(prev\) const SW_VERSION = 'bdoc-v201';/m);
-  assert.ok(HTML.includes("_version: 'p212',"), 'no js/modules change in p213');
+  assert.match(HTML, /_version: 'p2(?:1[2-9]|[2-9]\d)',/, 'no js/modules change in p213');  // p228: or later
   assert.match(HTML, /BUILD p2(?:1[3-9]|2\d)\b/);  // p214: or later
   const start = HTML.indexOf("{ver:'p213 ");
   assert.ok(start > 0, 'no p213 changelog entry');

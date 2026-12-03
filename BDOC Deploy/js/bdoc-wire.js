@@ -54,10 +54,13 @@
   const WIRE_URL = '/.netlify/functions/wire';
   const CONFIG_URL = '/.netlify/functions/config';
   const CSS_HREF = '/css/bdoc-wire.css?v=p160';
-  // Same file and same hash as the jsDelivr tag in wire.html. P154 lost the whole app to
-  // one CDN hiccup on Cesium, so the page gets a second path to the auth library.
-  const SUPABASE_FALLBACK = 'https://unpkg.com/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js';
+  // SUPABASE_SRI is the hash of the jsDelivr tag in wire.html (jsDelivr minifies on the fly).
+  // P154 lost the whole app to one CDN hiccup on Cesium, so the page gets a second path to
+  // the auth library. p228: unpkg has no supabase.min.js (it answered 404, so this fallback
+  // never worked); it serves the package's own dist/umd/supabase.js, which has its own hash.
+  const SUPABASE_FALLBACK = 'https://unpkg.com/@supabase/supabase-js@2.118.0/dist/umd/supabase.js';
   const SUPABASE_SRI = 'sha384-UagCvVPT5XXA0Hx+nJYUAGBFseHT9zBgpJMSebsAxl9lciTwbT+39j5VfRjdP5Tp';
+  const SUPABASE_FALLBACK_SRI = 'sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK';
 
   const VIEW_ORDER = ['signal', 'chatter', 'official', 'all'];
   const VIEW_LABEL = { signal: 'SIGNAL', chatter: 'CHATTER', official: 'OFFICIAL', all: 'ALL' };
@@ -2147,7 +2150,9 @@
       btn.textContent = 'SIGNING IN';
       P.signingIn = true;
       try {
-        const { error } = await P.client.auth.signInWithPassword({ email: em, password: pass.value });
+        // p228: Turnstile token when CAPTCHA is on (config.turnstile_site_key); '' = off.
+        const captchaToken = P.captchaKey && window.BDOCCaptcha ? await window.BDOCCaptcha.token(P.captchaKey, err.parentNode) : '';
+        const { error } = await P.client.auth.signInWithPassword({ email: em, password: pass.value, options: captchaToken ? { captchaToken } : undefined });
         if (error) throw error;
         pass.value = '';
         await enterWatch();
@@ -2256,7 +2261,7 @@
 
   function loadFallbackSupabase() {
     return new Promise(resolve => {
-      const s = h('script', { crossorigin: 'anonymous', integrity: SUPABASE_SRI, referrerpolicy: 'no-referrer' });
+      const s = h('script', { crossorigin: 'anonymous', integrity: SUPABASE_FALLBACK_SRI, referrerpolicy: 'no-referrer' });
       s.onload = () => resolve();
       s.onerror = () => resolve();
       s.src = SUPABASE_FALLBACK;
@@ -2300,6 +2305,7 @@
     }
     if (!P.client) {
       P.client = window.supabase.createClient(cfg.supabase_url, cfg.supabase_anon_key);
+      P.captchaKey = cfg.turnstile_site_key || '';
       try {
         // Same deadlock rule as watchAuth(): defer, never await in the callback.
         P.client.auth.onAuthStateChange(evt => { setTimeout(() => onPageAuth(evt), 0); });

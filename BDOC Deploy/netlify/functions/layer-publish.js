@@ -11,6 +11,7 @@
 // Deliberately reuses the existing proxy-* handlers in-process rather than
 // re-implementing ingest: same parsing, same fallbacks, one source of truth.
 
+const rl = require('./_lib/ratelimit');  // p228: per-IP limit
 const { publish, prune, POINTER_HEADERS } = require('./_snapshot');
 
 // layer id → { fn: proxy module, qs: query params }
@@ -66,6 +67,7 @@ async function runOne(id) {
 }
 
 exports.handler = async (event) => {
+  const _rl = rl.check(event, 'layer-publish', 'auth'); if (_rl) return _rl;
   const q = event.queryStringParameters || {};
   const only = q.l ? q.l.split(',').filter(x => LAYERS[x]) : Object.keys(LAYERS);
 

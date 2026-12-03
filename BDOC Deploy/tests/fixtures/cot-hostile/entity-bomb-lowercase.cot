@@ -1,0 +1,3 @@
+<?xml version="1.0"?>
+<!doctype event [ <!entity x "&#60;img src=x onerror=alert(1)&#62;"> ]>
+<event version="2.0" uid="b2" type="a-h-G" time="2026-12-03T00:00:00Z"><point lat="1" lon="1"/><detail><contact callsign="&x;"/></detail></event>

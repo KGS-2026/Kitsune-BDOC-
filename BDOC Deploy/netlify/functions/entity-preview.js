@@ -1,3 +1,4 @@
+const rl = require('./_lib/ratelimit');  // p228: per-IP limit
 /**
  * BDOC P112 — Glyph-preserving server-side redaction (IntelX technique).
  *
@@ -117,6 +118,7 @@ function buildPreview(layer, id, lines) {
 }
 
 exports.handler = async function(event) {
+  const _rl = rl.check(event, 'entity-preview', 'data'); if (_rl) return _rl;
   const headers = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': 'Authorization, Content-Type',
