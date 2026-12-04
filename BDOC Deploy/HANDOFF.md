@@ -79,6 +79,12 @@ here, update §1 so Hermes knows where you left off.
 
 ## 1. WHERE HERMES LEFT OFF (2026-12-03)
 
+### Claude Code — embed-map: iframe-able mini globe (2026-12-04) — **branch `claude/embed-map`, NOT live**
+- New `embed.html` + `js/bdoc-embed.js?v=embed1` + `tests/embed-page.test.js`. Presets `?view=global|ukraine|taiwan|hormuz`. No index.html edits, no feeds, no storage, no sign-in. No-key basemap only (NASA/USGS/Natural Earth), so other sites never spend the Esri quota. Loads `js/bdoc-basemap.js?v=p229` unchanged.
+- Snippet: `<iframe src="https://kgsbdoc.netlify.app/embed.html?view=hormuz" width="700" height="460" style="border:0" loading="lazy" title="BDOC mini globe"></iframe>`
+- `netlify.toml`: new header rules for `/embed.html` and `/embed` only (`Content-Security-Policy: frame-ancestors *`, which makes browsers ignore the site-wide `X-Frame-Options: DENY`). Checked locally with those headers: framed from another origin = draws; `pricing.html` = still blocked. **Not checked on Netlify itself** — after deploy, frame the live URL from another site.
+- Hermes: service-worker.js not touched. New assets: `embed.html`, `js/bdoc-embed.js` (no precache needed).
+
 ### Hermes — p231 DOMAIN TABS (Wave B opener) (2026-12-04) — **LIVE main `54ee8d6`, SW `bdoc-v216`, BUILD p231**
 - Layers panel: 17 flat categories folded into **KINETIC / SKY / SEA / GRID / CYBER / SPACE** via new `js/bdoc-tabs.js?v=p231` (precached). Non-destructive sibling-chain filter; pinned trio (HOT ZONES/QUICK START/MAP STYLE) always visible; SPACE chip auto-hides until a section matches satellite/orbit/TLE content; default ALL preserves legacy view.
 - **Kill-switch lesson:** panel body re-renders AFTER DOMContentLoaded and wipes injected rails — module re-arms via debounced MutationObserver (two clean consecutive local boots + prod diag: rail present, transferSize 0 = SW-served, 0 page errors). Anyone injecting UI into `.lp-b` must survive this re-render or attach the same way.

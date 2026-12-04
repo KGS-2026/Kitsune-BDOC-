@@ -284,6 +284,24 @@
     # exfiltration endpoint would announce itself.
     Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://plausible.io https://scripts.simpleanalyticscdn.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https: wss: http://127.0.0.1:9876 http://localhost:9876 ws://127.0.0.1:9090; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self' https://radar.cloudflare.com https://www.youtube.com https://www.youtube-nocookie.com https://webcams.windy.com https://player.twitch.tv https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri /.netlify/functions/csp-report"
 
+# embed.html is the one page other sites may put in an <iframe>. The "/*" rule above still sends
+# X-Frame-Options: DENY for it; an ENFORCED frame-ancestors directive makes browsers ignore that
+# header, so this rule opens framing for this page only and leaves every other page as it was.
+# The page is a map with no sign-in, no storage and no actions, so there is nothing to clickjack.
+[[headers]]
+  for = "/embed.html"
+  [headers.values]
+    Content-Security-Policy = "frame-ancestors *"
+    Cross-Origin-Resource-Policy = "cross-origin"
+    Cache-Control = "public, max-age=300, must-revalidate"
+
+[[headers]]
+  for = "/embed"
+  [headers.values]
+    Content-Security-Policy = "frame-ancestors *"
+    Cross-Origin-Resource-Policy = "cross-origin"
+    Cache-Control = "public, max-age=300, must-revalidate"
+
 # Server-side source must never be cached by a CDN edge as a 200 either.
 [[headers]]
   for = "/netlify/*"
