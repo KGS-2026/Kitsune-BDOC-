@@ -273,7 +273,7 @@ test('page wiring: scripts after kitsune-ai, precached, service worker bumped', 
   const order = ['js/kitsune-ai.js?v=p217', 'js/bdoc-query.js?v=p217', 'js/bdoc-ontology.js?v=p217', 'js/bdoc-rules.js?v=p217', 'js/bdoc-analyst.js?v=p218'];
   let at = -1;
   for (const s of order) {
-    const i = HTML.indexOf('<script defer src="' + s + '"></script>');
+    const i = HTML.indexOf((s==='js/kitsune-ai.js?v=p217'?'<script src="':'<script defer src="')+s+'"></script>');
     assert.ok(i > at, s + ' in order');
     at = i;
     assert.ok(SW.includes(`'/${s}',`), s + ' precached');

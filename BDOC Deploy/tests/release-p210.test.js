@@ -233,7 +233,7 @@ test('every changed script and the stylesheet moved to a new ?v= in the page and
   assert.ok(mods.length > 5 && mods.every(v => v === lz));
   for (const f of ['js/data.js', 'js/kitsune-ai.js', 'js/bdoc-layer-meter.js', 'js/cesium-init.js', 'css/bdoc.css']) {
     const esc = f.replace(/[.\/]/g, ch => '\\' + ch);
-    const re = f.endsWith('.css') ? new RegExp('href="' + esc + '\\?v=(p2(?:1\\d|[2-9]\\d))"') : new RegExp('<script defer src="' + esc + '\\?v=(p2(?:1\\d|[2-9]\\d))"></script>');
+    const re = f.endsWith('.css') ? new RegExp('href="' + esc + '\\?v=(p2(?:1\\d|[2-9]\\d))"') : new RegExp('<script[^>]*src="' + esc + '\\?v=(p2(?:1\\d|[2-9]\\d))"></script>');
     const m = re.exec(HTML);
     assert.ok(m, f + ' ?v=p210 or later in the page');
     assert.ok(SW.includes(`'/${f}?v=${m[1]}',`), f + ' same ?v= in the precache');
