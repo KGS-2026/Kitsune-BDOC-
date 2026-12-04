@@ -453,7 +453,7 @@ if('serviceWorker' in navigator){
 </div>
 <!-- TOPBAR -->
 <div class="tb">
-<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p231</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
+<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p232</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
 <!-- MENU BAR (Google Earth-style) -->
 <div class="menu-bar" id="menuBar">
 <div class="menu-item">
@@ -3286,6 +3286,11 @@ function bdocPlayScanner(feedUrl,name){
 }
 // Phase 5C (2026-05-04): Changelog popup wired to top-bar BUILD pill — deploy verification at a glance.
 const _BDOC_CHANGELOG=[
+  {ver:'p232 (2026-12-04) — COMMAND DECK GAUGE: THREAT AT A GLANCE',items:[
+    'The Global Threat Index is now a radial gauge in the operative widget — the ring itself fills with the threat color as the world heats up, cool green through amber to red',
+    'Zero new data calls: the gauge reads the same calibrated composite (quakes, conflict events, disasters, chokepoint tension, infrastructure outages) you already trust',
+    'Style pass per the command-deck reference board: data carries the glow, chrome stays matte dark glass'
+  ]},
   {ver:'p231 (2026-12-04) — DOMAIN TABS: FIND YOUR WARFRONT FAST',items:[
     'The layers panel now opens with 6 domain tabs — KINETIC, SKY, SEA, GRID, CYBER, SPACE — folding 17 flat categories into the way you actually think',
     'Tap a domain to isolate it; ALL keeps everything visible; the panel stays exactly as fast (pure view filter, zero data changes)',
@@ -12562,15 +12567,22 @@ function injectGTA(){
     }
   });
   w.innerHTML=`
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <div style="min-width:0">
         <div style="font-size:7px;color:#4a5068;letter-spacing:2px;margin-bottom:2px">GLOBAL THREAT LEVEL</div>
         <div id="gtaLevel" style="font-size:14px;font-weight:700;color:#E8B339;letter-spacing:1px">ELEVATED</div>
       </div>
-      <div id="gtaScore" style="font-size:22px;font-weight:700;color:#E8B339">--</div>
-    </div>
-    <div id="gtaBar" style="margin-top:6px;height:3px;background:#1e2436;border-radius:2px;overflow:hidden">
-      <div id="gtaBarFill" style="height:100%;width:0%;background:#00aa44;transition:width .5s"></div>
+      <!-- p232: radial GTA dial (board-reference: C-EVOS radial gauges). Ring carries the
+           threat color arc; numeral lives inside. Data glows, chrome stays matte. -->
+      <div style="position:relative;width:54px;height:54px;flex:0 0 auto;display:flex;align-items:center;justify-content:center">
+        <svg id="gtaRing" width="54" height="54" viewBox="0 0 54 54" aria-hidden="true" style="transform:rotate(-90deg)">
+          <circle cx="27" cy="27" r="26" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="3"/>
+          <circle id="gtaArc" cx="27" cy="27" r="26" fill="none" stroke="#E8B349" stroke-width="3"
+                  stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36"
+                  style="transition:stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1),stroke .6s"/>
+        </svg>
+        <div id="gtaScore" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#E8B339">--</div>
+      </div>
     </div>
     <div id="gtaDetails" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid #1e2436;font-size:9px;color:#7a8194">
       <div style="display:flex;justify-content:space-between;margin-bottom:3px"><span>Conflicts (24h)</span><span id="gtaConf" style="color:#DA3633">--</span></div>
@@ -12650,6 +12662,15 @@ try{ // Phase 22: wrap so a DOM or parse error can't kill the 5-min setInterval
   if(el('gtaLevel')){el('gtaLevel').textContent=level;el('gtaLevel').style.color=color;}
   if(el('gtaScore')){el('gtaScore').textContent=score;el('gtaScore').style.color=color;}
   if(el('gtaBarFill'))el('gtaBarFill').style.width=score+'%';
+  // p232: radial dial arc — full circumference 163.36 (r=26); offset shrinks as threat rises
+  {
+    const _arc=el('gtaArc');
+    if(_arc){
+      _arc.style.strokeDashoffset=(163.36*(1-score/100)).toFixed(2);
+      _arc.style.stroke=color;
+      _arc.style.filter='drop-shadow(0 0 2px '+color+'88)';
+    }
+  }
   if(el('bdocThreatPill')){
     const pill=el('bdocThreatPill');
     const lvAbbr={CRITICAL:'CRIT',HIGH:'HIGH',ELEVATED:'ELVTD',MODERATE:'MOD',LOW:'LOW'}[level]||level;
