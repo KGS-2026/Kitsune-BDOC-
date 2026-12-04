@@ -513,14 +513,14 @@ test('versions: SW bdoc-v201 (v200 kept as prev), LazyLoader and every module p2
   assert.equal(new Set(mods).size, 1, 'every module on one version');  // p228: p212 or later
   assert.match(mods[0], /^p2(?:1[2-9]|[2-9]\d)$/);
   for (const f of ['js/bdoc-auth-fetch.js', 'js/osm-cables.js']) {
-    assert.ok(HTML.includes(`<script src="${f}?v=p212"></script>`), f + ' html pin');
+    assert.ok(HTML.includes(`<script defer src="${f}?v=p212"></script>`), f + ' html pin');
     assert.ok(SW.includes(`'/${f}?v=p212',`), f + ' sw pin');
   }
   // p223: js/auth.js gained the sensor layers, so its pin moved on; page and worker must still agree
-  const av = (/<script src="js\/auth\.js\?v=(p2(?:1[2-9]|[2-9]\d))"><\/script>/.exec(HTML) || [])[1];
+  const av = (/<script[^>]*src="js\/auth\.js\?v=(p2(?:1[2-9]|[2-9]\d))"><\/script>/.exec(HTML) || [])[1];
   assert.ok(av, 'js/auth.js html pin p212 or later');
   assert.ok(SW.includes(`'/js/auth.js?v=${av}',`), 'js/auth.js sw pin');
-  assert.match(HTML, /BUILD p2(?:1[2-9]|2\d)\b/);  // p213: or later
+  assert.match(HTML, /BUILD p2(?:1[2-9]|[2-9]\d|[3-9]\d)\b/);  // p213: or later
   const start = HTML.indexOf("{ver:'p212 ");
   assert.ok(start > 0, 'no p212 changelog entry');
   const entry = HTML.slice(start, HTML.indexOf(']}', start));

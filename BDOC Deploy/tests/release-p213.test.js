@@ -245,7 +245,7 @@ test('feed-health panel: strip after the LOAD meter, pinned in the page and the 
   assert.ok(js.includes("'/.netlify/functions/feed-health'"));
   assert.ok(js.includes("getElementById('lyMeter')"));
   assert.ok(!/innerHTML\s*=/.test(js), 'text only, no HTML from the server');
-  assert.ok(HTML.includes('<script src="js/bdoc-feed-health.js?v=p227"></script>'));
+  assert.ok(HTML.includes('<script defer src="js/bdoc-feed-health.js?v=p227"></script>'));
   assert.ok(HTML.includes('<link rel="stylesheet" href="css/bdoc-feed-health.css?v=p227">'));
   assert.ok(SW.includes("'/js/bdoc-feed-health.js?v=p227',"));
   assert.ok(SW.includes("'/css/bdoc-feed-health.css?v=p227',"));
@@ -377,7 +377,7 @@ test('cyber map: popups say OFFICIAL or 1 OUTLET · UNCONFIRMED and when a pin i
   const js = read('js/bdoc-cyber-map.js');
   assert.ok(js.includes('1 OUTLET · UNCONFIRMED'));
   assert.ok(js.includes("p.via === 'target' ? 'named target'"));
-  assert.ok(HTML.includes('<script src="js/bdoc-cyber-map.js?v=p213"></script>'));
+  assert.ok(HTML.includes('<script defer src="js/bdoc-cyber-map.js?v=p213"></script>'));
   assert.ok(SW.includes("'/js/bdoc-cyber-map.js?v=p213',"));
 });
 
@@ -447,7 +447,7 @@ test('versions: SW bdoc-v202 (v201 kept as prev), modules stay p212, pill and ch
   assert.match(SW, /^(?:\/\/ \(prev\) )?const SW_VERSION = 'bdoc-v202';/m);  // p214: kept as prev
   assert.match(SW, /^\/\/ \(prev\) const SW_VERSION = 'bdoc-v201';/m);
   assert.match(HTML, /_version: 'p2(?:1[2-9]|[2-9]\d)',/, 'no js/modules change in p213');  // p228: or later
-  assert.match(HTML, /BUILD p2(?:1[3-9]|2\d)\b/);  // p214: or later
+  assert.match(HTML, /BUILD p2(?:1[3-9]|[2-9]\d|[3-9]\d)\b/);  // p214: or later
   const start = HTML.indexOf("{ver:'p213 ");
   assert.ok(start > 0, 'no p213 changelog entry');
   const entry = HTML.slice(start, HTML.indexOf(']}', start));

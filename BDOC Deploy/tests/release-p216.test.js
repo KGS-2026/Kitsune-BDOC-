@@ -223,12 +223,12 @@ test('checkout: ?subscribe= skips the tour, clears the phone gate and calls BDOC
 test('versions: SW bdoc-v204 (v203 kept as prev), lite files precached, pill and changelog p216', () => {
   assert.match(SW, /^(?:\/\/ \(prev\) )?const SW_VERSION = 'bdoc-v204';  \/\/ p216:[^\n]*\n\/\/ \(prev\) const SW_VERSION = 'bdoc-v203';/m);
   assert.equal((SW.match(/^const SW_VERSION = /gm) || []).length, 1);
-  assert.ok(HTML.includes('<script src="js/bdoc-lite.js?v=p216"></script>'));
+  assert.ok(HTML.includes('<script defer src="js/bdoc-lite.js?v=p216"></script>'));
   assert.ok(HTML.includes('<link rel="stylesheet" href="css/bdoc-lite.css?v=p216">'));
   assert.ok(SW.includes("'/js/bdoc-lite.js?v=p216',"));
   assert.ok(SW.includes("'/css/bdoc-lite.css?v=p216',"));
   assert.match(HTML, /_version: 'p2(?:1[2-9]|[2-9]\d)',/, 'no js/modules change in p216');  // p228: or later
-  assert.match(HTML, />BUILD p2(?:1[6-9]|2\d)<\/span>/);  // p218: or later
+  assert.match(HTML, />BUILD p2(?:1[6-9]|[2-9]\d|[3-9]\d)<\/span>/);  // p218: or later
   const start = HTML.indexOf("{ver:'p216 (2026-11-28) — ");
   assert.ok(start > 0, 'no p216 changelog entry');
   const entry = HTML.slice(start, HTML.indexOf(']}', start));

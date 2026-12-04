@@ -97,7 +97,7 @@ test('cables and cable ends read OpenStreetMap through osm-cables.js, loaded on 
   assert.match(AIR, /window\.BDOC_OsmCables\.load\(V\)/);
   assert.match(HTML, /async function loadCableLandings\(\) \{[\s\S]{0,400}window\.BDOC_OsmCables\.load\(V\)/);
   // p212 widened: osm-cables.js moved to ?v=p212 (for=cable on its Overpass call).
-  assert.ok(/<script src="js\/osm-cables\.js\?v=p21[02]"><\/script>/.test(HTML));
+  assert.ok(/<script[^>]*src="js\/osm-cables\.js\?v=p21[02]"><\/script>/.test(HTML));
   assert.ok(/'\/js\/osm-cables\.js\?v=p21[02]',/.test(SW));
   assert.ok(fs.existsSync(path.join(ROOT, 'tools', 'osm-cables', 'build-osm-cables.js')));
 });
@@ -195,7 +195,7 @@ test('aircraft photos: free Tools panel only, photographer credited, thumbnail l
   assert.ok(!/rel="[^"]*nofollow/.test(P), 'the photo link must not carry rel=nofollow');
   assert.match(P, /(?:©|\\u00A9) ' \+ escH\(p\.by/);
   assert.match(HTML, /onclick="if\(window\.bdocAcPhoto\)bdocAcPhoto\(''\);closeMenus\(\)"[^>]*><span>📷 Aircraft Photo<\/span>/);
-  assert.ok(HTML.includes('<script src="js/aircraft-photo.js?v=p210"></script>') && SW.includes("'/js/aircraft-photo.js?v=p210',"));
+  assert.ok(HTML.includes('<script defer src="js/aircraft-photo.js?v=p210"></script>') && SW.includes("'/js/aircraft-photo.js?v=p210',"));
   assert.ok(!/canAccess|BDOC_Auth/.test(P), 'the photo panel is never tier-gated');
 });
 test('Google 3D Photo off and hidden; map credit bar visible; Esri and OSM credited on screen', () => {
@@ -233,7 +233,7 @@ test('every changed script and the stylesheet moved to a new ?v= in the page and
   assert.ok(mods.length > 5 && mods.every(v => v === lz));
   for (const f of ['js/data.js', 'js/kitsune-ai.js', 'js/bdoc-layer-meter.js', 'js/cesium-init.js', 'css/bdoc.css']) {
     const esc = f.replace(/[.\/]/g, ch => '\\' + ch);
-    const re = f.endsWith('.css') ? new RegExp('href="' + esc + '\\?v=(p2(?:1\\d|[2-9]\\d))"') : new RegExp('<script src="' + esc + '\\?v=(p2(?:1\\d|[2-9]\\d))"></script>');
+    const re = f.endsWith('.css') ? new RegExp('href="' + esc + '\\?v=(p2(?:1\\d|[2-9]\\d))"') : new RegExp('<script defer src="' + esc + '\\?v=(p2(?:1\\d|[2-9]\\d))"></script>');
     const m = re.exec(HTML);
     assert.ok(m, f + ' ?v=p210 or later in the page');
     assert.ok(SW.includes(`'/${f}?v=${m[1]}',`), f + ' same ?v= in the precache');

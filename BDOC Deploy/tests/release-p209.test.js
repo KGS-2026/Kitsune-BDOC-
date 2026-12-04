@@ -22,7 +22,7 @@ const MODAL = (() => { const i = HTML.indexOf('<div class="mo-bg" id="moBg">'); 
 
 test('auth.js is served at ?v=p209 in the page and the precache (js/* is immutable for a year)', () => {
   // p211: auth.js moved on to a later ?v=; p209 or later in both places, and the same in each
-  const av = (/<script src="js\/auth\.js\?v=(p2(?:09|[1-9]\d))"><\/script>/.exec(HTML) || [])[1];
+  const av = (/<script[^>]*src="js\/auth\.js\?v=(p2(?:09|[1-9]\d))"><\/script>/.exec(HTML) || [])[1];
   assert.ok(av, 'auth.js ?v=p209 or later in the page');
   assert.ok(SW.includes(`'/js/auth.js?v=${av}',`));
   assert.ok(!HTML.includes('js/auth.js?v=p188') && !SW.includes("'/js/auth.js?v=p188',"));

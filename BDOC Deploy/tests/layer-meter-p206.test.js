@@ -43,7 +43,7 @@ function load() {
 }
 
 test('page loads the meter script and stylesheet, and the service worker caches both (v195)', () => {
-  assert.match(HTML, /<script src="js\/bdoc-layer-meter\.js\?v=p(?:20[6-9]|2[1-9]\d)\w*"><\/script>/);  // p210: p206 or later
+  assert.match(HTML, /<script[^>]*src="js\/bdoc-layer-meter\.js\?v=p(?:20[6-9]|2[1-9]\d)\w*"><\/script>/);  // p210: p206 or later
   assert.match(HTML, /<link rel="stylesheet" href="css\/bdoc-layer-meter\.css\?v=p206">/);
   assert.ok(/'\/js\/bdoc-layer-meter\.js\?v=p(?:20[6-9]|2[1-9]\d)\w*'/.test(SW));
   assert.ok(SW.includes("'/css/bdoc-layer-meter.css?v=p206'"));
@@ -52,7 +52,7 @@ test('page loads the meter script and stylesheet, and the service worker caches 
 });
 
 test('meter loads after the layer code it reads (index.html inline script + togLy override)', () => {
-  const meterAt = HTML.indexOf('<script src="js/bdoc-layer-meter.js');
+  const meterAt = HTML.indexOf('<script defer src="js/bdoc-layer-meter.js');
   assert.ok(meterAt > HTML.indexOf('const _origTogLy = togLy;'), 'meter must load after the togLy override');
   assert.ok(meterAt > HTML.indexOf('let eqEnts=[]'));
 });

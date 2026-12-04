@@ -198,7 +198,7 @@ test('the map info box leaves the globe layer once, and nothing styles it throug
 
 test('page wiring and release versions (HANDOFF rule 3)', () => {
   // p178 or later: a later build that changes the file bumps its ?v= (p186 did)
-  const tags = [...HTML.matchAll(/<script src="js\/bdoc-float\.js\?v=(p1(?:7[89]|[89]\d)\w*)"><\/script>/g)];
+  const tags = [...HTML.matchAll(/<script[^>]*src="js\/bdoc-float\.js\?v=(p1(?:7[89]|[89]\d)\w*)"><\/script>/g)];
   assert.equal(tags.length, 1);
   assert.ok(HTML.indexOf('js/bdoc-float.js?v=' + tags[0][1]) > HTML.indexOf('js/cesium-init.js'), 'after the globe is set up');
   assert.ok(SW.includes(`'/js/bdoc-float.js?v=${tags[0][1]}',`), 'precached at the same ?v=');

@@ -218,7 +218,7 @@ test('the made-up hotspots, random counts and random arcs are gone', () => {
     assert.ok(!HTML.includes(gone), gone + ' still in index.html');
   assert.ok(!/Math\.random/.test(CLIENT), 'the client never invents data');
   assert.match(HTML, /<span class="ly-n">Cyber Incidents<\/span>/);
-  assert.match(HTML, /<script src="js\/bdoc-cyber-map\.js\?v=p(?:184|21[3-9])"><\/script>/);  // p213: or later
+  assert.match(HTML, /<script[^>]*src="js\/bdoc-cyber-map\.js\?v=p(?:184|21[3-9])"><\/script>/);  // p213: or later
   assert.match(HTML, /BDOCCyberMap\.load\(V,cyberEnts,\(\)=>layers\.cyber\)/);
 });
 

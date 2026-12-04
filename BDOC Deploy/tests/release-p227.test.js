@@ -92,7 +92,7 @@ test('FEEDS panel: idle counted and worded, strip level and row dot styled', () 
 
 // ── 4. pins: version bump everywhere a p227 asset is referenced ───────────
 test('p227 pins: ?v=p227 in the page and the precache, BUILD pill p227, SW v212', () => {
-  assert.ok(HTML.includes('<script src="js/bdoc-feed-health.js?v=p227"></script>'));
+  assert.ok(HTML.includes('<script defer src="js/bdoc-feed-health.js?v=p227"></script>'));
   assert.ok(HTML.includes('<link rel="stylesheet" href="css/bdoc-feed-health.css?v=p227">'));
   assert.ok(SW.includes("'/js/bdoc-feed-health.js?v=p227',"));
   assert.ok(SW.includes("'/css/bdoc-feed-health.css?v=p227',"));

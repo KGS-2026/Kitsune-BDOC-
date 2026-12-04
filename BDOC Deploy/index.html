@@ -98,6 +98,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
+<link rel="preconnect" href="https://gibs.earthdata.nasa.gov" crossorigin>
+<link rel="preconnect" href="https://basemap.nationalmap.gov" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <!-- DNS prefetch for first-class data sources hit on layer toggle (cheap, ~200-400ms savings on first request each) -->
 <link rel="dns-prefetch" href="https://api.weather.gov">
 <link rel="dns-prefetch" href="https://earthquake.usgs.gov">
@@ -450,7 +453,7 @@ if('serviceWorker' in navigator){
 </div>
 <!-- TOPBAR -->
 <div class="tb">
-<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p229</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
+<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p230</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
 <!-- MENU BAR (Google Earth-style) -->
 <div class="menu-bar" id="menuBar">
 <div class="menu-item">
@@ -1572,18 +1575,30 @@ Bug or support request? <a href="mailto:support@kitsuneglobalsolutions.com?subje
   }catch(e){console.warn('[BDOC] Safari compatibility shims:',e)}
 })();
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/cesium/1.146.0/Cesium.js" integrity="sha384-1lWK5deN/B+lLaUw4lk6xKp/L19ii/98SZLk6K8YthDskgvc+GbdixLzbCnSS2Wn" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script defer id="bdocCesScript" src="https://cdnjs.cloudflare.com/ajax/libs/cesium/1.146.0/Cesium.js" integrity="sha384-1lWK5deN/B+lLaUw4lk6xKp/L19ii/98SZLk6K8YthDskgvc+GbdixLzbCnSS2Wn" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>
-// P154 ("randomly not loading"): a single CDN hiccup on Cesium.js left a dead page —
-// every script after it threw on `Cesium` and the globe never appeared. Fall back to
-// jsDelivr (same 1.146.0 build) synchronously so boot order is unchanged.
-if(!window.Cesium){
-  console.warn('[BDOC] cdnjs Cesium failed — loading jsDelivr fallback');
-  document.write('<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.146.0/Build/Cesium/Widgets/widgets.css" integrity="sha384-ghEeMdcWWzRv/BPeUcX835vcKDGrxvROXisl/Btpv3GeekBUXTSPVcFJpI1Tcrgp" crossorigin="anonymous" referrerpolicy="no-referrer"><script src="https://cdn.jsdelivr.net/npm/cesium@1.146.0/Build/Cesium/Cesium.js" integrity="sha384-1lWK5deN/B+lLaUw4lk6xKp/L19ii/98SZLk6K8YthDskgvc+GbdixLzbCnSS2Wn" crossorigin="anonymous" referrerpolicy="no-referrer"><\/script>');
-}
+// P154 ("randomly not loading"): a dead cdnjs must not leave a dead page. p230: the
+// engine loads via defer, so on cdnjs failure we APPEND the jsDelivr build to the same
+// defer queue (document order kept — still ahead of cesium-init.js) instead of a
+// parse-blocking document.write. Capture-phase error listener catches <script> failures.
+window.addEventListener('error',function(ev){
+  try{
+    if(!ev||!ev.target||ev.target.id!=='bdocCesScript'||window.__bdocCesFb)return;
+    window.__bdocCesFb=1;
+    console.warn('[BDOC] cdnjs Cesium failed — queuing jsDelivr fallback');
+    var l=document.createElement('link');l.rel='stylesheet';
+    l.href='https://cdn.jsdelivr.net/npm/cesium@1.146.0/Build/Cesium/Widgets/widgets.css';
+    l.integrity='sha384-ghEeMdcWWzRv/BPeUcX835vcKDGrxvROXisl/Btpv3GeekBUXTSPVcFJpI1Tcrgp';
+    l.crossOrigin='anonymous';document.head.appendChild(l);
+    var s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/npm/cesium@1.146.0/Build/Cesium/Cesium.js';
+    s.integrity='sha384-1lWK5deN/B+lLaUw4lk6xKp/L19ii/98SZLk6K8YthDskgvc+GbdixLzbCnSS2Wn';
+    s.crossOrigin='anonymous';s.defer=true;document.head.appendChild(s);
+  }catch(e){console.warn('[BDOC] cesium fallback failed',e)}
+},true);
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js" integrity="sha384-UagCvVPT5XXA0Hx+nJYUAGBFseHT9zBgpJMSebsAxl9lciTwbT+39j5VfRjdP5Tp" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js" integrity="sha384-+VfUPEb0PdtChMwmBcBmykRMDd+v6D/oFmB3rZM/puCMDYcIvF968OimRh4KQY9a" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js" integrity="sha384-UagCvVPT5XXA0Hx+nJYUAGBFseHT9zBgpJMSebsAxl9lciTwbT+39j5VfRjdP5Tp" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js" integrity="sha384-+VfUPEb0PdtChMwmBcBmykRMDd+v6D/oFmB3rZM/puCMDYcIvF968OimRh4KQY9a" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script defer src="https://unpkg.com/mqtt@5.16.1/dist/mqtt.min.js" integrity="sha384-ilRYg/zm2XqUafLvBoGVk40UfNRnvUkYMy+e/JPo4YgsFR6X9Q3jYEkqFQXquX4r" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <!-- ═══ BDOC PHASE 2 MODULES ═══ Must execute BEFORE inline script — defines EventLog, togFilter, formatters that the inline script calls during init -->
 <script src="js/telemetry.js?v=p59"></script>
@@ -1591,34 +1606,34 @@ if(!window.Cesium){
      ~160-byte pointer, fetches immutable dated snapshots from edge cache, and
      falls back to the last-good snapshot with an honest age when everything
      upstream is down — the grid-down property. Loaded early so layers can use it. -->
-<script src="js/snapshot-client.js?v=p122"></script>
-<script src="js/modules/icon-factory.js?v=p116"></script>
-<script src="js/converters.js?v=p156g"></script>
-<script src="js/data.js?v=p229"></script>
-<script src="js/osm-cables.js?v=p212"></script>
-<script src="js/aircraft-photo.js?v=p210"></script>
-<script src="js/bdoc-captcha.js?v=p228"></script>
-<script src="js/auth.js?v=p229"></script>
+<script defer src="js/snapshot-client.js?v=p122"></script>
+<script defer src="js/modules/icon-factory.js?v=p116"></script>
+<script defer src="js/converters.js?v=p156g"></script>
+<script defer src="js/data.js?v=p230"></script>
+<script defer src="js/osm-cables.js?v=p212"></script>
+<script defer src="js/aircraft-photo.js?v=p210"></script>
+<script defer src="js/bdoc-captcha.js?v=p228"></script>
+<script defer src="js/auth.js?v=p230"></script>
 <!-- p157: must load AFTER auth.js (needs window.BDOC_Auth.client) and BEFORE any
      layer module that fetches. Attaches the Supabase JWT to our own function
      calls so the server can enforce tier; see netlify/functions/_lib/guard.js. -->
-<script src="js/bdoc-auth-fetch.js?v=p212"></script>
+<script defer src="js/bdoc-auth-fetch.js?v=p212"></script>
 <script src="js/bdoc-wire-boot.js?v=p228" defer></script>
-<script src="js/filters.js?v=p226"></script>
+<script defer src="js/filters.js?v=p226"></script>
 <!-- layers-military.js is lazy-loaded on first toggle of milbases (Phase 3 Turn 7) -->
 <!-- layers-airfields.js is lazy-loaded on first toggle of milairfields (Phase 3 Turn 6) -->
 <!-- layers-nuke.js is lazy-loaded on first toggle of nukes (Phase 3 Turn 5) -->
 <!-- layers-infra.js is lazy-loaded on first toggle of powerplants/oilgas (Phase 3 Turn 2) -->
 <!-- layers-air.js is lazy-loaded on first toggle of air/forcetrack/sat/cable (Phase 3 Turn 8) -->
 <!-- layers-conflict.js is lazy-loaded on first toggle of conf/territory (Phase 3 Turn 3) -->
-<script src="js/kitsune-ai.js?v=p217"></script>
+<script defer src="js/kitsune-ai.js?v=p217"></script>
 <!-- p217: analyst core. One query language + plain English over every live layer, alert rules, case file export -->
-<script src="js/bdoc-query.js?v=p217"></script>
-<script src="js/bdoc-ontology.js?v=p217"></script>
-<script src="js/bdoc-rules.js?v=p217"></script>
-<script src="js/bdoc-analyst.js?v=p218"></script>
-<script src="js/bdoc-alerts.js?v=p218"></script>
-<script src="js/bdoc-atak.js?v=p186"></script>
+<script defer src="js/bdoc-query.js?v=p217"></script>
+<script defer src="js/bdoc-ontology.js?v=p217"></script>
+<script defer src="js/bdoc-rules.js?v=p217"></script>
+<script defer src="js/bdoc-analyst.js?v=p218"></script>
+<script defer src="js/bdoc-alerts.js?v=p218"></script>
+<script defer src="js/bdoc-atak.js?v=p186"></script>
 <script>
 // ╔═══════════════════════════════════════════════════════╗
 // ║  KGS BDOC v7.0                                          ║
@@ -1724,7 +1739,7 @@ window.addEventListener('error',ev=>{
 window.BDOC = window.BDOC || {};
 BDOC.LazyLoader = {
   _basePath: 'js/modules/',     // change here if folder layout shifts
-  _version: 'p229',            // MUST bump on ANY js/modules/* change. MUST ALSO MATCH the ?v= on every
+  _version: 'p230',            // MUST bump on ANY js/modules/* change. MUST ALSO MATCH the ?v= on every
                                  // /js/modules/* entry in service-worker.js PRECACHE, or the SW
                                  // serves a stale copy / misses entirely. p149 = aircraft silhouettes.
   _cache: Object.create(null),  // name → Promise<true>
@@ -3270,6 +3285,12 @@ function bdocPlayScanner(feedUrl,name){
 }
 // Phase 5C (2026-05-04): Changelog popup wired to top-bar BUILD pill — deploy verification at a glance.
 const _BDOC_CHANGELOG=[
+  {ver:'p230 (2026-12-04) — SPEED WAVE: THE GLOBE LANDS FIRST',items:[
+    'Boot stopped executing 42 scripts one-by-one: they now download all at once and run in the exact same safe order, so the globe frame lands dramatically sooner',
+    'The 3D engine loads off the parser thread too, with a smarter CDN fallback that queues the backup instead of freeze-writing the page',
+    'TLS connections to the map imagery servers are pre-warmed before the first tile is requested',
+    'Certified green by the same 1,567-test suite and a live boot probe (zero page errors, map-style switches steady)',
+  ]},
   {ver:'p229 (2026-12-04) — BUG-HUNT WAVE: MAP, OFFLINE MODE, SIGN-IN, NEWS',items:[
     'FIXED: the map style buttons really change the map now — a name clash with the globe engine swallowed the command, piled hidden layers on every click and kept the sharp U.S. imagery buried under a blurry one',
     'FIXED: marker pop-ups said AS OF 0 s old forever — ages now come from when the data actually arrived, and markers with no clock at all say AGE UNKNOWN instead of inventing one',
@@ -11235,16 +11256,27 @@ function loadVegetationGrid(){
 // ═══════════════════════════════════════════
 // SECTION 12: BOOT SEQUENCE
 // ═══════════════════════════════════════════
-Health.init();
-initMobile();
-// P156g: no notification prompt at load (consumer audit: a cold prompt gets a permanent "Block").
-// Permission is asked in context — arming a watch zone or the alerts toggle (bdoc-push.js).
-msg('sy','<b>KITSUNE AI online.</b> Ask <b>sitrep iran</b>, <b>help</b>, or press <b>?</b> for shortcuts. A \u201cwhat changed\u201d brief follows once feeds arm.'); // p159d: one line, not three paragraphs of marketing
-af('var(--kf)','KGS BDOC v7.0 initialized \u2014 defense intelligence platform online');
-af('var(--bl)','LIVE INTEL \u2014 Monitoring '+CFG.regions.length+' surveillance regions across 7 geographic COCOM AORs');
-af('var(--ok)','FEEDS: USGS Seismic \u2022 NASA FIRMS \u2022 ADS-B (adsb.lol) \u2022 OSM cables \u2022 CelesTrak \u2022 NIFC \u2022 NWS');
-af('var(--yl)','DOMAINS: Air \u2022 Space \u2022 Seismic \u2022 Fire \u2022 Maritime \u2022 Conflict \u2022 Cyber \u2022 Infrastructure');
-af('var(--pr)','Kitsune Global Solutions LLC \u2014 Service-Disabled Veteran-Owned Small Business');
+// p230 speed wave: the boot prologue used to run at parse time and read Health from
+// js/data.js — which is now deferred. DOMContentLoaded fires AFTER every deferred
+// module, so this keeps the exact order (Health ready → greeting banners) without
+// blocking the parser. Safe both ways: with sync data.js, readyState!=loading runs it
+// immediately, as before.
+(function(){
+  const __bdocBootPrologue=()=>{
+    Health.init();
+    initMobile();
+    // P156g: no notification prompt at load (consumer audit: a cold prompt gets a permanent "Block").
+    // Permission is asked in context — arming a watch zone or the alerts toggle (bdoc-push.js).
+    msg('sy','<b>KITSUNE AI online.</b> Ask <b>sitrep iran</b>, <b>help</b>, or press <b>?</b> for shortcuts. A \u201cwhat changed\u201d brief follows once feeds arm.'); // p159d: one line, not three paragraphs of marketing
+    af('var(--kf)','KGS BDOC v7.0 initialized \u2014 defense intelligence platform online');
+    af('var(--bl)','LIVE INTEL \u2014 Monitoring '+CFG.regions.length+' surveillance regions across 7 geographic COCOM AORs');
+    af('var(--ok)','FEEDS: USGS Seismic \u2022 NASA FIRMS \u2022 ADS-B (adsb.lol) \u2022 OSM cables \u2022 CelesTrak \u2022 NIFC \u2022 NWS');
+    af('var(--yl)','DOMAINS: Air \u2022 Space \u2022 Seismic \u2022 Fire \u2022 Maritime \u2022 Conflict \u2022 Cyber \u2022 Infrastructure');
+    af('var(--pr)','Kitsune Global Solutions LLC \u2014 Service-Disabled Veteran-Owned Small Business');
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',__bdocBootPrologue);
+  else __bdocBootPrologue();
+})();
 // Periodic ticker refresh — keeps bottom feed alive with current stats every 5 min
 setInterval(()=>{
   const now=new Date(typeof BDOC_now==='function'?BDOC_now():Date.now()).toISOString().slice(11,19)+'Z';
@@ -13990,13 +14022,13 @@ WiresharkBridge.connect = async function() {
 </script>
 <!-- Cesium init MUST load AFTER inline shell so CFG and `let V` are defined -->
 <!-- p226: map sources (Esri with BDOC's key, else NASA GIBS + USGS; AWS terrain; Natural Earth borders). Loads before cesium-init, which reads window.BDOCBasemap. -->
-<script src="js/bdoc-basemap.js?v=p229"></script>
-<script src="js/cesium-init.js?v=p229"></script>
-<script src="js/deeplink.js?v=p206c"></script>
+<script defer src="js/bdoc-basemap.js?v=p230"></script>
+<script defer src="js/cesium-init.js?v=p230"></script>
+<script defer src="js/deeplink.js?v=p206c"></script>
 <!-- P119: Section 508 / WCAG 2.1 AA remediation pass. Runtime-labels the 40+ layer
      switches, panels, buttons and the live intel feed; adds h1, skip link, focus
      rings and keyboard operation. Loaded last so it sees the fully built DOM. -->
-<script src="js/a11y.js?v=p119"></script>
+<script defer src="js/a11y.js?v=p119"></script>
 <!-- ═════════════════════════════════════════════════════════════════════════
      PHASE 16b (2026-05-13) — FIRST-RUN EXPERIENCE ("Grandma persona")
      On first app open: prompt for location → fly camera there → auto-enable weather radar.
@@ -14508,24 +14540,24 @@ window.spotifyLogin=spotifyLogin;window.spotifyLogout=spotifyLogout;window.spLoa
 })();
 
 </script>
-<script src="js/bdoc-glass-guard.js?v=p75"></script>
-<script src="js/bdoc-push.js?v=p181"></script>
-<script src="js/bdoc-gov-alert.js?v=p181"></script>
-<script src="js/bdoc-cyber-map.js?v=p213"></script>
-<script src="js/mesh-globe-layer.js?v=p208"></script>
-<script src="js/bdoc-offline-store.js?v=p75"></script>
+<script defer src="js/bdoc-glass-guard.js?v=p75"></script>
+<script defer src="js/bdoc-push.js?v=p181"></script>
+<script defer src="js/bdoc-gov-alert.js?v=p181"></script>
+<script defer src="js/bdoc-cyber-map.js?v=p213"></script>
+<script defer src="js/mesh-globe-layer.js?v=p208"></script>
+<script defer src="js/bdoc-offline-store.js?v=p75"></script>
 <!-- P156e: battle plan autosave/restore + real-shape exports + .bdoc.json (needs V, battleEntities, BDOCOfflineStore) -->
-<script src="js/bdoc-plan.js?v=p186"></script>
-<script src="js/bdoc-cot-import.js?v=p186"></script>
-<script src="js/bdoc-link-manager.js?v=p156d"></script>
-<script src="js/bdoc-plugin-renderer.js?v=p166"></script>
-<script src="js/bdoc-offline-hud.js?v=p158f"></script>
+<script defer src="js/bdoc-plan.js?v=p186"></script>
+<script defer src="js/bdoc-cot-import.js?v=p186"></script>
+<script defer src="js/bdoc-link-manager.js?v=p156d"></script>
+<script defer src="js/bdoc-plugin-renderer.js?v=p166"></script>
+<script defer src="js/bdoc-offline-hud.js?v=p158f"></script>
 <!-- p178: every floating box / pop-up drags by its title bar; a covered box comes to the front when pressed -->
-<script src="js/bdoc-float.js?v=p186"></script>
-<script src="js/bdoc-layer-meter.js?v=p226"></script>
+<script defer src="js/bdoc-float.js?v=p186"></script>
+<script defer src="js/bdoc-layer-meter.js?v=p226"></script>
 <!-- p213: FEEDS strip, last good pull per source (/.netlify/functions/feed-health) -->
-<script src="js/bdoc-feed-health.js?v=p227"></script>
-<script src="js/bdoc-layer-cull.js?v=p206"></script>
-<script src="js/bdoc-lite.js?v=p216"></script>
+<script defer src="js/bdoc-feed-health.js?v=p227"></script>
+<script defer src="js/bdoc-layer-cull.js?v=p206"></script>
+<script defer src="js/bdoc-lite.js?v=p216"></script>
 </body>
 </html>

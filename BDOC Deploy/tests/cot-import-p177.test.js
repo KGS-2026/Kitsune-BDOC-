@@ -470,7 +470,7 @@ test('versions: SW v179 for p177 with v177 kept; the new module and bdoc-plan.js
   // p177 or later: a later build that changes one of these files bumps its ?v= (p179 changed bdoc-plan.js)
   const at = {};
   for (const f of ['bdoc-plan', 'bdoc-cot-import']) {
-    const m = new RegExp(`<script src="js/${f}\\.js\\?v=(p1(?:7[7-9]|[89]\\d)\\w*)"></script>`).exec(HTML);
+    const m = new RegExp(`<script defer src="js/${f}\\.js\\?v=(p1(?:7[7-9]|[89]\\d)\\w*)"></script>`).exec(HTML);
     assert.ok(m, f);
     at[f] = m[1];
     assert.ok(SW.includes(`'/js/${f}.js?v=${m[1]}',`), `${f} precached at ${m[1]}`);

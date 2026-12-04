@@ -35,9 +35,9 @@ test('card links that open a new tab keep rel="noopener noreferrer"', () => {
 
 test('versions: cesium-init.js at p180 in index and SW; SW v182 with v180 kept; LazyLoader equals every module', () => {
   // p210: cesium-init.js moved on to a later ?v=; p180 or later in both places, and the same in each
-  const civ = (HTML.match(/<script src="js\/cesium-init\.js\?v=(p(?:18\d|19\d|2\d\d)\w*)"><\/script>/) || [])[1];
+  const civ = (HTML.match(/<script[^>]*src="js\/cesium-init\.js\?v=(p(?:18\d|19\d|2\d\d)\w*)"><\/script>/) || [])[1];
   assert.ok(civ, 'cesium-init.js at p180 or later');
-  assert.equal((HTML.match(/<script src="js\/cesium-init\.js\?v=/g) || []).length, 1);
+  assert.equal((HTML.match(/<script[^>]*src="js\/cesium-init\.js\?v=/g) || []).length, 1);
   assert.ok(SW.includes("'/js/cesium-init.js?v=" + civ + "',"));
   assert.ok(!/cesium-init\.js\?v=p163i'/.test(SW) && !HTML.includes('cesium-init.js?v=p163i'));
   assert.match(SW, /^(?:\/\/ \(prev\) )?const SW_VERSION = 'bdoc-v182';  \/\/ p180: links in the map info box/m);

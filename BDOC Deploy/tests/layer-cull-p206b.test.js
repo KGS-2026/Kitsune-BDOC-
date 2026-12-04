@@ -51,8 +51,8 @@ function load({ rect, layers, ents, search = '', store = {} }) {
 }
 
 test('page loads the culler right after the meter; service worker caches it', () => {
-  const m = HTML.search(/<script src="js\/bdoc-layer-meter\.js\?v=p(?:20[6-9]|2[1-9]\d)\w*"><\/script>/);  // p210: p206 or later
-  const c = HTML.indexOf('<script src="js/bdoc-layer-cull.js?v=p206"></script>');
+  const m = HTML.search(/<script[^>]*src="js\/bdoc-layer-meter\.js\?v=p(?:20[6-9]|2[1-9]\d)\w*"><\/script>/);  // p210: p206 or later
+  const c = HTML.indexOf('<script defer src="js/bdoc-layer-cull.js?v=p206"></script>');
   assert.ok(m > 0 && c > m, 'cull must load after the meter (it reads BDOCLayerMeter.collections)');
   assert.ok(SW.includes("'/js/bdoc-layer-cull.js?v=p206'"));
   assert.match(METER, /collections,\n\s*layerKeys:/);

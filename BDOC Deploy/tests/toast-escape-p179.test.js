@@ -213,7 +213,7 @@ test('versions: SW v183 for p179 with v182 / v180 / v179 / v178 kept; bdoc-plan.
   assert.equal((SW.match(/^const SW_VERSION = /gm) || []).length, 1, 'one live SW_VERSION line');
   const live = Number(/^const SW_VERSION = 'bdoc-v(\d+)/m.exec(SW)[1]);
   assert.ok(live >= 183, `SW_VERSION v${live}`);
-  const m = /<script src="js\/bdoc-plan\.js\?v=(p1(?:79|[89]\d)\w*)"><\/script>/.exec(HTML);
+  const m = /<script[^>]*src="js\/bdoc-plan\.js\?v=(p1(?:79|[89]\d)\w*)"><\/script>/.exec(HTML);
   assert.ok(m, 'bdoc-plan.js is at p179 or later');
   assert.ok(SW.includes(`'/js/bdoc-plan.js?v=${m[1]}',`), 'precached at the same ?v=');
   const lz = /_version:\s*'([^']+)'/.exec(HTML)[1];

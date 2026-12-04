@@ -31,7 +31,7 @@ test('SW bdoc-v190 for p186, with v189 kept as a (prev) line', () => {
 
 test('the four changed scripts moved to ?v=p186 in index.html and in the precache', () => {
   for (const f of ['bdoc-float', 'bdoc-cot-import', 'bdoc-plan', 'bdoc-atak']) {
-    const tags = [...HTML.matchAll(new RegExp(`<script src="js/${f}\\.js\\?v=([^"]+)"></script>`, 'g'))];
+    const tags = [...HTML.matchAll(new RegExp(`<script defer src="js/${f}\\.js\\?v=([^"]+)"></script>`, 'g'))];
     assert.equal(tags.length, 1, f + ': one script tag');
     assert.match(tags[0][1], new RegExp('^' + P186 + '$'), f + ' is at p186 or later');
     assert.ok(PRECACHE.includes(`/js/${f}.js?v=${tags[0][1]}`), `${f} precached at ${tags[0][1]}`);

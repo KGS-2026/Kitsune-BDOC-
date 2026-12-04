@@ -533,14 +533,14 @@ test('page: setup body, prefill from a search, and the saved subscription', () =
 });
 
 test('page wiring: script after the analyst, precached, TEXT ME and Settings entry, SW v206, pill and changelog p218', () => {
-  const a = HTML.indexOf('<script src="js/bdoc-analyst.js?v=p218"></script>');
-  const b = HTML.indexOf('<script src="js/bdoc-alerts.js?v=p218"></script>');
+  const a = HTML.indexOf('<script defer src="js/bdoc-analyst.js?v=p218"></script>');
+  const b = HTML.indexOf('<script defer src="js/bdoc-alerts.js?v=p218"></script>');
   assert.ok(a > 0 && b > a);
   assert.ok(SW.includes("'/js/bdoc-alerts.js?v=p218',"));
   assert.ok(SW.includes("'/js/bdoc-analyst.js?v=p218',"));
   assert.match(SW, /^(?:\/\/ \(prev\) )?const SW_VERSION = 'bdoc-v206';  \/\/ p218:[^\n]*\n\/\/ \(prev\) const SW_VERSION = 'bdoc-v205';  \/\/ p217:/m);
   assert.equal((SW.match(/^const SW_VERSION = /gm) || []).length, 1);
-  assert.match(HTML, />BUILD p2(?:1[89]|2\d)<\/span>/);  // p224: or later
+  assert.match(HTML, />BUILD p2(?:1[89]|[2-9]\d|[3-9]\d)<\/span>/);  // p224: or later
   const start = HTML.indexOf("{ver:'p218 (2026-11-30) — ");
   assert.ok(start > 0, 'changelog entry');
   assert.ok(!HTML.slice(start, HTML.indexOf(']}', start)).includes('\\'));

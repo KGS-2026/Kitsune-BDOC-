@@ -89,7 +89,7 @@ test('attribution: the file only reads the address bar and localStorage (no netw
 
 // ── 2. the pages ────────────────────────────────────────────────────────────
 test('pages: index loads attribution right after Plausible and before auth.js; /pricing and /vets load it too', () => {
-  const p = HTML.indexOf('plausible.init()'), a = HTML.indexOf('<script src="js/bdoc-attribution.js?v=p225"></script>'), au = HTML.search(/<script src="js\/auth\.js\?v=p2(?:2[5-9]|[3-9]\d)"><\/script>/);  // p228: or later
+  const p = HTML.indexOf('plausible.init()'), a = HTML.indexOf('<script src="js/bdoc-attribution.js?v=p225"></script>'), au = HTML.search(/<script[^>]*src="js\/auth\.js\?v=p2(?:2[5-9]|[3-9]\d)"><\/script>/);  // p228: or later
   assert.ok(p > 0 && a > p && au > a, 'order: plausible, attribution, auth');
   assert.ok(a < HTML.indexOf('</head>'), 'in <head>');
   for (const page of [PRICING, VETS]) {

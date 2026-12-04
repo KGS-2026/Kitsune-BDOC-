@@ -257,7 +257,7 @@ test('modules, auth.js and the layer meter moved to a new ?v= in the page and th
   const mods = [...SW.matchAll(/'\/js\/modules\/[^'?]+\?v=([^']+)'/g)].map(m => m[1]);
   assert.ok(mods.length > 5 && mods.every(v => v === lz));
   for (const f of ['js/auth.js', 'js/bdoc-layer-meter.js']) {
-    const m = new RegExp('<script src="' + f.replace(/[./]/g, c => '\\' + c) + '\\?v=(p2(?:1[1-9]|[2-9]\\d))"></script>').exec(HTML);
+    const m = new RegExp('<script defer src="' + f.replace(/[./]/g, c => '\\' + c) + '\\?v=(p2(?:1[1-9]|[2-9]\\d))"></script>').exec(HTML);
     assert.ok(m, f + ' ?v=p211 or later in the page');
     assert.ok(SW.includes(`'/${f}?v=${m[1]}',`), f + ' same ?v= in the precache');
   }

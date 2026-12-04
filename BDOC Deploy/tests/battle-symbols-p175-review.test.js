@@ -169,7 +169,7 @@ test('control characters never reach a .cot.xml', () => {
   assert.equal(c.x('￾￿ok'), 'ok');
   assert.equal(c.x(null), '');
   // changed file, so its cache key moved with it (p175 or later: p186 changed the file again)
-  const atak = /<script src="js\/bdoc-atak\.js\?v=(p1(?:7[5-9]|[89]\d)\w*)"><\/script>/.exec(HTML);
+  const atak = /<script[^>]*src="js\/bdoc-atak\.js\?v=(p1(?:7[5-9]|[89]\d)\w*)"><\/script>/.exec(HTML);
   assert.ok(atak, 'bdoc-atak.js is at p175 or later');
   assert.ok(read('service-worker.js').includes(`'/js/bdoc-atak.js?v=${atak[1]}',`), 'precached at the same ?v=');
 });

@@ -159,7 +159,7 @@ test('clean start: no automatic restore, no War Room auto-arm, no layers from th
   assert.match(AUTH, /if\(window\._bdocRestoreArmed&&window\.bdocRestoreLayers\)/);
   // layers are still saved, so the restore button has something to offer
   assert.match(HTML, /localStorage\.setItem\('bdoc_layers_on'/);
-  assert.match(HTML, /<script src="js\/deeplink\.js\?v=p206c"><\/script>/);
+  assert.match(HTML, /<script[^>]*src="js\/deeplink\.js\?v=p206c"><\/script>/);
   assert.ok(SW.includes("'/js/deeplink.js?v=p206c'"));
 });
 

@@ -481,11 +481,11 @@ test('versions: SW bdoc-v203 (v202 kept as prev), meter ?v=p214, modules stay p2
   assert.match(SW, /^(?:\/\/ \(prev\) )?const SW_VERSION = 'bdoc-v203';  \/\/ p214:[^\n]*\n\/\/ \(prev\) const SW_VERSION = 'bdoc-v202';/m);  // p216: kept as prev
   assert.equal((SW.match(/^const SW_VERSION = /gm) || []).length, 1);
   // p221 bumped the meter for the proxy-wx rules; the page and the SW must still agree
-  const mv = (HTML.match(/<script src="js\/bdoc-layer-meter\.js\?v=(p2\d\d)"><\/script>/) || [])[1];
+  const mv = (HTML.match(/<script[^>]*src="js\/bdoc-layer-meter\.js\?v=(p2\d\d)"><\/script>/) || [])[1];
   assert.ok(mv && mv >= 'p214', 'layer meter script tag');
   assert.ok(SW.includes("'/js/bdoc-layer-meter.js?v=" + mv + "',"));
   assert.match(HTML, /_version: 'p2(?:1[2-9]|[2-9]\d)',/, 'no js/modules change in p214');  // p228: or later
-  assert.match(HTML, />BUILD p2(?:1[4-9]|2\d)<\/span>/);  // p216: or later
+  assert.match(HTML, />BUILD p2(?:1[4-9]|[2-9]\d|[3-9]\d)<\/span>/);  // p216: or later
   const start = HTML.indexOf("{ver:'p214 (2026-11-28) — ");
   assert.ok(start > 0, 'no p214 changelog entry');
   const entry = HTML.slice(start, HTML.indexOf(']}', start));

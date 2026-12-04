@@ -225,7 +225,7 @@ test('page: draws events under the vessels layer, labels them inferred, clears t
   assert.match(html, /Inferred by BDOC from the AIS stream, not reported by the ship/);
   assert.ok(!html.includes('<img'), 'ship name escaped');
   assert.match(html, /118 km/);
-  assert.match(HTML, />BUILD p2(?:19|2\d)<\/span>/);  // p224: or later
+  assert.match(HTML, />BUILD p2(?:19|[2-9]\d|[3-9]\d)<\/span>/);  // p224: or later
   const c19 = HTML.indexOf("{ver:'p219 "), c18 = HTML.indexOf("{ver:'p218 ");
   assert.ok(c19 > 0 && c19 < c18, 'changelog p219 first');
   assert.match(HTML.slice(c19, c18), /inferred from the AIS stream, not reported by the ship/);

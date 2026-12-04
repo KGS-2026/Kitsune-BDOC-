@@ -262,7 +262,7 @@ test('CAPTCHA: off with no site key, every Supabase auth call carries the token 
   assert.match(auth, /redirectTo:window\.location\.origin\+'\/\?type=recovery',captchaToken/);
   assert.match(auth, /If an account exists for that email, a reset link is on its way\./);
   assert.match(wire, /signInWithPassword\(\{ email: em, password: pass\.value, options: captchaToken \? \{ captchaToken \} : undefined \}\)/);
-  for (const page of ['index.html', 'wire.html']) assert.match(read(page), /<script src="\/?js\/bdoc-captcha\.js\?v=p228"><\/script>/, page);
+  for (const page of ['index.html', 'wire.html']) assert.match(read(page), /<script[^>]*src="\/?js\/bdoc-captcha\.js\?v=p228"><\/script>/, page);
   const csp = /Content-Security-Policy-Report-Only = "([^"]+)"/.exec(read('netlify.toml'))[1];
   assert.match(csp, /script-src[^;]*https:\/\/challenges\.cloudflare\.com/);
   assert.match(csp, /frame-src[^;]*https:\/\/challenges\.cloudflare\.com/);
