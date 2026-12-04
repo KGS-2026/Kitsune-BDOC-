@@ -1626,7 +1626,7 @@ window.addEventListener('error',function(ev){
 <!-- layers-infra.js is lazy-loaded on first toggle of powerplants/oilgas (Phase 3 Turn 2) -->
 <!-- layers-air.js is lazy-loaded on first toggle of air/forcetrack/sat/cable (Phase 3 Turn 8) -->
 <!-- layers-conflict.js is lazy-loaded on first toggle of conf/territory (Phase 3 Turn 3) -->
-<script defer src="js/kitsune-ai.js?v=p217"></script>
+<script src="js/kitsune-ai.js?v=p217"></script>
 <!-- p217: analyst core. One query language + plain English over every live layer, alert rules, case file export -->
 <script defer src="js/bdoc-query.js?v=p217"></script>
 <script defer src="js/bdoc-ontology.js?v=p217"></script>
@@ -12407,32 +12407,39 @@ function injectAllUI() {
 }
 
 // ═══ BOOT ALL EXTENDED MODULES ═══
-(function bootExtended() {
-  console.log('[BDOC] KGS BDOC v7.0 extended modules loading...');
-  injectAllUI();
-  // Battle icon palette is populated by enterBattleMode() / populateBattleIcons() — do not duplicate here
-
-  setTimeout(async () => {
-    try { loadChokepoints(); } catch(e) { console.warn('[v7] Chokepoints:', e); }
-    if(layers.landings){try { await loadCableLandings(); } catch(e) { console.warn('[v7] Landings:', e); }}
-    if(layers.internet){try { await loadCloudflareRadar(); } catch(e) { console.warn('[v7] CF Radar:', e); }}
-    // [Phase 3 Turn 7] loadMilBases() removed from boot — lazy-loaded on first toggle of milbases layer
-    // [Phase 3 Turn 6] loadMilAirfields() removed from boot — lazy-loaded on first toggle of milairfields layer
-    // [Phase 3 Turn 5] loadNukeSites() removed from boot — lazy-loaded on first toggle of nukes layer
-    // [Phase 3 Turn 7] upgradeUSBranchIcons() removed from boot — chained inside milbases/milairfields lazy-load .then()
-
-    // p159d: the 11-bullet 'ALL MODULES LOADED' feature list is gone from the copilot log; 'help' still lists everything.
-    EventLog.add('info','All modules loaded');
-
-    af('var(--kf)', 'KGS BDOC v7.0 \u2014 all modules operational');
-    EventLog.add('info', 'KGS BDOC v7.0 all modules loaded');
-    console.log('[BDOC] KGS BDOC v7.0 complete \u2014 Kitsune Global Solutions LLC');
-
-    // ═══ GLOBAL THREAT ASSESSMENT (GTA) WIDGET ═══
-    // Inspired by World Tension Watch — persistent HUD showing calculated threat level
-    injectGTA();
-    setInterval(updateGTA, 600000); // P102: 10 min (was 3h) — a threat indicator that updates every 3 hours is a decoration, not an indicator. OutageWatch also force-refreshes it the moment an outage is detected.
-  }, 3000);
+// p230 speed wave: bootExtended ran at parse time and called Health.reg via injectAllUI;
+// Health now lives in deferred js/data.js, so the whole extended-boot registers on
+// DOMContentLoaded (fires after all deferred modules). Inner timers untouched.
+(function(){
+  const __bdocExtBoot=()=>{
+      console.log('[BDOC] KGS BDOC v7.0 extended modules loading...');
+      injectAllUI();
+      // Battle icon palette is populated by enterBattleMode() / populateBattleIcons() — do not duplicate here
+    
+      setTimeout(async () => {
+        try { loadChokepoints(); } catch(e) { console.warn('[v7] Chokepoints:', e); }
+        if(layers.landings){try { await loadCableLandings(); } catch(e) { console.warn('[v7] Landings:', e); }}
+        if(layers.internet){try { await loadCloudflareRadar(); } catch(e) { console.warn('[v7] CF Radar:', e); }}
+        // [Phase 3 Turn 7] loadMilBases() removed from boot — lazy-loaded on first toggle of milbases layer
+        // [Phase 3 Turn 6] loadMilAirfields() removed from boot — lazy-loaded on first toggle of milairfields layer
+        // [Phase 3 Turn 5] loadNukeSites() removed from boot — lazy-loaded on first toggle of nukes layer
+        // [Phase 3 Turn 7] upgradeUSBranchIcons() removed from boot — chained inside milbases/milairfields lazy-load .then()
+    
+        // p159d: the 11-bullet 'ALL MODULES LOADED' feature list is gone from the copilot log; 'help' still lists everything.
+        EventLog.add('info','All modules loaded');
+    
+        af('var(--kf)', 'KGS BDOC v7.0 \u2014 all modules operational');
+        EventLog.add('info', 'KGS BDOC v7.0 all modules loaded');
+        console.log('[BDOC] KGS BDOC v7.0 complete \u2014 Kitsune Global Solutions LLC');
+    
+        // ═══ GLOBAL THREAT ASSESSMENT (GTA) WIDGET ═══
+        // Inspired by World Tension Watch — persistent HUD showing calculated threat level
+        injectGTA();
+        setInterval(updateGTA, 600000); // P102: 10 min (was 3h) — a threat indicator that updates every 3 hours is a decoration, not an indicator. OutageWatch also force-refreshes it the moment an outage is detected.
+      }, 3000);
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',__bdocExtBoot);
+  else __bdocExtBoot();
 })();
 
 // ═══ PROXIMITY SCANNER — Palantir-style entity awareness ═══
