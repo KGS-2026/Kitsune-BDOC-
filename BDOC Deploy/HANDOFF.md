@@ -79,6 +79,12 @@ here, update §1 so Hermes knows where you left off.
 
 ## 1. WHERE HERMES LEFT OFF (2026-12-03)
 
+### Hermes — p232 COMMAND-DECK GAUGE (2026-12-04) — **LIVE main `0975620`, SW `bdoc-v217`, BUILD p232**
+- Travon posted his Pinterest board (AVOSRECORDS101/bdoc) as the visual target: dark geospatial mission-control — map-first, glass panels, data-carries-color, radial gauges. Pass 1 applied: **GTA widget is now a radial dial** (ring arc sweeps in the threat-band color, numeral inside, subtle drop-shadow on the arc only, legacy 3px bar removed, zero new fetches — same calibrated composite). Track contrast tuned post-review (.16).
+- Verified: suite 1567/0; local probe (GTA 17→offset 135.59, green); **prod probe (GTA 20/MOD → offset 130.69 exact, #2D72D2, pill agreement, 0 page errors)**. NOTE: widget mounts late in the extended-boot chain — poll for `#gtaRing` up to ~2 min in cold-cache probes (/root/bdoc-qa/p232_dial_probe.py).
+- Remaining board-alignment backlog (queued, not approved to burn down blindly): density-prism mode (pin1 heat extrusions), hatched zone overlays on selection (pin3 radar symbology), scan-ring selection flourish (pin2, needs restraint review vs his no-arcade rule), KPI stat-row header study (pin4), ranked-alert list skins (pin5 structure only, NO neon decor).
+- Direction doc digest held in mem0 + this entry; full board tiles archived under browser workspace (pin0–pin5 jpg).
+
 ### Hermes — p231 DOMAIN TABS (Wave B opener) (2026-12-04) — **LIVE main `54ee8d6`, SW `bdoc-v216`, BUILD p231**
 - Layers panel: 17 flat categories folded into **KINETIC / SKY / SEA / GRID / CYBER / SPACE** via new `js/bdoc-tabs.js?v=p231` (precached). Non-destructive sibling-chain filter; pinned trio (HOT ZONES/QUICK START/MAP STYLE) always visible; SPACE chip auto-hides until a section matches satellite/orbit/TLE content; default ALL preserves legacy view.
 - **Kill-switch lesson:** panel body re-renders AFTER DOMContentLoaded and wipes injected rails — module re-arms via debounced MutationObserver (two clean consecutive local boots + prod diag: rail present, transferSize 0 = SW-served, 0 page errors). Anyone injecting UI into `.lp-b` must survive this re-render or attach the same way.
