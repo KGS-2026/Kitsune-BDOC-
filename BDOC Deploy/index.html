@@ -210,6 +210,7 @@ if('serviceWorker' in navigator){
 <link rel="stylesheet" href="css/bdoc-layer-meter.css?v=p206">
 <link rel="stylesheet" href="css/bdoc-feed-health.css?v=p227">
 <link rel="stylesheet" href="css/bdoc-lite.css?v=p216">
+<link rel="stylesheet" href="css/bdoc-install.css?v=i1">
 <!-- Phase 4A.1 (2026-05-04): preload heaviest blocking script so browser starts fetch in parallel with stylesheet/CSS parse -->
 <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/cesium/1.146.0/Cesium.js" as="script" integrity="sha384-1lWK5deN/B+lLaUw4lk6xKp/L19ii/98SZLk6K8YthDskgvc+GbdixLzbCnSS2Wn" crossorigin="anonymous">
 <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js" as="script" integrity="sha384-+VfUPEb0PdtChMwmBcBmykRMDd+v6D/oFmB3rZM/puCMDYcIvF968OimRh4KQY9a" crossorigin="anonymous">
@@ -2720,9 +2721,8 @@ async function bdocCheckDesktopUpdate(){
   if(!bdocVersionNewer(rel.tag_name,have))return;
   const tag=String(rel.tag_name).replace(/^desktop-v|^v/,'');
   try{msg('wn',`<b>DESKTOP UPDATE AVAILABLE — v${esc(tag)}</b><br>`+
-    `You are running v${esc(have)}. The app loads the live site while you are online, `+
-    `so you already have current data — but the OFFLINE bundle only refreshes when you `+
-    `reinstall. Update before you need it.<br>`+
+    `You are running v${esc(have)}. Online, the app already shows the current site. `+
+    `The saved offline copy only updates when you reinstall, so update while you still have a connection.<br>`+
     `<a href="https://github.com/KGS-2026/Kitsune-BDOC-/releases/latest" target="_blank" `+
     `style="color:var(--kf)">Download v${esc(tag)}</a>`);}catch(_){}
 }
@@ -2750,7 +2750,7 @@ async function downloadDesktop(){
     }
   }catch(_){}
   try{if(win)win.location.href=url;else location.href=url;}catch(_){location.href=url;}
-  try{msg('sy',`<b>DOWNLOADING DESKTOP APP v${esc(ver)}</b><br>${esc(label)}<br>Grid-down capable: works offline, auto-loads the live version whenever you're online. All builds: <a href="${releases}" target="_blank" style="color:var(--kf)">release page</a>.`);}catch(_){}
+  try{msg('sy',`<b>DOWNLOADING DESKTOP APP v${esc(ver)}</b><br>${esc(label)}<br>Works without internet. When you are online it loads the current version. All builds: <a href="${releases}" target="_blank" style="color:var(--kf)">release page</a>.`);}catch(_){}
 }
 // Inside the packaged Electron app there's nothing to download — hide the item.
 try{if(navigator.userAgent.includes('Electron')){const el=document.getElementById('dlDesktopItem');if(el)el.style.display='none';}}catch(_){}
@@ -14564,7 +14564,8 @@ window.spotifyLogin=spotifyLogin;window.spotifyLogout=spotifyLogout;window.spLoa
 <script defer src="js/bdoc-cot-import.js?v=p186"></script>
 <script defer src="js/bdoc-link-manager.js?v=p156d"></script>
 <script defer src="js/bdoc-plugin-renderer.js?v=p166"></script>
-<script defer src="js/bdoc-offline-hud.js?v=p158f"></script>
+<script defer src="js/bdoc-offline-hud.js?v=i2"></script>
+<script defer src="js/bdoc-install.js?v=i1"></script>
 <!-- p178: every floating box / pop-up drags by its title bar; a covered box comes to the front when pressed -->
 <script defer src="js/bdoc-float.js?v=p186"></script>
 <script defer src="js/bdoc-layer-meter.js?v=p226"></script>

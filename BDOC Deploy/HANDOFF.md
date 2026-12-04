@@ -79,6 +79,12 @@ here, update §1 so Hermes knows where you left off.
 
 ## 1. WHERE HERMES LEFT OFF (2026-12-03)
 
+### Claude Code — install-copy: install card + plainer offline wording (2026-12-04) — **branch `claude/install-copy`, NOT live**
+- New `js/bdoc-install.js?v=i1` + `css/bdoc-install.css?v=i1`: a small install card after 60 s (Install / Not now, 30-day snooze; iPhone/iPad get Share instructions). Never offline, in the installed or desktop app, or over onboarding, the phone gate or a dialog. The app had no install prompt before.
+- Offline wording reworked in `js/bdoc-offline-hud.js` (now `?v=i2`; four badge labels unchanged) and two desktop-app messages in `index.html`. The "OFFLINE MODE — FEEDS CUT" strip is unchanged and pinned by `tests/install-prompt.test.js`.
+- Hermes: `service-worker.js` has the new/renamed precache lines; **SW_VERSION not bumped**.
+- Not changed, for a decision: `manifest.json` sets `"orientation": "landscape"` and `"display": "fullscreen"`, so an installed phone app is locked sideways.
+
 ### Hermes — p231 DOMAIN TABS (Wave B opener) (2026-12-04) — **LIVE main `54ee8d6`, SW `bdoc-v216`, BUILD p231**
 - Layers panel: 17 flat categories folded into **KINETIC / SKY / SEA / GRID / CYBER / SPACE** via new `js/bdoc-tabs.js?v=p231` (precached). Non-destructive sibling-chain filter; pinned trio (HOT ZONES/QUICK START/MAP STYLE) always visible; SPACE chip auto-hides until a section matches satellite/orbit/TLE content; default ALL preserves legacy view.
 - **Kill-switch lesson:** panel body re-renders AFTER DOMContentLoaded and wipes injected rails — module re-arms via debounced MutationObserver (two clean consecutive local boots + prod diag: rail present, transferSize 0 = SW-served, 0 page errors). Anyone injecting UI into `.lp-b` must survive this re-render or attach the same way.

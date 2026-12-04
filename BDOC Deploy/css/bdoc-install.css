@@ -1,0 +1,11 @@
+/* PWA install card (js/bdoc-install.js). Under every blocking dialog, above the panels. */
+#bdocInstall{position:fixed;left:12px;bottom:68px;z-index:450;width:min(340px,calc(100vw - 24px));padding:14px;background:#0E1116;border:1px solid rgba(255,255,255,0.12);border-top:2px solid #E8B349;border-radius:3px;box-shadow:0 12px 32px rgba(0,0,0,0.5);font-family:var(--m,'JetBrains Mono',ui-monospace,monospace)}
+#bdocInstall .bi-t{color:#E8B349;font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+#bdocInstall .bi-b{margin:8px 0 12px;color:#C0C6CF;font-size:11px;line-height:1.6}
+#bdocInstall .bi-r{display:flex;gap:8px}
+#bdocInstall button{min-height:44px;padding:0 18px;border-radius:2px;font:600 11px/1 var(--m,ui-monospace,monospace);letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+#bdocInstall .bi-yes{background:#E8B349;border:1px solid #E8B349;color:#111}
+#bdocInstall .bi-no{background:transparent;border:1px solid rgba(255,255,255,0.16);color:#C0C6CF}
+#bdocInstall button:focus-visible{outline:2px solid #E8B349;outline-offset:2px}
+/* Wide screens: sit beside the 208px layers panel, not on top of its lower buttons. */
+@media (min-width:901px){#bdocInstall{left:220px}}

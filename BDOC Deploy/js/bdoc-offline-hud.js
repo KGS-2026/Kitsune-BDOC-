@@ -11,11 +11,11 @@ const BDOCOfflineHUD = {
   timer: null,
 
   STATES: {
-    cloud: { label: 'ONLINE',    color: '#2ED573', desc: 'Internet link up' },
-    local: { label: 'LOCAL',     color: '#E8B349', desc: 'Local server only — no internet' },
-    mesh:  { label: 'MESH',      color: '#D4F24E', desc: 'Radio mesh only — grid down' },
-    cache: { label: 'CACHED',    color: '#FF4757', desc: 'No link — last known picture' },
-    unknown: { label: '...',     color: '#888',    desc: 'Checking links' }
+    cloud: { label: 'ONLINE',    color: '#2ED573', desc: 'Connected to the internet' },
+    local: { label: 'LOCAL',     color: '#E8B349', desc: 'No internet. Using this computer’s local server' },
+    mesh:  { label: 'MESH',      color: '#D4F24E', desc: 'No internet. Data is arriving over mesh radio' },
+    cache: { label: 'CACHED',    color: '#FF4757', desc: 'No connection. Showing saved data' },
+    unknown: { label: '...',     color: '#888',    desc: 'Checking the connection' }
   },
 
   init() {
@@ -53,7 +53,7 @@ const BDOCOfflineHUD = {
     detail.style.cssText = 'font-size:9px;color:rgba(255,255,255,.55);letter-spacing:.04em;';
 
     wrap.appendChild(row); wrap.appendChild(detail);
-    wrap.title = 'Click for offline storage detail';
+    wrap.title = 'Click to see what is saved on this device';
     wrap.addEventListener('click', () => this.showDetail());
 
     // p158f: the badge floated at top:8px/center with z-index 10002 — on desktop it
@@ -106,7 +106,7 @@ const BDOCOfflineHUD = {
       this.detailEl.textContent = s.desc;
       this.detailEl.style.display = state === 'cloud' ? 'none' : '';
     }
-    if (this.el) this.el.title = s.desc + ' — click for offline storage detail';
+    if (this.el) this.el.title = s.desc + '. Click to see what is saved on this device';
 
     // Degraded links pulse so they cannot be ignored in peripheral vision.
     dot.style.animation = (state === 'cache' || state === 'mesh')
@@ -139,15 +139,15 @@ const BDOCOfflineHUD = {
     const persisted = store ? await store.requestPersistence() : false;
 
     const lines = [
-      `LINK      : ${lm ? lm.state.toUpperCase() : 'unknown'}`,
-      stats ? `ENTITIES  : ${stats.entities}` : 'ENTITIES  : n/a',
-      stats ? `TILES     : ${stats.tiles}` : '',
-      stats ? `QUEUED    : ${stats.outbox}` : '',
-      stats && stats.used_mb !== null ? `STORAGE   : ${stats.used_mb} MB / ${stats.quota_mb} MB` : '',
-      `PERSISTED : ${persisted ? 'yes (protected from eviction)' : 'no'}`
+      `Connection: ${lm ? (this.STATES[lm.state] || this.STATES.unknown).desc : 'unknown'}`,
+      stats ? `Saved map objects: ${stats.entities}` : 'Saved map objects: not available',
+      stats ? `Saved map tiles: ${stats.tiles}` : '',
+      stats ? `Waiting to send: ${stats.outbox}` : '',
+      stats && stats.used_mb !== null ? `Space used: ${stats.used_mb} MB of ${stats.quota_mb} MB` : '',
+      persisted ? 'The browser has agreed to keep this data.' : 'The browser may clear this data if the device runs low on space.'
     ].filter(Boolean);
 
-    alert('BDOC OFFLINE STATUS\n\n' + lines.join('\n'));
+    alert('Saved on this device\n\n' + lines.join('\n'));
   }
 };
 
