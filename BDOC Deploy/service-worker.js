@@ -108,6 +108,7 @@ const STATIC_PRECACHE = [
   '/css/bdoc-layer-meter.css?v=p206',
   '/css/bdoc-feed-health.css?v=p227',
   '/css/bdoc-lite.css?v=p216',
+  '/css/bdoc-plans.css?v=s1',
   '/js/telemetry.js?v=p59',
   '/js/converters.js?v=p156g',
   '/js/data.js?v=p230',

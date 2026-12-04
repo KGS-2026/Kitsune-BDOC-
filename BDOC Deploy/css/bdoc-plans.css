@@ -1,0 +1,48 @@
+/* The plans dialog (#moBg) only. Every rule is scoped to #moBg so no other dialog changes.
+   One accent (#E8B349), IBM Plex Mono, flat surfaces, and no backdrop blur over the globe. */
+#moBg{--kf:#E8B349;--pl-mono:'IBM Plex Mono','JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;background:rgba(4,6,10,0.92);backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#moBg .mo{position:relative;max-width:1040px;width:94%;padding:32px;background:#0C1016;border:1px solid rgba(255,255,255,0.10);border-top:2px solid #E8B349;border-radius:4px;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#moBg .mo,#moBg .mo button{font-family:var(--pl-mono)}
+#moBg .pl-x{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:transparent;color:#8B919A;font-size:15px;cursor:pointer}
+#moBg .pl-x:hover{color:#E6E9EE}
+#moBg .pl-eyebrow{margin:0 0 10px;padding-right:40px;color:#E8B349;font-size:11px;font-weight:600;letter-spacing:.18em}
+#moBg h2{font-family:var(--pl-mono);font-size:22px;font-weight:600;letter-spacing:.02em;color:#F0F2F5;margin:0 0 8px}
+#moBg .su{font-size:12px;line-height:1.7;color:#AAB3C0;margin:0 0 14px;max-width:720px}
+#moBg .pl-founder{display:block;color:#7D8590}
+#moBg .pl-recon{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0 0 14px;padding:0}
+#moBg .pl-recon li{padding:4px 8px;border:1px solid rgba(232,179,73,0.30);border-radius:2px;color:#D9DDE3;font-size:10.5px}
+#moBg .founding{margin:0 0 14px;padding:10px 12px;border:1px solid rgba(232,179,73,0.35);border-radius:2px;background:rgba(232,179,73,0.06);font-size:11px;line-height:1.6;color:#C9CED6}
+#moBg .founding b{color:#E8B349;letter-spacing:.08em}
+#moBg .pl-proof{margin:0 0 12px;font-size:11px;color:#AAB3C0}
+#moBg .pg{grid-template-columns:1fr;gap:10px;margin:0}
+#moBg .pc{display:flex;flex-direction:column;position:relative;padding:20px 16px 16px;text-align:left;background:#11161E;border:1px solid rgba(255,255,255,0.09);border-radius:3px;box-shadow:none;cursor:default}
+#moBg .pc:hover{transform:none;box-shadow:none;border-color:rgba(232,179,73,0.45)}
+#moBg .pc.ft{border-color:#E8B349;background:#15181C}
+#moBg .pg{padding-top:9px}
+#moBg .pc.ft::before{content:'RECOMMENDED';background:#E8B349;color:#111;font-family:var(--pl-mono);letter-spacing:.1em;border-radius:2px;left:16px;transform:none}
+#moBg .pt{font-family:var(--pl-mono);font-size:11px;font-weight:600;letter-spacing:.2em;color:#E8B349;margin-bottom:8px}
+#moBg .pp{font-family:var(--pl-mono);font-size:30px;font-weight:600;color:#F0F2F5;line-height:1.1}
+#moBg .ppd{font-size:10px;color:#7D8590;margin:2px 0 14px}
+#moBg .pf{font-size:11px;line-height:1.5;color:#C0C6CF}
+#moBg .pf>div{display:flex;gap:6px;padding:3px 0}
+#moBg .pf .ck{color:#E8B349;margin:0}
+#moBg .pf .pl-plus{color:#7D8590}
+#moBg .pl-buy{margin-top:auto;padding-top:14px}
+#moBg .pl-buy .ct,#moBg .pl-buy .ct2{display:block;width:100%;min-height:44px;margin-top:6px;border-radius:2px;padding:0 4px;font-size:10px;font-weight:600;letter-spacing:0;white-space:nowrap;cursor:pointer}
+#moBg .pl-buy .ct{background:transparent;border:1px solid #E8B349;color:#E8B349;box-shadow:none}
+#moBg .pl-buy .ct:hover,#moBg .pc.ft .ct{background:#E8B349;color:#111}
+#moBg .pl-buy .ct2{background:transparent;border:1px solid rgba(255,255,255,0.12);color:#AAB3C0}
+#moBg .pl-vet{font-size:10.5px;color:#AAB3C0}
+#moBg .pl-vet b{color:#E8B349}
+#moBg .pl-terms{margin-top:8px;font-size:9.5px;color:#7D8590;text-align:center}
+#moBg .pl-foot{margin-top:16px;padding-top:16px;border-top:1px solid rgba(255,255,255,0.08);text-align:center}
+#moBg .pl-mil{display:flex;flex-direction:column;align-items:center;gap:5px;width:100%;max-width:440px;margin:0 auto;padding:12px 20px;background:transparent;border:1px solid rgba(232,179,73,0.35);border-radius:3px;cursor:pointer}
+#moBg .pl-mil-k{color:#E8B349;font-size:10.5px;font-weight:600;letter-spacing:.18em}
+#moBg .pl-mil-v{color:#F0F2F5;font-size:16px;font-weight:600;letter-spacing:.06em}
+#moBg .pl-mil-s{color:#8B919A;font-size:9.5px;line-height:1.5}
+#moBg .pl-mil-b{color:#E8B349;font-size:10px;font-weight:600;letter-spacing:.1em}
+#moBg .pl-free{min-height:44px;margin-top:12px;padding:0 24px;font-size:10px;letter-spacing:.12em;cursor:pointer}
+#moBg button:focus-visible{outline:2px solid #E8B349;outline-offset:2px}
+@media (min-width:768px){#moBg .pg{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:1000px){#moBg .pg{grid-template-columns:repeat(4,1fr)}}
+@media (max-width:767px){#moBg .mo{padding:22px 14px!important}#moBg h2{font-size:18px}}

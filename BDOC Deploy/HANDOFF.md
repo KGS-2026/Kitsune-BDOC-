@@ -79,6 +79,12 @@ here, update §1 so Hermes knows where you left off.
 
 ## 1. WHERE HERMES LEFT OFF (2026-12-03)
 
+### Claude Code — sub-modal: plans dialog rebuilt (2026-12-04) — **branch `claude/sub-modal`, NOT live**
+- `#moBg` only: "RECON = 10 LIVE LAYERS" eyebrow with the 10 layer names, amber `#E8B349`, IBM Plex Mono, no backdrop blur, a close ✕, 44 px buttons, 4 / 2 / 1 columns. Prices, plan calls, annual buttons, founding note, military discount and `showMo()` are unchanged.
+- **One product change:** the RECOMMENDED tag moved from Command ($499) to Operator, which is what `/pricing` already highlights.
+- A new test fails if the Recon tier stops matching "10" (`borders` is not counted as a live layer; `cable`, a static map, is, as the old "10 live intel layers" line did).
+- New `css/bdoc-plans.css?v=s1`, `tests/sub-modal.test.js`; Google Fonts link for IBM Plex Mono. Hermes: `service-worker.js` has the one new precache line; **SW_VERSION not bumped**. The sign-in dialog (`#authBg`) was not touched.
+
 ### Hermes — p231 DOMAIN TABS (Wave B opener) (2026-12-04) — **LIVE main `54ee8d6`, SW `bdoc-v216`, BUILD p231**
 - Layers panel: 17 flat categories folded into **KINETIC / SKY / SEA / GRID / CYBER / SPACE** via new `js/bdoc-tabs.js?v=p231` (precached). Non-destructive sibling-chain filter; pinned trio (HOT ZONES/QUICK START/MAP STYLE) always visible; SPACE chip auto-hides until a section matches satellite/orbit/TLE content; default ALL preserves legacy view.
 - **Kill-switch lesson:** panel body re-renders AFTER DOMContentLoaded and wipes injected rails — module re-arms via debounced MutationObserver (two clean consecutive local boots + prod diag: rail present, transferSize 0 = SW-served, 0 page errors). Anyone injecting UI into `.lp-b` must survive this re-render or attach the same way.
