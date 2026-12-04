@@ -135,6 +135,9 @@
     },
     ".github/codeql/codeql-config.yml": {
       "why": "CodeQL (SAST) scope: which paths are scanned"
+    },
+    "bdoc-mcp/package.json": {
+      "why": "read-only MCP server manifest (bdoc-mcp/); private, no dependencies; outside the publish tree"
     }
   }
 }

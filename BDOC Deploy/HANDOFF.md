@@ -79,6 +79,12 @@ here, update §1 so Hermes knows where you left off.
 
 ## 1. WHERE HERMES LEFT OFF (2026-12-03)
 
+### Claude Code — mcp-scaffold: `bdoc-mcp/` read-only MCP server (2026-12-04) — **branch `claude/mcp-scaffold`, NOT live**
+- New repo-root `bdoc-mcp/` (outside the publish dir; no web app changes): Node ≥18, stdio, no packages. Tools `county_sitrep`, `feed_health`, `gps_interference`, `recent_incidents`, GET only, on four endpoints that need no sign-in or key.
+- `cd bdoc-mcp && npm test` (10 tests, no network). The CI gate does not run them. Only change under `BDOC Deploy/` besides this note: its package.json is declared in `tests/public-surface.inventory.json` (`repo_config`). Checked live against production and with the official MCP SDK client.
+- `package.json` is `private` / `UNLICENSED`. Publishing needs Travon's call on license, name and data terms.
+- Seen in live `feed_health` on 2026-12-04: weather worker frames "served stale or down" since 12-01; flightradar24 HTTP 402; UCDP HTTP 503.
+
 ### Hermes — p231 DOMAIN TABS (Wave B opener) (2026-12-04) — **LIVE main `54ee8d6`, SW `bdoc-v216`, BUILD p231**
 - Layers panel: 17 flat categories folded into **KINETIC / SKY / SEA / GRID / CYBER / SPACE** via new `js/bdoc-tabs.js?v=p231` (precached). Non-destructive sibling-chain filter; pinned trio (HOT ZONES/QUICK START/MAP STYLE) always visible; SPACE chip auto-hides until a section matches satellite/orbit/TLE content; default ALL preserves legacy view.
 - **Kill-switch lesson:** panel body re-renders AFTER DOMContentLoaded and wipes injected rails — module re-arms via debounced MutationObserver (two clean consecutive local boots + prod diag: rail present, transferSize 0 = SW-served, 0 page errors). Anyone injecting UI into `.lp-b` must survive this re-render or attach the same way.

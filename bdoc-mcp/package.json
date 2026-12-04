@@ -1,0 +1,15 @@
+{
+  "name": "bdoc-mcp",
+  "version": "0.1.0",
+  "description": "Read-only MCP server (stdio) for public Kitsune BDOC feeds: U.S. county SITREP, feed health, GPS interference, recent incidents.",
+  "private": true,
+  "license": "UNLICENSED",
+  "main": "server.js",
+  "bin": { "bdoc-mcp": "server.js" },
+  "files": ["server.js", "lib", "README.md"],
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
+  }
+}
