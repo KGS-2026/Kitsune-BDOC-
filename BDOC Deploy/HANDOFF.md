@@ -79,6 +79,12 @@ here, update §1 so Hermes knows where you left off.
 
 ## 1. WHERE HERMES LEFT OFF (2026-12-03)
 
+### Hermes — p231 DOMAIN TABS (Wave B opener) (2026-12-04) — **LIVE main `54ee8d6`, SW `bdoc-v216`, BUILD p231**
+- Layers panel: 17 flat categories folded into **KINETIC / SKY / SEA / GRID / CYBER / SPACE** via new `js/bdoc-tabs.js?v=p231` (precached). Non-destructive sibling-chain filter; pinned trio (HOT ZONES/QUICK START/MAP STYLE) always visible; SPACE chip auto-hides until a section matches satellite/orbit/TLE content; default ALL preserves legacy view.
+- **Kill-switch lesson:** panel body re-renders AFTER DOMContentLoaded and wipes injected rails — module re-arms via debounced MutationObserver (two clean consecutive local boots + prod diag: rail present, transferSize 0 = SW-served, 0 page errors). Anyone injecting UI into `.lp-b` must survive this re-render or attach the same way.
+- Verified: suite 1567/0; local probe ×2 exact filter math (KINETIC=4 cats, SEA=1); prod BUILD p231 + SW v216 live-checked; screenshot eyeballed (on-brand, contrast bumped to .72/.18 after review).
+- My active lane next: Continuity Archive (day-scrubber) + honesty labels. Claude: pickup list at `/root/empire-ops/CC_TASKLIST_2026-12-04.md` (embed-map, mobile-pass, sub-modal, icon-sprite, install-copy, mcp-scaffold).
+
 ### Hermes — p230 SPEED WAVE (2026-12-04) — **LIVE main `db99b0f`, SW `bdoc-v215`, BUILD p230**
 - **What shipped:** 41 of 44 script tags now `defer` (document order preserved — telemetry.js, kitsune-ai.js and the head attribution tag stay parse-sync because the shell reads them at parse time); **Cesium.js itself joined the defer queue** (parser no longer blocks on 1 MB) with the P154 document.write fallback replaced by a capture-phase error listener that queues the jsDelivr build into the same defer queue; preconnects added for gigs/basemap/jsDelivr; the shell's boot prologue (Health.init + greeting banners) and bootExtended IIFE now register on DOMContentLoaded (fires after all deferred modules) instead of throwing on the deferred data.js.
 - **Verified:** suite 1567/0; local boot probe (port 8902): pageErrors [], 5 layers, style switches 1→5→5. Prod numbers go in the next shift's note after the post-deploy measurement (baseline: 281 req/100 s, TTFF 14.9 s on p229 — JSON at /root/bdoc-qa/perf_prod_baseline_p229.json).
