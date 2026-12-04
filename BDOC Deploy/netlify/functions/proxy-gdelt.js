@@ -109,8 +109,14 @@ function compileGroup(g) {
   return { terms, themes, rx };
 }
 function themeCount(v2themes, t) {
-  let n = 0, i = 0;
-  while ((i = v2themes.indexOf(t + ',', i)) !== -1) { n++; i += t.length; }
+  // p229 D5: count semicolon-delimited themes. The old `indexOf(t+',')` substring
+  // scan also matched longer names that merely END with the term (…_MILITARY counted
+  // for MILITARY) and missed a theme sitting last in the string with no trailing
+  // comma. V2Themes entries are THEME[,charoffset];… — compare the theme word whole.
+  let n = 0;
+  for (const entry of String(v2themes || '').split(';')) {
+    if (entry && entry.split(',')[0] === t) n++;
+  }
   return n;
 }
 function matches(groups, rec) {
@@ -243,16 +249,25 @@ exports.handler = async (event) => {
   const gkgFiles = Math.min(Math.max(parseInt(params.gkgfiles, 10) || 4, 1), 8);
   const CORS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 
-  // P101: timelinevol passthrough (DOC only — no GKG equivalent; degrades to empty)
+  // P101: timelinevol passthrough (DOC only — no GKG equivalent; degrades to empty).
+  // p229 D2: the DOC API hasn't answered this endpoint from Netlify in days —
+  // 10-13 s waits for empty timelines, measured twice on 2026-12-03 — and the
+  // dead-API memory (__gdeltDocDeadUntil, set by the GKG-pool path below) wasn't
+  // applied here. Failure or an EMPTY timeline arms a 10-minute cooldown; during
+  // cooldown the answer is instant and empty instead of another stall.
   if (params.mode === 'timelinevol') {
+    const tlEmpty = (why) => ({ statusCode: 200, headers: { ...CORS, 'Netlify-Vary': 'query', 'Cache-Control': 'no-store' }, body: JSON.stringify({ points: [], _warn: why }) });
+    if (globalThis.__gdeltDocDeadUntil && Date.now() < globalThis.__gdeltDocDeadUntil) return tlEmpty('doc api cooling down');
     const tlUrl = `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(query)}&mode=timelinevol&format=json&timespan=${/^\d+[hdwm]$/.test(params.timespan || '') ? params.timespan : '7d'}`;
     try {
-      const res = await fetch(tlUrl, { signal: AbortSignal.timeout(12000), headers: { 'User-Agent': 'BDOC/1.0 (intelligence dashboard)' } });
+      const res = await fetch(tlUrl, { signal: AbortSignal.timeout(4000), headers: { 'User-Agent': 'BDOC/1.0 (intelligence dashboard)' } });
       const text = await res.text();
       let data; try { data = JSON.parse(text); } catch { data = null; }
       const pts = (data && data.timeline && data.timeline[0] && data.timeline[0].data) || [];
-      return { statusCode: 200, headers: { ...CORS, 'Netlify-Vary': 'query', 'Cache-Control': pts.length ? 'public, max-age=3600' : 'no-store' }, body: JSON.stringify({ points: pts.map(p => ({ t: p.date, v: p.value })) }) };
+      if (!pts.length) { try { globalThis.__gdeltDocDeadUntil = Date.now() + 600000; } catch (_) {} return tlEmpty('doc api returned an empty timeline'); }
+      return { statusCode: 200, headers: { ...CORS, 'Netlify-Vary': 'query', 'Cache-Control': 'public, max-age=3600' }, body: JSON.stringify({ points: pts.map(p => ({ t: p.date, v: p.value })) }) };
     } catch (e) {
+      try { globalThis.__gdeltDocDeadUntil = Date.now() + 600000; } catch (_) {} // p229 D2
       return { statusCode: 200, headers: { ...CORS, 'Cache-Control': 'no-store' }, body: JSON.stringify({ points: [], _warn: e.message }) };
     }
   }
@@ -265,13 +280,27 @@ exports.handler = async (event) => {
       : { type: 'FeatureCollection', features, ...meta })
   });
   const stale = (warn) => {
-    const c = globalThis.__gdeltLastGood;
-    if (c && c.features && c.features.length) {
-      return respond(c.features, c.articles || [], { _gdelt_status: 'stale', _stale: true, _stale_age_sec: Math.round((Date.now() - c.t) / 1000), _gdelt_warning: warn || null });
-    }
+    // p229 D3: one shared "last good" slot made Outage Watch's "Comcast cyberattack"
+    // query count General War News as stale evidence. Last-good answers are now kept
+    // PER query+timespan+shape (LRU, 20 entries); the legacy single slot is still
+    // written for any debugger poking at it.
+    try {
+      const m = globalThis.__gdeltLastGoodBy = (globalThis.__gdeltLastGoodBy instanceof Map) ? globalThis.__gdeltLastGoodBy : new Map();
+      const c = m.get((query || '') + '|' + timespan + '|' + (wantArticles ? 'a' : 'f'));
+      if (c && ((c.features && c.features.length) || (c.articles && c.articles.length))) {
+        return respond(c.features, c.articles || [], { _gdelt_status: 'stale', _stale: true, _stale_age_sec: Math.round((Date.now() - c.t) / 1000), _gdelt_warning: warn || null });
+      }
+    } catch (_) {}
     return respond([], [], { _gdelt_status: 'down', _gdelt_warning: warn || null });
   };
-  const remember = (features, articles) => { try { globalThis.__gdeltLastGood = { features, articles, t: Date.now() }; } catch (_) {} };
+  const remember = (features, articles) => {
+    try {
+      const m = globalThis.__gdeltLastGoodBy = (globalThis.__gdeltLastGoodBy instanceof Map) ? globalThis.__gdeltLastGoodBy : new Map();
+      m.set((query || '') + '|' + timespan + '|' + (wantArticles ? 'a' : 'f'), { features, articles, t: Date.now() });
+      while (m.size > 20) m.delete(m.keys().next().value);
+      globalThis.__gdeltLastGood = { features, articles, t: Date.now() };
+    } catch (_) {}
+  };
 
   // ── 0. the 24 h pool kept by gdelt-gkg-tick (p213) ──
   let poolWarn = null;

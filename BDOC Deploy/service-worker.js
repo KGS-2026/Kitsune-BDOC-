@@ -3,7 +3,8 @@
 // Strategies: Cache-first for static assets, Stale-while-revalidate for API data.
 // Cache names include version so bumping SW_VERSION forces a cache refresh on deploy.
 
-const SW_VERSION = 'bdoc-v213';  // p228: blue-team pass: per-IP limits on functions, Stripe webhook tolerance + idempotency, promo caps, feed/toast HTML sanitised, paid layers stop falling back to public sources on a guard refusal, Turnstile-ready auth; js/bdoc-captcha.js ?v=p228 (new), js/auth.js ?v=p228, js/bdoc-wire.js ?v=p228, js/modules/* ?v=p228
+const SW_VERSION = 'bdoc-v214';  // p229: bug-hunt wave — imagery layer ownership renamed _bdocBase (map styles work, no more leaking stacks), honest AS OF ages, GPU tier 2 reachable, phones off 4x MSAA, offline strip sees stale/cache-only feeds, offline tier grace at cold start, 2FA hold enforced in every sign-in path, sitrep/news/outage GDELT calls proxy-first, DOC trends fast-empty; js/data.js ?v=p229, js/auth.js ?v=p229, js/cesium-init.js ?v=p229, js/bdoc-basemap.js ?v=p229, modules _version p229
+// (prev) const SW_VERSION = 'bdoc-v213';  // p228: blue-team pass: per-IP limits on functions, Stripe webhook tolerance + idempotency, promo caps, feed/toast HTML sanitised, paid layers stop falling back to public sources on a guard refusal, Turnstile-ready auth; js/bdoc-captcha.js ?v=p228 (new), js/auth.js ?v=p228, js/bdoc-wire.js ?v=p228, js/modules/* ?v=p228
 // (prev) const SW_VERSION = 'bdoc-v212';  // p227: feed health stops crying wolf — a source nobody has pulled lately is IDLE (last pull fine), not DOWN; only a failed pull is DOWN. js/bdoc-feed-health.js ?v=p227, css/bdoc-feed-health.css ?v=p227, _lib/feed-health.js grade + feed-health.mjs counts.idle
 // (prev) const SW_VERSION = 'bdoc-v211';  // p226: map sources commercial-OK: Cesium ion token and ion assets gone, Esri keyless basemaps gone; js/bdoc-basemap.js ?v=p226 (Esri via ESRI_API_KEY, else NASA GIBS + USGS; AWS Terrain Tiles; Natural Earth borders in /data/borders-ne50m.json), cesium-init.js / filters.js / bdoc-layer-meter.js ?v=p226; Esri tile requests pass straight to the network (their URLs carry the key)
 // (prev) const SW_VERSION = 'bdoc-v210';  // p225: link attribution (js/bdoc-attribution.js ?v=p225: utm_* tags kept in localStorage, sent with signup and Stripe Checkout); js/auth.js ?v=p225
@@ -108,11 +109,11 @@ const STATIC_PRECACHE = [
   '/css/bdoc-lite.css?v=p216',
   '/js/telemetry.js?v=p59',
   '/js/converters.js?v=p156g',
-  '/js/data.js?v=p210',
+  '/js/data.js?v=p229',
   '/js/osm-cables.js?v=p212',
   '/js/aircraft-photo.js?v=p210',
   '/js/bdoc-captcha.js?v=p228',
-  '/js/auth.js?v=p228',
+  '/js/auth.js?v=p229',
   '/js/bdoc-attribution.js?v=p225',
   '/js/bdoc-auth-fetch.js?v=p212',
   '/js/filters.js?v=p226',
@@ -123,8 +124,8 @@ const STATIC_PRECACHE = [
   '/js/bdoc-analyst.js?v=p218',
   '/js/bdoc-alerts.js?v=p218',
   '/js/bdoc-atak.js?v=p186',
-  '/js/bdoc-basemap.js?v=p226',
-  '/js/cesium-init.js?v=p226',
+  '/js/bdoc-basemap.js?v=p229',
+  '/js/cesium-init.js?v=p229',
   '/data/borders-ne50m.json?v=p226',
   '/js/deeplink.js?v=p206c',
   // p186: loaded by a <script> tag in index.html but never listed here, so the durable offline cache
@@ -135,18 +136,18 @@ const STATIC_PRECACHE = [
   '/js/a11y.js?v=p119',
   '/js/mesh-globe-layer.js?v=p208',
   '/js/bdoc-plugin-renderer.js?v=p166',
-  '/js/modules/layers-military.js?v=p228',
-  '/js/modules/layers-conflict.js?v=p228',
-  '/js/modules/layers-infra.js?v=p228',
-  '/js/modules/layers-air.js?v=p228',
-  '/js/modules/layers-nuke.js?v=p228',
-  '/js/modules/nuke-sim.js?v=p228',
-  '/js/modules/layers-airfields.js?v=p228',
-  '/js/modules/net-builder.js?v=p228',
-  '/js/modules/mesh-world.js?v=p228',
-  '/js/modules/skybridge.js?v=p228',
-  '/js/modules/milsymbol-loader.js?v=p228',
-  '/js/modules/battle-symbols.js?v=p228',
+  '/js/modules/layers-military.js?v=p229',
+  '/js/modules/layers-conflict.js?v=p229',
+  '/js/modules/layers-infra.js?v=p229',
+  '/js/modules/layers-air.js?v=p229',
+  '/js/modules/layers-nuke.js?v=p229',
+  '/js/modules/nuke-sim.js?v=p229',
+  '/js/modules/layers-airfields.js?v=p229',
+  '/js/modules/net-builder.js?v=p229',
+  '/js/modules/mesh-world.js?v=p229',
+  '/js/modules/skybridge.js?v=p229',
+  '/js/modules/milsymbol-loader.js?v=p229',
+  '/js/modules/battle-symbols.js?v=p229',
   '/assets/fallout-shelters-us.kml?v=p31',
   '/usa_star.svg',
   '/usaf_wings.svg',
@@ -366,6 +367,20 @@ async function networkFirst(request, cacheName, timeoutMs) {
   }
 }
 
+// p229: cached function answers must be distinguishable from live ones. We clone
+// the cached Response with an extra header; js/data.js sniffs X-BDOC-From-Cache and
+// records the feed as failing-with-stale-data instead of healthy. Same-origin
+// function calls only — cross-origin pass-throughs are untouched.
+async function markFromCache(resp) {
+  try {
+    if (!resp || resp.headers.has('X-BDOC-From-Cache')) return resp;
+    const h = new Headers(resp.headers);
+    h.set('X-BDOC-From-Cache', '1');
+    const buf = await resp.arrayBuffer();
+    return new Response(buf, { status: resp.status, statusText: resp.statusText, headers: h });
+  } catch (e) { return resp; }
+}
+
 // p212: networkFirst for our functions, with the server paywall in mind. A paid answer
 // (X-BDOC-Gated: 1) is written to GATED_CACHE only, never API_CACHE, and the offline
 // fallback reads GATED_CACHE only when the request carries a token (bdoc-auth-fetch adds
@@ -390,6 +405,7 @@ async function networkFirstApi(request) {
     if (!cached && signedIn) {
       cached = await (await caches.open(GATED_CACHE)).match(request.url);
     }
+    if (cached) cached = await markFromCache(cached); // p229: see markFromCache
     return cached || offlineFallback(request);
   }
 }

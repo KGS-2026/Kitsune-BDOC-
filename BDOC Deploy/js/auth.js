@@ -78,6 +78,14 @@ const BDOC_Auth={
           this.user=sess?.user||null;
           setTimeout(async()=>{
             try{
+              // p229 C1: withhold profile + tier while the 2FA challenge is unresolved.
+              // This callback used to load the profile for an aal1 session no matter
+              // what the user clicked — the "cancel → continue as guest" hole.
+              if(this.user&&await this._checkMfaRequired()){
+                this._mfaHold=true;this._profileLoaded=false;this.profile=null;this.tier='recon';
+                this.updateUI();this.markLockedLayers();return;
+              }
+              this._mfaHold=false;
               if(this.user){await this.loadProfile();this._profileLoaded=true;this._recordSignupAttribution()}
               else{this.profile=null;this.tier='recon';this._profileLoaded=false}
               this.updateUI();this.markLockedLayers();
@@ -85,23 +93,42 @@ const BDOC_Auth={
           },0);
         });
       }catch(e){console.warn('[Auth] onAuthStateChange wire failed:',e.message)}
-      // Check existing session
+      // Check existing session. p229 C2: offline, getSession() burns ~25 s trying to
+      // refresh an expired token before answering, holding the whole boot hostage and
+      // then dropping a paying user to guest. Race it against a 4 s timer; losing the
+      // race (or an outright failure) means "cannot reach the auth server", which
+      // falls back to the 30-day tier cache — NOT to guest.
       try{
-        const{data}=await this.client.auth.getSession();
+        const raced=await Promise.race([
+          this.client.auth.getSession(),
+          new Promise(res=>setTimeout(()=>res({data:{session:null},_timeout:true}),4000))
+        ]);
+        const{data,_timeout}=raced;
+        if(_timeout){console.warn('[Auth] session check timed out (offline?) — using cached tier');this._useCachedTier(true);this._initialized=true;this.updateUI();this.markLockedLayers();return;}
         if(data&&data.session){
           this.user=data.session.user;
+          // p229 C1: an aal1 session with an enrolled-but-unverified factor must not
+          // silently unlock the profile and paid tiers on a cold open — prompt for
+          // the code first.
+          if(await this._checkMfaRequired()){
+            this._mfaHold=true;this._profileLoaded=false;
+            this._showView('mfa');
+            const bg=document.getElementById('authBg');if(bg)bg.style.display='flex';
+            this._initialized=true;this.updateUI();this.markLockedLayers();return;
+          }
+          this._mfaHold=false;
           // p157: mark the profile as loaded so the INITIAL_SESSION event that
           // fires right after this does NOT repeat the same request. This path
           // and the callback used to BOTH load it (3x profiles?id=eq.… per load).
           await this.loadProfile();
           this._profileLoaded=true;
           this._recordSignupAttribution();
-          if(returningFromStripe){setTimeout(()=>this.loadProfile(),4000)} // webhook may land a beat after redirect
+          if(returningFromStripe){this._stripeRecheck()} // p229 C4: webhook may land minutes after the redirect
           this._initialized=true;
           this._resumePendingSub();
           return;
         }
-      }catch(e){console.warn('[Auth] Session check failed:',e.message)}
+      }catch(e){console.warn('[Auth] Session check failed:',e.message);this._useCachedTier(true);}
     }else{console.warn('[Auth] Supabase not configured — running in guest mode')}
     this._initialized=true;
     this.updateUI();
@@ -109,10 +136,16 @@ const BDOC_Auth={
   // P107: if the user clicked SUBSCRIBE while signed out, finish that checkout
   // right after auth completes (works across the Google-SSO full-page redirect too).
   _resumePendingSub(){
+    // p229 C5: keep the "continue your checkout" promise across the email-
+    // verification tab. sessionStorage (same tab) wins, then localStorage with a
+    // 30-minute freshness stamp — the verify-email link opens a NEW tab, where the
+    // old sessionStorage entry did not exist and the checkout died quietly.
     let p=this._pendingSub;
     if(!p){try{p=JSON.parse(sessionStorage.getItem('bdoc_pending_sub')||'null');}catch(_){p=null}}
+    if(!p){try{const lp=JSON.parse(localStorage.getItem('bdoc_pending_sub')||'null');if(lp&&lp.ts&&Date.now()-lp.ts<30*60e3)p=lp;}catch(_){p=null}}
     this._pendingSub=null;
     try{sessionStorage.removeItem('bdoc_pending_sub');}catch(_){}
+    try{localStorage.removeItem('bdoc_pending_sub');}catch(_){}
     if(p&&p.tierName&&this.user)setTimeout(()=>this.subscribe(p.tierName,p.annual),300);
   },
   // p225: a Google sign-in can't carry user_metadata at sign-up the way the email
@@ -125,7 +158,7 @@ const BDOC_Auth={
       const u=this.user;
       if(!u||!u.id||!this.client||!this.client.auth||!window.BDOC_Attribution)return;
       const flag='bdoc_attr_sent_'+u.id;
-      try{if(localStorage.getItem(flag))return;localStorage.setItem(flag,'1')}catch(_){return}
+      try{if(localStorage.getItem(flag))return;}catch(_){return} // p229 C10: only the READ guards repeats; the WRITE moved below the updateUser call
       const created=Date.parse(u.created_at||'');
       const age=Date.now()-created;
       if(!(age>=0&&age<864e5))return;
@@ -134,8 +167,26 @@ const BDOC_Auth={
       const meta=u.user_metadata||{};
       if(meta.utm_source||meta.first_utm_source||!window.BDOC_Attribution.has())return;
       const{error}=await this.client.auth.updateUser({data:window.BDOC_Attribution.flat()});
-      if(error)console.warn('[Auth] link tags not saved:',error.message);
+      // p229 C10: mark sent only AFTER the save succeeded — a failed write used to
+      // leave the flag set and the tags were lost for good.
+      if(error){console.warn('[Auth] link tags not saved:',error.message);return;}
+      try{localStorage.setItem(flag,'1')}catch(_){}
     }catch(e){console.warn('[Auth] link tag step failed:',e&&e.message)}
+  },
+  // p229 C4: after a Stripe redirect the webhook can land minutes later. The old
+  // single 4 s re-check refreshed the badge only — locks stayed shut until reload.
+  // Bounded loop: 5 tries, 4 s apart, stops early the moment the tier changes.
+  _stripeRecheck(tries){
+    tries=tries==null?5:tries;
+    const before=this.tier;
+    setTimeout(async()=>{
+      try{
+        if(!this.user||!this.client)return;
+        await this.loadProfile();this.markLockedLayers();
+        if(this.tier!==before)console.info('[Auth] tier after checkout:',this.tier);
+        else if(tries>0)this._stripeRecheck(tries-1);
+      }catch(e){console.warn('[Auth] stripe recheck failed:',e.message)}
+    },4000);
   },
   async loadProfile(){
     if(!this.client||!this.user)return;
@@ -153,12 +204,24 @@ const BDOC_Auth={
     }catch(e){console.warn('[Auth] Profile load failed:',e.message);this._useCachedTier()}
     this.updateUI();
   },
-  _useCachedTier(){
+  // p158e (field audit S2): remember the server-confirmed tier for 30 days so a
+  // paying user who loses signal mid-op is not silently dropped to recon and
+  // locked out of Battle Tracker. Keyed to the user id; read ONLY when the
+  // profile fetch fails. Grants nothing server-side — server-gated data is
+  // still checked by the server on every call.
+  // p229 C2/C7: `noUser` extends the same grace to a COLD OPEN that cannot reach
+  // the auth server at all (getSession lost its race or threw). Whoever restores
+  // a paid tier here was the last person to sign in on this device; their cached
+  // entry is deleted on real sign-out, and the server still gates every paid call.
+  _useCachedTier(noUser){
     try{
       const c=JSON.parse(localStorage.getItem('bdoc_tier_cache')||'null');
-      if(c&&this.user&&c.uid===this.user.id&&c.exp>Date.now()&&['operator','analyst','enterprise'].includes(c.tier)){
+      if(c&&c.exp>Date.now()&&['operator','analyst','enterprise'].includes(c.tier)&&(noUser||(this.user&&c.uid===this.user.id))){
         this.tier=c.tier;this._tierFromCache=true;
-        console.info('[Auth] profile unreachable — using cached tier',c.tier,'(expires',new Date(c.exp).toISOString().slice(0,10)+')');
+        console.info('[Auth] profile unreachable — using cached tier',c.tier,noUser?'(offline, last signed-in device user)':('(expires '+new Date(c.exp).toISOString().slice(0,10)+')'));
+        // p229 C7: with the user still signed in, keep the paying state VISIBLE —
+        // badge, PROFILE button, SIGN OUT — instead of a bare LOGIN header.
+        if(this.user)this.profile=this.profile||{id:c.uid,email:this.user.email,tier:c.tier,_cached:true};
       }
     }catch(_){}
   },
@@ -202,7 +265,11 @@ const BDOC_Auth={
         });
       }
       if(result.error)throw result.error;
-      this.user=result.data.user;
+      // p229 C6: with email confirmation on, signUp returns a user but NO session —
+      // that is NOT a signed-in browser, yet the code adopted it, so the account
+      // menu claimed "Signed in as" and SUBSCRIBE skipped the sign-in prompt and
+      // died. Login always returns a session; adoption stays unconditional there.
+      if(result.data.session&&result.data.user)this.user=result.data.user;
       if(this.mode==='signup'){
         try{if(typeof plausible==='function')plausible('Signup',{props:{method:'email'}})}catch(_){}
         try{if(this.user&&this.user.id)localStorage.setItem('bdoc_attr_sent_'+this.user.id,'1')}catch(_){}
@@ -211,7 +278,7 @@ const BDOC_Auth={
       }
       // Login: check if this account requires a second factor (authenticator app)
       const needsMfa=await this._checkMfaRequired();
-      if(needsMfa){this._showView('mfa');if(btn){btn.disabled=false;btn.textContent=origLabel||'SIGN IN'}return;}
+      if(needsMfa){this._mfaHold=true;this._showView('mfa');if(btn){btn.disabled=false;btn.textContent=origLabel||'SIGN IN'}return;}
       await this.loadProfile();
       this.closeModal();
       this._resumePendingSub();
@@ -323,6 +390,7 @@ const BDOC_Auth={
       if(chErr)throw chErr;
       const{error}=await this.client.auth.mfa.verify({factorId:totp.id,challengeId:ch.id,code});
       if(error)throw error;
+      this._mfaHold=false; // p229 C1: challenge satisfied — normal sign-in completes below
       await this.loadProfile();
       this.closeModal();
       if(typeof af==='function')af('var(--gn)','Two-factor verified — signed in');
@@ -363,15 +431,16 @@ const BDOC_Auth={
     }catch(e){this._err((e&&e.message)||'Invalid code — try again');}
   },
   showAccountMenu(){
-    // Logged-in users: offer billing portal (if subscribed) or 2FA setup + pricing
-    if(this.profile&&this.profile.stripe_customer_id){this.openPortal();return;}
-    // Show modal with a 2FA option for signed-in users
+    // p229 C8: subscribers now get the same small menu as everyone else. The old
+    // straight-to-portal shortcut left paying users with no reachable ENABLE 2FA —
+    // nothing else in the app calls enrollMFA.
     if(this.user){
       this.showModal();
       const err=document.getElementById('authErr');
       if(err){
         err.style.display='block';err.style.color='var(--t2)';err.style.borderColor='var(--bdr2)';
-        err.innerHTML='Signed in as '+esc(this.profile&&this.profile.email||'')+'. <span onclick="BDOC_Auth.enrollMFA()" style="cursor:pointer;color:var(--kf);text-decoration:underline">Enable 2FA</span> · <span onclick="showMo()" style="cursor:pointer;color:var(--kf);text-decoration:underline">View plans</span>';
+        const bill=(this.profile&&this.profile.stripe_customer_id)?'<span onclick="BDOC_Auth.openPortal()" style="cursor:pointer;color:var(--kf);text-decoration:underline">Manage billing</span> · ':'';
+        err.innerHTML='Signed in as '+esc(this.profile&&this.profile.email||'')+'. '+bill+'<span onclick="BDOC_Auth.enrollMFA()" style="cursor:pointer;color:var(--kf);text-decoration:underline">Enable 2FA</span> · <span onclick="showMo()" style="cursor:pointer;color:var(--kf);text-decoration:underline">View plans</span>';
       }
       return;
     }
@@ -451,16 +520,25 @@ const BDOC_Auth={
     // Supabase id rides along as Checkout Session metadata. The stripe-webhook then upgrades
     // profiles.tier on checkout.session.completed. Bare Payment Links (below) could not do this.
     try{if(typeof plausible==='function')plausible('Subscribe Click',{props:{tier:tierName,billing:annual?'annual':'monthly',from_tier:this.tier||'recon'}});}catch(_){}
+    // p229 C9: one checkout in flight at a time — the pricing buttons invite mashing,
+    // and each mash fired a fresh stripe-checkout call (double sessions).
+    if(this._checkoutBusy){this._err&&this._err('Starting checkout — one moment.');return;}
+    this._checkoutBusy=true;
     // Must be signed in — we need a real userId to tie the subscription to the account.
     if(!this.user||!this.user.id){
       // P107 LAUNCH-BLOCKER FIX: previous code wrote the error into the CLOSED auth
       // modal and called showLg() which doesn't exist — click did visibly nothing.
       // Now: remember what they wanted, open the sign-in modal, show why, and
       // auto-resume checkout the moment they finish signing in.
-      this._pendingSub={tierName,annual:!!annual};
+      // p229 C5: kept in BOTH storages — sessionStorage alone belonged to one tab,
+      // and the verification email opens the continue-your-checkout moment in a NEW
+      // tab. Timestamp makes the localStorage copy expire after 30 minutes.
+      this._pendingSub={tierName,annual:!!annual,ts:Date.now()};
       try{sessionStorage.setItem('bdoc_pending_sub',JSON.stringify(this._pendingSub));}catch(_){}
+      try{localStorage.setItem('bdoc_pending_sub',JSON.stringify(this._pendingSub));}catch(_){}
       this.showModal();
       this._err&&this._err('Sign in (or create a free account) to subscribe — your checkout will continue automatically.',true);
+      this._checkoutBusy=false;
       return;
     }
     const email=(this.profile&&this.profile.email)||this.user.email||'';
@@ -484,7 +562,8 @@ const BDOC_Auth={
           // could name someone else's Supabase id).
           // p225: the link tags go along; stripe-checkout keeps only known utm_* keys
           // with clean values and writes them into the session and subscription metadata.
-          body:JSON.stringify({tier:tierName,annual:!!isAnnual,promoCode,attribution:(window.BDOC_Attribution&&window.BDOC_Attribution.flat())||{}})
+          body:JSON.stringify({tier:tierName,annual:!!isAnnual,promoCode,attribution:(window.BDOC_Attribution&&window.BDOC_Attribution.flat())||{}}),
+          signal:AbortSignal.timeout(15000) // p229 C9
         });
         let data=null;try{data=await res.json();}catch(_){}
         return data||{};
@@ -500,6 +579,8 @@ const BDOC_Auth={
     }catch(e){
       console.error('[BDOC] subscribe error:',e);
       this._err&&this._err('Checkout failed: '+e.message);
+    }finally{
+      this._checkoutBusy=false; // p229 C9
     }
   },
   async openPortal(){
@@ -558,10 +639,21 @@ const BDOC_Auth={
     document.querySelectorAll('.ly[data-layer]').forEach(el=>{
       const ly=el.dataset.layer;
       if(ly&&!this.canAccess(ly)){
+        // p229 C3: un-checking the row is not turning the layer off. The real off
+        // logic (entities, the vessel socket, legends, render governor) lives in
+        // togLy behind its access gate, which returns early exactly here. Route a
+        // genuinely-on layer through togLy once, with the gate bypassed, WHILE the
+        // row still reads "on" — the toggle below then really turns it off. Cosmetic
+        // lock state is enforced afterwards either way.
+        const cl=el.classList;
+        const wasOn=(typeof cl.contains==='function'&&cl.contains('on'))&&typeof layers!=='undefined'&&layers&&layers[ly];
+        if(wasOn&&typeof togLy==='function'&&!window._bdocForceOff){
+          try{window._bdocForceOff=true;togLy(el);}catch(e){console.warn('[Auth] forcing layer off failed:',ly,e&&e.message);}finally{window._bdocForceOff=false;}
+        }
         el.classList.add('locked');
         el.dataset.tier=this.minTier(ly); // p172: hover badge + palette name the right plan
         el.classList.remove('on');
-        if(layers&&ly in layers)layers[ly]=false;
+        if(typeof layers!=='undefined'&&layers&&ly in layers)layers[ly]=false;
         const sw=el.querySelector('.sw');if(sw)sw.style.pointerEvents='none';
       }else{
         el.classList.remove('locked');

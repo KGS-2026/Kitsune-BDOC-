@@ -450,7 +450,7 @@ if('serviceWorker' in navigator){
 </div>
 <!-- TOPBAR -->
 <div class="tb">
-<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p228</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
+<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p229</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
 <!-- MENU BAR (Google Earth-style) -->
 <div class="menu-bar" id="menuBar">
 <div class="menu-item">
@@ -1594,11 +1594,11 @@ if(!window.Cesium){
 <script src="js/snapshot-client.js?v=p122"></script>
 <script src="js/modules/icon-factory.js?v=p116"></script>
 <script src="js/converters.js?v=p156g"></script>
-<script src="js/data.js?v=p210"></script>
+<script src="js/data.js?v=p229"></script>
 <script src="js/osm-cables.js?v=p212"></script>
 <script src="js/aircraft-photo.js?v=p210"></script>
 <script src="js/bdoc-captcha.js?v=p228"></script>
-<script src="js/auth.js?v=p228"></script>
+<script src="js/auth.js?v=p229"></script>
 <!-- p157: must load AFTER auth.js (needs window.BDOC_Auth.client) and BEFORE any
      layer module that fetches. Attaches the Supabase JWT to our own function
      calls so the server can enforce tier; see netlify/functions/_lib/guard.js. -->
@@ -1724,7 +1724,7 @@ window.addEventListener('error',ev=>{
 window.BDOC = window.BDOC || {};
 BDOC.LazyLoader = {
   _basePath: 'js/modules/',     // change here if folder layout shifts
-  _version: 'p228',            // MUST bump on ANY js/modules/* change. MUST ALSO MATCH the ?v= on every
+  _version: 'p229',            // MUST bump on ANY js/modules/* change. MUST ALSO MATCH the ?v= on every
                                  // /js/modules/* entry in service-worker.js PRECACHE, or the SW
                                  // serves a stale copy / misses entirely. p149 = aircraft silhouettes.
   _cache: Object.create(null),  // name → Promise<true>
@@ -3270,6 +3270,17 @@ function bdocPlayScanner(feedUrl,name){
 }
 // Phase 5C (2026-05-04): Changelog popup wired to top-bar BUILD pill — deploy verification at a glance.
 const _BDOC_CHANGELOG=[
+  {ver:'p229 (2026-12-04) — BUG-HUNT WAVE: MAP, OFFLINE MODE, SIGN-IN, NEWS',items:[
+    'FIXED: the map style buttons really change the map now — a name clash with the globe engine swallowed the command, piled hidden layers on every click and kept the sharp U.S. imagery buried under a blurry one',
+    'FIXED: marker pop-ups said AS OF 0 s old forever — ages now come from when the data actually arrived, and markers with no clock at all say AGE UNKNOWN instead of inventing one',
+    'FIXED: OFFLINE MODE — FEEDS CUT now also fires when the internet dies but Wi-Fi stays up (old cached answers no longer count as healthy feeds)',
+    'FIXED: opening the app offline more than an hour after last use no longer drops a paying member to the free tier (short server timeout + the saved-tier grace is finally consulted)',
+    'FIXED: two-factor sign-in can no longer be skipped by cancelling — every path holds paid layers until the code is entered',
+    'FIXED: signing out or a plan lapse now really stops the paid layers — aircraft and vessels stayed drawn on the globe before',
+    'SITREP, news events and outage intel fetch through our own GDELT pipe first: 12 s stalls gone, and SITREP backup no longer shreds quoted searches into unrelated headlines',
+    'War-Room trend graphs answer instantly-empty instead of hanging 10+ s while Google timeline API sleeps; outage evidence can no longer borrow a different query news',
+    'Lighter boot for phones and tablets, the middle quality tier finally exists for ordinary desktops, three always-spinning animation loops stopped, checkout double-clicks are guarded, and render-recovery wipes no longer delete your own map drawings',
+  ]},
   {ver:'p228 (2026-12-03) — SECURITY HARDENING',items:[
     'Every server function now has a per-address request limit (stricter on sign-in and payment)',
     'Feed and toast messages are cleaned before they are shown, and aircraft callsigns can no longer carry page code',
@@ -3785,7 +3796,7 @@ function toggleMeshWorld(){const r=document.querySelector('.ly[data-layer="meshw
 function toggleSkybridge(){const r=document.querySelector('.ly[data-layer="skybridge"]');if(r)togLy(r);}
 function togLy(el){
   const ly=el.dataset.layer;
-  if(!BDOC_Auth.canAccess(ly)){el.classList.remove('on');layers[ly]=false;showMo(ly);return}
+  if(!BDOC_Auth.canAccess(ly)&&!window._bdocForceOff){el.classList.remove('on');layers[ly]=false;showMo(ly);return}
   el.classList.toggle('on');layers[ly]=el.classList.contains('on');
   // p159c: remember the workspace. Before this, every reload started with an
   // empty globe — only the first-visit wizard ever switched layers on.
@@ -4396,20 +4407,27 @@ async function loadAirQuality(){
 // Real-time geocoded news from GDELT Project — free, no API key, commercial-friendly
 async function loadGDELTNews(){
   try{
-    // P78c (2026-06): FLIPPED order. GDELT hard-throttles datacenter IPs (Netlify
-    // functions live on AWS → the proxy times out ~always in prod), but serves
-    // residential IPs fine. So: browser-direct is PRIMARY, proxy is fallback for
-    // users whose networks block cross-origin GDELT. OR'd terms must be in parens.
+    // P78c (2026-06) flipped this direct-first because the proxy then had no warm
+    // pool; since p213 the proxy keeps a 24 h GKG store and answers in 0.3-1.0 s
+    // while browser-direct stalled 12.2 s (Dec 3 profile). p229 D4: proxy PRIMARY,
+    // direct fallback for visitors whose networks block our function endpoints.
     let res;
-    const directUrl='https://api.gdeltproject.org/api/v2/doc/doc?query='+encodeURIComponent('(conflict OR military OR disaster OR earthquake OR missile OR nuclear OR attack)')+'&mode=artlist&format=json&timespan=24h&maxrecords=150&sort=datedesc';
     try{
-      res=await safeFetch('gdelt','news',directUrl,{feedType:'news',staleOk:true});
-      if(!res||!res.data)throw new Error('direct empty');
-      const probe=typeof res.data==='string'?JSON.parse(res.data):res.data; // throws on GDELT plain-text errors → fallback
-      if(!probe||(!probe.articles&&!probe.features))throw new Error('direct unrecognized shape');
-    }catch(directErr){
-      console.warn('[GDELT] Direct failed, trying proxy:',directErr.message);
       res=await safeFetch('gdelt','news','/.netlify/functions/proxy-gdelt?timespan=24h&maxpoints=150',{feedType:'news',staleOk:true});
+      const pprobe=res&&res.data?(typeof res.data==='string'?JSON.parse(res.data):res.data):null;
+      if(!pprobe||(!pprobe.articles&&!pprobe.features))throw new Error('proxy empty/unrecognized shape');
+    }catch(proxyErr){
+      console.warn('[GDELT] Proxy failed, trying direct:',proxyErr.message);
+      // P78c (2026-06): GDELT hard-throttles datacenter IPs (Netlify functions live on
+      // AWS → the proxy timed out ~always in prod back then), but serves residential
+      // IPs fine. OR'd terms must be in parens.
+      const directUrl='https://api.gdeltproject.org/api/v2/doc/doc?query='+encodeURIComponent('(conflict OR military OR disaster OR earthquake OR missile OR nuclear OR attack)')+'&mode=artlist&format=json&timespan=24h&maxrecords=250&sort=hybridrel';
+      try{
+        res=await safeFetch('gdelt','news',directUrl,{feedType:'news',staleOk:true});
+        if(!res||!res.data)throw new Error('direct empty');
+        const dprobe=typeof res.data==='string'?JSON.parse(res.data):res.data; // throws on GDELT plain-text errors
+        if(!dprobe||(!dprobe.articles&&!dprobe.features))throw new Error('direct unrecognized shape');
+      }catch(directErr2){res=null}
     }
     if(!res||!res.data){af('var(--yl)','GDELT: both proxy and direct fetch failed');BDOC.layerLoadFx.done('news',false);return}
     let geojson;
@@ -11684,7 +11702,7 @@ function toggleHillshade(on){
     _hillshadeLayer.alpha=0.45;
     // Sit just above the base map, under labels and data overlays.
     let i=V.imageryLayers.indexOf(_hillshadeLayer);
-    while(i>0&&!V.imageryLayers.get(i-1)._isBaseLayer){V.imageryLayers.lower(_hillshadeLayer);i--}
+    while(i>0&&!V.imageryLayers.get(i-1)._bdocBase){V.imageryLayers.lower(_hillshadeLayer);i--}
     af('#aaaaaa','Hillshade terrain overlay enabled (AWS terrain tiles)');
   }else if(!on&&_hillshadeLayer){
     V.imageryLayers.remove(_hillshadeLayer);_hillshadeLayer=null;
@@ -13972,8 +13990,8 @@ WiresharkBridge.connect = async function() {
 </script>
 <!-- Cesium init MUST load AFTER inline shell so CFG and `let V` are defined -->
 <!-- p226: map sources (Esri with BDOC's key, else NASA GIBS + USGS; AWS terrain; Natural Earth borders). Loads before cesium-init, which reads window.BDOCBasemap. -->
-<script src="js/bdoc-basemap.js?v=p226"></script>
-<script src="js/cesium-init.js?v=p226"></script>
+<script src="js/bdoc-basemap.js?v=p229"></script>
+<script src="js/cesium-init.js?v=p229"></script>
 <script src="js/deeplink.js?v=p206c"></script>
 <!-- P119: Section 508 / WCAG 2.1 AA remediation pass. Runtime-labels the 40+ layer
      switches, panels, buttons and the live intel feed; adds h1, skip link, focus

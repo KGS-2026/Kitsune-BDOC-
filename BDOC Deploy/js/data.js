@@ -23,7 +23,8 @@ const Cache={
   async get(key,url,opts={}){
     const ft=opts.feedType||'default';
     const bo=this.backoff[ft];
-    if(bo&&Date.now()<bo.until){this.stats.hits++;const c=this._c.get(key);if(c){this._touch(key);return{data:c.data,fromCache:true,backoff:true}}/* No stale data — allow fetch even during backoff instead of death spiral */}
+    if(bo&&Date.now()<bo.until){this.stats.hits++;const c=this._c.get(key);if(c){this._touch(key);return{data:c.data,fromCache:true,backoff:true}}/* p229: with no cached copy, a 429 still waits out Retry-After instead of re-firing on every poll; other backoff reasons fall through like before */
+      if(bo.reason==='429_rate_limit'){const err=new Error('HTTP 429 (rate-limited, backing off)');err.status=429;err.retryAfter=bo.until-Date.now();throw err}}
     const max=this.ttl[ft]||this.ttl.default;
     const cached=this._c.get(key);
     if(cached&&(Date.now()-cached.ts)<max){this.stats.hits++;this._touch(key);return{data:cached.data,fromCache:true}}
@@ -35,11 +36,11 @@ const Cache={
   async _fetch(key,url,opts,stale){
     this.stats.misses++;
     const ft=opts.feedType||'default';
+    let tm=null;
     try{
       const ctrl=new AbortController();
-      const tm=setTimeout(()=>ctrl.abort(),opts.timeout||12000);
+      tm=setTimeout(()=>ctrl.abort(),opts.timeout||12000); // p229 B3: timer now covers the BODY read too, not just the headers
       const r=await fetch(url,{signal:ctrl.signal,...(opts.fetchOpts||{})});
-      clearTimeout(tm);
       // Phase 7C (2026-05-05): respect 429 Retry-After header so we don't hammer rate-limited APIs
       if(r.status===429){
         const ra=parseInt(r.headers.get('Retry-After'))||60;
@@ -61,16 +62,24 @@ const Cache={
       // transient network error so the retry path below fires and nothing poisons the cache.
       const isOffline=typeof data==='string'?(data.length<300&&data.indexOf('"offline":true')!==-1):(data&&data.offline===true&&data.error);
       if(isOffline)throw new Error('SW offline sentinel (upstream fetch failed)');
+      // p229 B1: a 200 served by the service worker out of its cache is NOT a live
+      // answer. The layer still renders (better than a hole), but Health must count
+      // it as evidence the upstream failed — hence no cache-write, no backoff-clear,
+      // and a stale result so safeFetch records it via Health.err.
+      if(r.headers.get('X-BDOC-From-Cache')==='1')return{data,fromCache:true,stale:true};
       this._evictIfFull();
       this._c.set(key,{data,ts:Date.now()});
       delete this.backoff[ft];
+      clearTimeout(tm);
       return{data,fromCache:false};
     }catch(e){
+      if(tm)clearTimeout(tm);
       this.stats.errors++;
       // p98: one automatic retry on transient NETWORK errors (Failed to fetch /
       // aborted) — connection-pool saturation when many layers arm at once kills
       // individual fetches that would succeed 2s later. HTTP errors (4xx/5xx) are
       // NOT retried here; they're real answers from the server.
+      // p229 B4: the retry recursion replaces this timer inside the nested call.
       if(!e.status&&!opts._retried){
         await new Promise(res=>setTimeout(res,2500));
         return this._fetch(key,url,{...opts,_retried:true},stale);
@@ -93,8 +102,12 @@ const Health={
   feeds:{},bootTime:Date.now(),dashVis:false,
   reg(name){this.feeds[name]={name,status:'unknown',lastOk:null,lastErr:null,errCount:0,totalFetches:0,dataCount:0,responseMs:null}},
   start(name){const f=this.feeds[name];if(f){f.totalFetches++;f._t0=performance.now()}},
-  ok(name,count=0){const f=this.feeds[name];if(!f)return;f.status='healthy';f.lastOk=Date.now();f.errCount=0;f.dataCount=count;f.responseMs=Math.round(performance.now()-(f._t0||0));this.updateLive()},
-  err(name,e){const f=this.feeds[name];if(!f)return;f.errCount++;f.lastErr=e?.message||String(e);f.status=f.errCount>=3?'down':'degraded';f.responseMs=Math.round(performance.now()-(f._t0||0));console.warn(`[Health] ${name} err#${f.errCount}:`,f.lastErr);this.updateLive()},
+  // p229 B2: lastTry marks when a feed was LAST POLLED (either way). gridCheck judges
+  // only recently-polled feeds, so a layer switched off hours ago (still 'healthy')
+  // can never veto the FEEDS CUT call, and one failure on the only boot feed can't
+  // raise the strip by itself (errCount>=2 per feed below).
+  ok(name,count=0){const f=this.feeds[name];if(!f)return;f.status='healthy';f.lastOk=Date.now();f.lastTry=Date.now();f.errCount=0;f.dataCount=count;f.responseMs=Math.round(performance.now()-(f._t0||0));this.updateLive()},
+  err(name,e){const f=this.feeds[name];if(!f)return;f.errCount++;f.lastErr=e?.message||String(e);f.status=f.errCount>=3?'down':'degraded';f.lastTry=Date.now();f.responseMs=Math.round(performance.now()-(f._t0||0));console.warn(`[Health] ${name} err#${f.errCount}:`,f.lastErr);this.updateLive()},
   // P119 FIX: a registered-but-never-fetched feed is IDLE (lazy layer nobody toggled),
   // NOT down. Old code counted 'unknown' against us and printed "0/21 feeds healthy"
   // on a public ticker while USGS/GDACS/NWS were all returning 200.
@@ -132,7 +145,7 @@ const Health={
     const now=Date.now();if(this._clkBusy||now-(this._clkLast||0)<15000)return;
     this._clkBusy=true;this._clkLast=now;
     const t0=Date.now(),p0=performance.now();
-    fetch('/manifest.json',{method:'HEAD',cache:'no-store'}).then(r=>{
+    fetch('/manifest.json',{method:'HEAD',cache:'no-store',signal:AbortSignal.timeout(8000)}).then(r=>{
       const hdr=r.headers.get('date');if(!hdr)return;
       const srv=new Date(hdr).getTime();if(isNaN(srv))return;
       const rtt=performance.now()-p0;if(rtt>10000)return;
@@ -171,9 +184,12 @@ const Health={
     try{this.gridCheck()}catch(_){}
     if(!dot)return;
     const lt=document.getElementById('liveTxt'),cOff=!!window.BDOC_CLOCK_OFF_MS;
-    if(lt){lt.textContent=cOff?'LIVE · CLOCK OFF':'LIVE';lt.parentNode.title=cOff?`This device's clock is off by ~${this._clkOffMin} min. Feeds are live, but ages and times computed on this device are wrong until the system clock resyncs.`:''}
+    // p229 A7: a time-accelerated globe is SIMULATED, not LIVE — the Cesium clock
+    // detached from wall time and clock-following layers are extrapolating.
+    const sim=typeof window.timeMultiplier==='number'&&window.timeMultiplier>0;
+    if(lt){lt.textContent=cOff?'LIVE · CLOCK OFF':(sim?'SIM · x'+window.timeMultiplier:'LIVE');lt.parentNode.title=cOff?`This device's clock is off by ~${this._clkOffMin} min. Feeds are live, but ages and times computed on this device are wrong until the system clock resyncs.`:(sim?'Time acceleration is on — the globe clock is ahead of wall time. Positions for clock-following layers are extrapolated.':'')}
     if(h==='critical'){dot.style.background='var(--rd)';dot.style.boxShadow='0 0 6px var(--rd)'}
-    else if(cOff||h==='degraded'||h==='nominal'){dot.style.background='var(--yl)';dot.style.boxShadow='0 0 6px var(--yl)'}
+    else if(cOff||sim||h==='degraded'||h==='nominal'){dot.style.background='var(--yl)';dot.style.boxShadow='0 0 6px var(--yl)'}
     else{dot.style.background='var(--gn)';dot.style.boxShadow='0 0 6px var(--gn)'}
   },
   // p159h GRID STATE. navigator.onLine only flips when the NIC drops — a dead ISP, a
@@ -184,10 +200,14 @@ const Health={
   // succeeded in the last 90 s) = FEEDS CUT. First success afterwards = back online.
   grid:'online',_gridEl:null,
   gridCheck(force){
-    const ff=Object.values(this.feeds).filter(f=>f.status!=='unknown');
+    // p229 B2: judge only feeds polled in the last 3 minutes, and require EVERY one
+    // of them to have failed at least twice. The old every() over all statuses meant
+    // one stale 'healthy' feed blocked the strip forever, while a single failing
+    // request on the only feed tried so far raised it at once.
+    const ff=Object.values(this.feeds).filter(f=>f.status!=='unknown'&&f.lastTry&&Date.now()-f.lastTry<180000);
     const lastOk=Math.max(0,...ff.map(f=>f.lastOk||0));
     const recentOk=lastOk&&(Date.now()-lastOk)<90000;
-    const allBad=ff.length>0&&ff.every(f=>f.status==='down'||f.status==='degraded');
+    const allBad=ff.length>0&&ff.every(f=>(f.status==='down'||f.status==='degraded')&&f.errCount>=2);
     const off=(typeof navigator!=='undefined'&&navigator.onLine===false)||(allBad&&!recentOk);
     const next=off?'offline':'online';
     if(next===this.grid&&!force)return;
@@ -221,9 +241,12 @@ const Health={
   },
   togDash(){this.dashVis=!this.dashVis;document.getElementById('health-dash').classList.toggle('show',this.dashVis);if(this.dashVis){this.renderDash();if(!this._dashTimer)this._dashTimer=setInterval(()=>{if(this.dashVis)this.renderDash();else{clearInterval(this._dashTimer);this._dashTimer=null}},3000)}},
   async heartbeat(){
+    // p229 B6: a hidden tab has nothing worth telling the server about, and the POST
+    // used to run with no timeout at all.
+    if(typeof document!=='undefined'&&document.hidden)return;
     try{
       const payload={feeds:Object.fromEntries(Object.entries(this.feeds).map(([k,v])=>[k,{status:v.status,lastOk:v.lastOk,errCount:v.errCount,dataCount:v.dataCount}])),system:this.sysHealth(),timestamp:new Date().toISOString(),version:CFG.version};
-      await fetch('/.netlify/functions/proxy-supabase?table=heartbeats',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      await fetch('/.netlify/functions/proxy-supabase?table=heartbeats',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(8000)});
     }catch(e){console.debug('[Heartbeat] Error:',e.message)}
   },
   init(){
@@ -275,8 +298,13 @@ async function safeFetch(feedName,cacheKey,url,opts={}){
     else if(d?.features)count=d.features.length;
     else if(d?.states)count=d.states.length;
     else if(d?.ac)count=d.ac.length;
-    else if(typeof d==='string')count=d.split('\n').length-1;
-    Health.ok(feedName,count);
+    else if(typeof d==='string')count=Math.max(0,d.split('\n').filter(Boolean).length-1); // p229 B7: blank lines (trailing newline) are not records
+    // p229 B1: a cache answer (TTL hit, backoff hit, SW stale 200) is not fresh
+    // evidence that the upstream is healthy. Only a real network fetch marks OK;
+    // a stale/rate-limited one marks ERR. Fresh-cache and back-off hits are no
+    // new evidence either way — leaving the last status standing is honest.
+    if(!result.fromCache)Health.ok(feedName,count);
+    else if(result.stale||result.rateLimited)Health.err(feedName,new Error(result.rateLimited?'rate-limited, serving cache':'upstream failed, serving cache'));
     // Phase 7C (2026-05-05): surface rate-limit + stale-data conditions to UI
     if(result.rateLimited&&typeof af==='function'){af('var(--yl)',`${feedName}: rate-limited, using cached data`)}
     else if(result.stale&&typeof af==='function'){af('var(--t3)',`${feedName}: API failed, showing stale cache`)}
@@ -284,7 +312,9 @@ async function safeFetch(feedName,cacheKey,url,opts={}){
   }catch(e){
     Health.err(feedName,e);
     // Phase 7C: clearer surfaced error so user knows what's wrong, not silent failure
-    if(typeof af==='function'){
+    // p229 B5: fire the red toast on the FIRST failure only — every poll re-hit was
+    // just noise, and the amber SAFE-FETCH/state notices below already repeat.
+    if(typeof af==='function'&&(!Health.feeds[feedName]||Health.feeds[feedName].errCount===1)){
       const hint=e.status===429?'rate-limited (try again in a few minutes)':e.status?`HTTP ${e.status}`:'network/CORS error';
       af('var(--rd)',`${feedName} unavailable — ${hint}`);
     }

@@ -245,16 +245,17 @@ try{
       }
     }catch(_){}
     // 3) p159b — DATA AGE on every selected live entity (HANDOFF open item #2).
-    // An analyst must know whether a track is 40 s or 40 min old. Every entity
-    // collection gets a `_bdocLoadedAt` stamp the first time it is seen with
-    // entities (refreshed when the count changes), and the popup gets an
-    // "AS OF" row. Entities carrying their own timestamp property use that.
+    // An analyst must know whether a track is 40 s or 40 min old. p229 A4: entities
+    // are stamped `_bdocAt` when they ARRIVE (collection watchers installed right
+    // after this hook), and the popup gets an "AS OF" row. Entities carrying their
+    // own timestamp property use that. The old per-collection `_bdocLoadedAt` was
+    // written HERE, at click time, reset whenever the shared V.entities count had
+    // changed — every marker without its own time happily reported "0 s old" for
+    // as long as it lived.
     try{
       const col=ent.entityCollection;
       if(col){
-        const n=col.values.length;
-        if(!col._bdocLoadedAt||col._bdocCount!==n){col._bdocLoadedAt=Date.now();col._bdocCount=n;}
-        let at=null;
+        let at=ent._bdocAt||null;
         if(ent.properties){
           for(const k of ['ts','time','seen','timestamp','last_seen','lastSeen','acq_time','acq_date','updated','date']){
             try{const v=ent.properties[k]&&ent.properties[k].getValue(V.clock.currentTime);
@@ -262,7 +263,13 @@ try{
             }catch(_){}
           }
         }
-        if(!at)at=col._bdocLoadedAt;
+        if(!at){
+          // p229 A4: no arrival stamp and no own time — say so, don't invent one.
+          const row='<div data-bdoc-age="1" style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);font-family:\'JetBrains Mono\',monospace;font-size:10px;color:#8B919A;display:flex;justify-content:space-between;gap:12px"><span>AS OF UNKNOWN</span><span style="color:#8B919A">\u25CF age unknown</span></div>';
+          let d='';try{d=ent.description?(ent.description.getValue(V.clock.currentTime)||''):'';}catch(_){d='';}
+          if(d&&d.indexOf('data-bdoc-age')<0){const i=d.lastIndexOf('</div>');ent.description=(i>0)?d.slice(0,i)+row+d.slice(i):d+row;}
+          return;
+        }
         const ageS=Math.max(0,Math.round((Date.now()-at)/1000));
         const age=ageS<90?ageS+' s':ageS<5400?Math.round(ageS/60)+' min':ageS<172800?(ageS/3600).toFixed(1)+' h':Math.round(ageS/86400)+' d';
         const tone=ageS<300?'#3FB950':ageS<3600?'#E8B349':'#DA3633';
@@ -277,6 +284,25 @@ try{
     }catch(_){}
   });
 }catch(e){console.warn('[selection safety net]',e)}
+// p229 A4 — arrival stamping. Record WHEN each entity actually landed so the popup's
+// "AS OF" tells the truth. Sources that MOVE an existing entity instead of replacing
+// it (adsb planes, vessels, satellites) keep their arrival stamp unless the module
+// sets _bdocAt itself on update — layers re-added per poll re-stamp automatically.
+try{
+  const __stampCol=function(col){
+    if(!col||col.__bdocStamp)return;
+    col.__bdocStamp=true;
+    const mark=function(e){try{e._bdocAt=e._bdocAt||Date.now();}catch(_){}}
+    try{col.values.forEach(mark);}catch(_){}
+    try{col.collectionChanged.addEventListener(function(c,added){const t=Date.now();(added||[]).forEach(mark);try{c._bdocArrivedAt=t}catch(_){}});}catch(_){}
+  };
+  __stampCol(V.entities);
+  if(V.dataSources){
+    V.dataSources.dataSourceAdded.addEventListener(function(c,ds){
+      try{const t=Date.now();(ds.entities.values||[]).forEach(function(e){e._bdocAt=e._bdocAt||t;});__stampCol(ds.entities);}catch(_){}
+    });
+  }
+}catch(e){console.warn('[A4 arrival stamps]',e)}
 // ── GOOGLE EARTH-GRADE RENDERING ──
 s.backgroundColor=Cesium.Color.fromCssColorString('#000000');
 s.globe.baseColor=Cesium.Color.fromCssColorString('#0a1628'); // Deep ocean blue when tiles haven't loaded
@@ -310,8 +336,12 @@ s.skyAtmosphere.show=true;
     const isIPadOS = /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
     const isMobile = /android|iphone|ipad|mobile/i.test(navigator.userAgent) || isIPadOS;
     const isLowGPU = /Mali-G[0-9]{2}[^0-9]|Mali-T|PowerVR|SGX|Adreno [0-9]{3}[^0-9]/i.test(rStr) || isMobile;
-    const isHighGPU = /NVIDIA|Radeon RX|GeForce|Intel Iris|Apple M[0-9]/i.test(rStr) || (!isMobile && !isLowGPU);
-    const tier = isHighGPU ? 3 : (isLowGPU ? 1 : 2);
+    // p229 A2: the old "not-low implies high" made tier 2 UNREACHABLE — every desktop,
+    // including weak integrated GPUs and software renderers, was handed the tier-3
+    // settings (finest tiles, 4x MSAA, 2x res). SwiftRenderer/software = weakest tier.
+    const isSoftGPU = /SwiftShader|llvmpipe|Software|Basic Render/i.test(rStr);
+    const isHighGPU = /NVIDIA|Radeon RX|GeForce|Intel Iris|Apple M[0-9]|Intel.*Arc/i.test(rStr) && !isSoftGPU;
+    const tier = (isSoftGPU || isLowGPU) ? 1 : (isHighGPU ? 3 : 2);
     const dpr = window.devicePixelRatio || 1;
     // Quality settings per tier
     const Q = {
@@ -343,8 +373,11 @@ try{
 // P156b: 4x MSAA on WebGL2 (Cesium's default there), FXAA only as the WebGL1 fallback.
 // FXAA on top of MSAA re-blurred every imagery texel and label edge — the main reason the
 // globe looked soft next to Google Earth. Settings → Antialiasing can still pick FXAA.
+// p229 A3: tier 1 (phones/tablets — the P163i iPads) pays a heavy fragment cost for 4x
+// MSAA; it now boots with MSAA 1 + FXAA. Desktop tiers keep the P156b look untouched.
 try{
-  if(s.context.webgl2){s.msaaSamples=4;s.postProcessStages.fxaa.enabled=false;}
+  const _t1=(window._bdocGPUTier||2)===1;
+  if(s.context.webgl2){s.msaaSamples=_t1?1:4;s.postProcessStages.fxaa.enabled=_t1;}
   else{s.postProcessStages.fxaa.enabled=true;}
   const _aa=document.getElementById('setAA');if(_aa)_aa.value=s.context.webgl2?'msaa':'fxaa';
 }catch(e){console.warn('[P156b AA]',e);s.postProcessStages.fxaa.enabled=true;}
@@ -587,7 +620,7 @@ try{
 var _buildingsTileset=null;
 const s=V.scene;
 const il=s.globe.imageryLayers.get(0);
-il._isBaseLayer=true; // Tag base layer for setBasemap() removal
+il._bdocBase=true; // p229 A1: ownership tag for setBasemap() removal. WAS _isBaseLayer — Cesium's ImageryLayer has a PRIVATE property of that exact name and rewrites it in ImageryLayerCollection._update on every change (lowest shown layer=true, everything else=false), so the mark was erased and the swap could never find old layers.
 // P156b: shared satellite grade (was p68's 1.03 / 1.16 / 1.25 / 0.92 — over-processed)
 Object.assign(il,window.BDOC_SAT_GRADE);
 // ═══ PERSISTENT BORDERS + LABELS OVERLAY ═══
@@ -715,10 +748,19 @@ var _bordersLayer=null,_labelsLayer=null;
       try{
         const ents=V.entities.values;
         if(ents.length>0){
-          const last=ents[ents.length-1];
-          console.warn('[BDOC] Removing last entity to recover:',last.id||'(no id)');
-          V.entities.remove(last);
-          recovered=true;
+          // p229 A5: walk back to the last NON-user entity — recovery used to eat the
+          // operator's drawings/units (whatever happened to be last in the bag).
+          let li=-1;
+          for(let i=ents.length-1;i>=0;i--){
+            const owns=(window.BDOCUndo&&typeof window.BDOCUndo.owns==='function');
+            if(!owns||!window.BDOCUndo.owns(ents[i])){li=i;break}
+          }
+          if(li>=0){
+            const last=ents[li];
+            console.warn('[BDOC] Removing last entity to recover:',last.id||'(no id)');
+            V.entities.remove(last);
+            recovered=true;
+          }
         }
       }catch(e){console.error('[BDOC] Entity recovery failed:',e)}
     }
@@ -727,7 +769,18 @@ var _bordersLayer=null,_labelsLayer=null;
     if(recoveryAttempts>=5){
       console.error('[BDOC] Recovery exhausted — nuking all primitives + entities');
       af('var(--rd)','RENDER RESET — clearing all overlays. Reload if globe stays black.');
-      try{V.entities.removeAll()}catch(_){}
+      // p229 A5: the wipe no longer takes the operator's own work with it —
+      // user-owned entities (BDOCUndo-tracked drawings) survive the reset.
+      try{
+        const es=V.entities.values.slice();let rm=0;
+        for(const en of es){
+          try{
+            if(window.BDOCUndo&&typeof window.BDOCUndo.owns==='function'&&window.BDOCUndo.owns(en))continue;
+            V.entities.remove(en);rm++;
+          }catch(_){}
+        }
+        console.warn('[BDOC] wiped '+rm+' entities (user work kept)');
+      }catch(_){}
       try{
         const prims=V.scene.primitives;
         for(let i=prims.length-1;i>=0;i--){
@@ -802,7 +855,11 @@ var _bordersLayer=null,_labelsLayer=null;
       setTimeout(function(){
         try{V.camera.cancelFlight();V.camera.setView({destination:Cesium.Cartesian3.fromDegrees(snap.lon,snap.lat,snap.h),orientation:{heading:snap.heading||0,pitch:snap.pitch||-Math.PI/2,roll:0}});}catch(_){}
         try{if(snap.basemap&&typeof setBasemap==='function'&&snap.basemap!==_currentBasemap)setBasemap(snap.basemap)}catch(_){}
-        try{(snap.layers||[]).forEach(function(k){if(typeof layers!=='undefined'&&!layers[k]){const row=document.querySelector('.ly[data-layer="'+k+'"]');if(row)row.click();}})}catch(_){}
+        // p229 A6: row.click() is a TOGGLE — after a GPU-reset reload a row restored
+        // twice, or judged against an unloaded paid tier, flipped the wrong way (same
+        // class of bug as p188). bdocLayerOn only ever turns a layer ON; anything the
+        // paid tier needs is re-offered by p188's restore-on-tier-change in auth.js.
+        try{(snap.layers||[]).forEach(function(k){if(typeof layers!=='undefined'&&!layers[k]){if(typeof window.bdocLayerOn==='function')window.bdocLayerOn(k);else{const row=document.querySelector('.ly[data-layer="'+k+'"]');if(row)row.click();}}})}catch(_){}
         try{af('var(--gn)','Globe restored after GPU reset — view and layers recovered')}catch(_){}
       },4500);
     }
@@ -963,9 +1020,14 @@ window.flyToTarget=flyToTarget;
     if(!V)return;
     const deg=Cesium.Math.toDegrees(V.camera.heading);
     compassRing.style.transform='rotate('+(-deg)+'deg)';
-    requestAnimationFrame(updateCompass);
   }
-  requestAnimationFrame(updateCompass);
+  updateCompass();
+  // p229 A8: the old self-rescheduling rAF loop spun at 60 fps FOREVER, even on a
+  // motionless map. camera.changed fires only when the view actually moves.
+  try{
+    V.camera.percentageChanged=0.01;
+    V.camera.changed.addEventListener(updateCompass);
+  }catch(e){requestAnimationFrame(function loop(){updateCompass();requestAnimationFrame(loop)})}
 
   // — LOOK-AROUND JOYSTICK: drag to tilt + rotate —
   // Phase 14 fix (2026-05-12): old impl applied rotation per mousemove event (1000Hz on gaming mice = instant snap).
@@ -1011,9 +1073,12 @@ window.flyToTarget=flyToTarget;
     }else{
       lookLastT=t;
     }
-    requestAnimationFrame(lookTick);
+    // p229 A8: the loop lives only while the stick is being dragged — it used to
+    // spin at 60 fps from page load to unload doing nothing.
+    if(lookDrag)requestAnimationFrame(lookTick);else window.__bdocLookLoop=false;
   }
-  requestAnimationFrame(lookTick);
+  // (loop is kicked by the mousedown handler above when first needed)
+  if(!window.__bdocLookLoop){window.__bdocLookLoop=true;requestAnimationFrame(lookTick);}
 
   // — ZOOM SLIDER —
   const MIN_H=200,MAX_H=40000000;
@@ -1032,9 +1097,11 @@ window.flyToTarget=flyToTarget;
     const pct=heightToSliderPct(V.camera.positionCartographic.height);
     const sliderH=zslider.offsetHeight-16;
     zthumb.style.top=(4+pct*sliderH)+'px';
-    requestAnimationFrame(updateZoomThumb);
   }
-  requestAnimationFrame(updateZoomThumb);
+  updateZoomThumb();
+  // p229 A8: redraw on camera movement instead of a permanent 60 fps rAF loop
+  // that also read page layout (offsetHeight) every single frame.
+  try{V.camera.changed.addEventListener(updateZoomThumb);}catch(e){requestAnimationFrame(function loop(){updateZoomThumb();requestAnimationFrame(loop)})}
 
   function zoomFromEvent(e){
     const r=zslider.getBoundingClientRect();
@@ -1137,10 +1204,10 @@ function setBasemap(name,opt){
   BM.addBaseLayers(Cesium,V,plan,_bmEsriFailed).then(res=>{
     const il2=V.imageryLayers;
     if(seq!==_basemapSeq){res.layers.forEach(l=>{try{il2.remove(l)}catch(_){}});return}
-    for(let i=il2.length-1;i>=0;i--){const l=il2.get(i);if((l._isBaseLayer||l._isLabelsOverlay)&&res.layers.indexOf(l)<0)il2.remove(l)}
+    for(let i=il2.length-1;i>=0;i--){const l=il2.get(i);if((l._bdocBase||l._isLabelsOverlay)&&res.layers.indexOf(l)<0)il2.remove(l)}
     const g=BASEMAPS[name];
     res.layers.forEach(l=>{
-      if(!l._isBaseLayer||l._bdocGraded)return;
+      if(!l._bdocBase||l._bdocGraded)return;
       if(typeof g.brightness==='number')l.brightness=g.brightness;
       if(typeof g.contrast==='number')l.contrast=g.contrast;
       if(typeof g.saturation==='number')l.saturation=g.saturation;
@@ -1151,7 +1218,7 @@ function setBasemap(name,opt){
       try{
         const hl=il2.addImageryProvider(BM.createHillshadeProvider(Cesium));
         hl.alpha=0.35;hl._isLabelsOverlay=true;
-        while(il2.indexOf(hl)>0&&!il2.get(il2.indexOf(hl)-1)._isBaseLayer)il2.lower(hl);
+        while(il2.indexOf(hl)>0&&!il2.get(il2.indexOf(hl)-1)._bdocBase)il2.lower(hl);
       }catch(e){console.warn('[BDOC] hillshade for terrain style',e)}
     }
     // A style that already carries place labels hides the separate borders layer (no double labels).
@@ -1325,6 +1392,7 @@ try {
 let timeMultiplier=0;let timeInterval=null;
 function setTimeSpeed(mult){
   timeMultiplier=parseInt(mult);
+  window.timeMultiplier=timeMultiplier; // p229 A7: expose for the header SIM label (data.js)
   if(timeInterval)clearInterval(timeInterval);
   if(timeMultiplier>0){
     timeInterval=setInterval(()=>{
@@ -1335,6 +1403,8 @@ function setTimeSpeed(mult){
     if(V&&V.clock){V.clock.currentTime=Cesium.JulianDate.now()}
     EventLog.add('info','Time: Real-time mode');
   }
+  // p229 A7: an accelerated clock must not masquerade as LIVE in the header.
+  try{if(typeof Health==='object'&&Health&&Health.updateLive)Health.updateLive()}catch(_){}
 }
 // Auto-collapse left panel on non-ultrawide screens for more globe space
 

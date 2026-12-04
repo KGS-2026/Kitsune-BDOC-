@@ -203,10 +203,11 @@
       .catch(function () { return []; });
   }
 
-  // p159i: GDELT DOC API 429s datacenter IPs and intermittently residential ones.
-  // Browser-direct first (true 24h window), then our proxy-gdelt?format=articles
-  // (GKG raw files, not rate-limited, real coordinates) — same {articles:[...]} shape.
-  // Remembers a direct failure for 10 min so we don't eat a 12 s timeout per poll.
+  // p229 D4: proxy-gdelt is PRIMARY — it answers article queries in well under a
+  // second from its GKG pool (measured 0.3-1.0 s on 2026-12-03) while browser-direct
+  // stalls 12-20 s on datacentre paths and its very first stall tripped the old
+  // breaker, costing every boot. The 10-minute dead-direct memory now only guards
+  // the fallback hop.
   var _gdeltDirectDeadUntil = 0;
   function gdeltArticles(query, timespan, max, ms) {
     var direct = 'https://api.gdeltproject.org/api/v2/doc/doc?query=' + encodeURIComponent(query) + '&mode=artlist&format=json&timespan=' + timespan + '&maxrecords=' + max + '&sort=datedesc';
@@ -217,11 +218,14 @@
         d._via = 'proxy'; return d;
       });
     };
-    if (Date.now() < _gdeltDirectDeadUntil) return viaProxy();
-    return fetchJson(direct, ms || 8000).then(function (d) {
-      if (!d || !Array.isArray(d.articles)) throw new Error('direct shape');
-      d._via = 'direct'; return d;
-    }).catch(function () { _gdeltDirectDeadUntil = Date.now() + 600000; return viaProxy(); });
+    var viaDirect = function () {
+      if (Date.now() < _gdeltDirectDeadUntil) return Promise.reject(new Error('direct cooling down'));
+      return fetchJson(direct, ms || 8000).then(function (d) {
+        if (!d || !Array.isArray(d.articles)) throw new Error('direct shape');
+        d._via = 'direct'; return d;
+      }).catch(function (e) { _gdeltDirectDeadUntil = Date.now() + 600000; throw e; });
+    };
+    return viaProxy().catch(viaDirect);
   }
 
   async function fuseCause(w, a) {

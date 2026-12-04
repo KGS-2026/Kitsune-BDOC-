@@ -95,30 +95,36 @@ window.generateSitrep = async function (target) {
   if (t && t.alias) t = SITREP_THEATERS[t.alias];
   if (!t) { msg('sy', '<b>SITREP</b><br><br>Unknown theater "' + esc(key) + '".<br>Available: <b>' + Object.keys(SITREP_THEATERS).filter(function (k) { return !SITREP_THEATERS[k].alias; }).join(', ') + '</b>'); return; }
 
-  // ── fetch 1: GDELT DOC 24h reporting (browser-direct) + fetch 2: our geocoded kinetic events — in parallel
+  // ── fetch 1: GDELT DOC 24h reporting + fetch 2: our geocoded kinetic events — in parallel
+  // p229 D4: the PROXY is primary now. Browser-direct GDELT stalls 12-20 s on datacentre
+  // paths (Dec 3 profile: 12.2 s) and is refused outright from some networks, and the old
+  // order made every SITREP eat that stall before the fast, CDN-warm proxy got a turn.
+  // p229 D1: the fallback keeps t.q UNCHANGED — the old strip of parens/quotes turned
+  // "strait of hormuz" and "us strikes iran" into the loose words of/us/strikes and
+  // dragged in stories about everything else (measured on prod: 25/150 on-topic vs 66/66).
   var docUrl = 'https://api.gdeltproject.org/api/v2/doc/doc?query=' + encodeURIComponent(t.q) + '&mode=artlist&format=json&timespan=24h&maxrecords=250&sort=hybridrel';
+  var normFeatures = function (d) {
+    return ((d && d.features) || []).map(function (f) {
+      var p = f.properties || {};
+      return { title: p.name || '', url: p.url || '', domain: p.domain || '', seendate: p.seendate || '' };
+    }).filter(function (a) { return a.title; });
+  };
+  var docArticles =
+    fetch('/.netlify/functions/proxy-gdelt?query=' + encodeURIComponent(t.q) + '&timespan=24h&maxrecords=150', { signal: AbortSignal.timeout(15000) })
+      .then(function (r) { return r.json(); }).then(normFeatures)
+      .catch(function (pe) {
+        console.warn('[SITREP proxy failed, trying direct]', pe && pe.message);
+        return fetch(docUrl, { signal: AbortSignal.timeout(12000) })
+          .then(function (r) { return r.json(); })
+          .then(function (d) { return (d && Array.isArray(d.articles)) ? d.articles : []; });
+      });
   var results = await Promise.allSettled([
-    fetch(docUrl, { signal: AbortSignal.timeout(20000) }).then(function (r) { return r.json(); }),
+    docArticles,
     fetch('/.netlify/functions/proxy-gdeltevents?files=16', { signal: AbortSignal.timeout(40000) }).then(function (r) { return r.json(); })
   ]);
 
-  var docRes = results[0].status === 'fulfilled' ? results[0].value : null;
-  // SW offline-fallback or GDELT rate-limit both yield a shape without .articles — treat as miss
-  var arts = (docRes && Array.isArray(docRes.articles)) ? docRes.articles : [];
+  var arts = results[0].status === 'fulfilled' ? (results[0].value || []) : [];
 
-  // FALLBACK: browser-direct blocked (datacenter IP throttling / offline SW response)
-  // → route through our Netlify proxy-gdelt, which returns FeatureCollection of articles.
-  if (!arts.length) {
-    try {
-      var pq = t.q.replace(/[()"]/g, '').split(' OR ').join(' OR ');
-      var pr = await fetch('/.netlify/functions/proxy-gdelt?query=' + encodeURIComponent(pq) + '&timespan=24h&maxrecords=150', { signal: AbortSignal.timeout(30000) });
-      var pd = await pr.json();
-      arts = ((pd && pd.features) || []).map(function (f) {
-        var p = f.properties || {};
-        return { title: p.name || '', url: p.url || '', domain: p.domain || '', seendate: p.seendate || '' };
-      }).filter(function (a) { return a.title; });
-    } catch (e) { console.warn('[SITREP proxy fallback]', e); }
-  }
 
   var evAll = (results[1].status === 'fulfilled' && results[1].value && results[1].value.events) || [];
   var evs = evAll.filter(function (e) { return t.cc.indexOf(e.cc) !== -1; });

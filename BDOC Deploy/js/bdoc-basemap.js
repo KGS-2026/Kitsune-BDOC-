@@ -270,7 +270,7 @@
     return [{ provider: new Cesium.UrlTemplateImageryProvider(Object.assign({ url: url }, common)), spec: spec }];
   }
 
-  // Adds a plan's layers at the bottom of the stack, tagged _isBaseLayer (overlays tagged
+  // Adds a plan's layers at the bottom of the stack, tagged _bdocBase (overlays tagged
   // _isLabelsOverlay). Returns the layers and an on-screen credit line for them.
   async function addBaseLayers(Cesium, V, plan, onEsriFail) {
     const built = [];
@@ -284,7 +284,7 @@
     for (let i = bases.length - 1; i >= 0; i--) {
       const l = V.imageryLayers.addImageryProvider(bases[i].provider);
       V.imageryLayers.lowerToBottom(l);
-      l._isBaseLayer = true;
+      l._bdocBase = true; // p229 A1: renamed from _isBaseLayer — Cesium owns that name on ImageryLayer and rewrites it (lowest shown layer only) on every collection change, which is why map-style swaps never removed old layers and every style click leaked a stack.
       if (bases[i].spec.grade) { Object.assign(l, bases[i].spec.grade); l._bdocGraded = true; }
       layers.push(l);
     }
