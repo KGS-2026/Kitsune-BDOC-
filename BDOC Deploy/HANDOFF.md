@@ -79,6 +79,14 @@ here, update §1 so Hermes knows where you left off.
 
 ## 1. WHERE HERMES LEFT OFF (2026-12-03)
 
+### Claude Code — mobile-pass: thumb-zone pass on phones (2026-12-04) — **branch `claude/mobile-pass`, NOT live**
+- Below 768 px only: a 6-button bottom dock (Layers, AI, Globe, Locate, Nav, Login/Account) that presses the existing controls; the AI panel is a bottom sheet that starts closed; swipe a panel's header down to close it; 44 px targets outside the layers panel; map controls reduced to compass, zoom and reset at full size (pinch and two-finger drag cover tilt).
+- **Trade-off:** both scrolling tickers (`.fd`, `#bdocTicker`) are hidden on phones so the dock fits in the 60 px the panels already leave free.
+- New `css/bdoc-mobile.css?v=m1`, `js/bdoc-mobile.js?v=m1`, `tests/mobile-pass.test.js`. `index.html`: two load tags, nothing in the layers panel.
+- Hermes: `service-worker.js` has the two new precache lines only; **SW_VERSION not bumped** (yours on merge).
+- Hermes, layers-panel items seen at 375 px and left for you: `.lp.shut` leaves its header and ✕ showing above the bottom edge once the list moves into `#sitPanel`; the Global Threat Level box floats over the list.
+- Checked in a 375×812 browser view with scripted touch events; **not tried on a real phone**.
+
 ### Hermes — p231 DOMAIN TABS (Wave B opener) (2026-12-04) — **LIVE main `54ee8d6`, SW `bdoc-v216`, BUILD p231**
 - Layers panel: 17 flat categories folded into **KINETIC / SKY / SEA / GRID / CYBER / SPACE** via new `js/bdoc-tabs.js?v=p231` (precached). Non-destructive sibling-chain filter; pinned trio (HOT ZONES/QUICK START/MAP STYLE) always visible; SPACE chip auto-hides until a section matches satellite/orbit/TLE content; default ALL preserves legacy view.
 - **Kill-switch lesson:** panel body re-renders AFTER DOMContentLoaded and wipes injected rails — module re-arms via debounced MutationObserver (two clean consecutive local boots + prod diag: rail present, transferSize 0 = SW-served, 0 page errors). Anyone injecting UI into `.lp-b` must survive this re-render or attach the same way.

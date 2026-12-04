@@ -1,0 +1,42 @@
+/* Phone thumb-zone pass. Loaded after every other stylesheet. Nothing here applies at 768 px and up,
+   and nothing here styles the layers panel (#lp and its contents). */
+#bdocDock{display:none}
+
+@media (max-width:767px){
+  /* Tool dock. 60 px tall: the phone panels already stop 60 px above the bottom edge. */
+  #bdocDock{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;position:fixed;left:0;right:0;bottom:0;height:60px;z-index:130;
+    background:rgba(255,255,255,0.08);border-top:1px solid rgba(255,255,255,0.10)}
+  html body #bdocDock button{min-height:59px;min-width:0;padding:0 2px;border:0;border-radius:0;background:#0A0D12;color:#E6E9EE;
+    font:600 10.5px/1 var(--m,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;cursor:pointer;touch-action:manipulation}
+  html body #bdocDock button:active{background:#181D26;color:#E8B349}
+  html body #bdocDock button:focus-visible{outline:2px solid #E8B349;outline-offset:-3px}
+
+  /* The dock replaces the top-bar tool cluster, and takes the strip the two scrolling tickers used. */
+  html body .tb .tb-c,html body .tb #loginBtn{display:none!important}
+  html body .fd,html body #bdocTicker{display:none!important}
+  html body .cesium-viewer-bottom{bottom:64px!important}
+
+  /* AI panel: a bottom sheet in thumb reach, closed by swiping its header down. */
+  html body #rp.rp{top:auto!important;bottom:60px!important;height:58vh!important;border-top:1px solid rgba(255,255,255,0.14)!important;border-radius:10px 10px 0 0}
+  html body #rp.rp.shut{transform:translateY(calc(100% + 80px));visibility:hidden}
+  html body #rp .rp-h{position:relative;touch-action:none;padding-top:16px}
+  html body #rp .rp-h::before,html body #sitPanel .sp-h::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:rgba(255,255,255,0.28)}
+  html body #sitPanel .sp-h{position:relative;touch-action:none}
+  html body #watchlistPanel>div:first-child,html body #presetsPanel>div:first-child,html body #coaPanel>div:first-child,
+  html body #navPanel>div:first-child,html body #vegPanel>div:first-child{touch-action:none}
+
+  /* 44 px touch targets outside the layers panel. */
+  html body #bdocThreatPill{height:44px!important;min-height:44px!important}
+  html body .tb #locateMeBtn,html body .tb #navBtn{min-height:44px!important;min-width:44px!important}
+  html body #rp button,html body #sitPanel .sp-h button,html body #sitPanel .sp-tabs button,
+  html body #watchlistPanel button,html body #presetsPanel button,html body #coaPanel button,
+  html body #navPanel button,html body #vegPanel button,html body #cyberHud button,
+  html body #scToggle,html body #bdocUndoBtn{min-height:44px!important;min-width:44px!important}
+  html body #rp input,html body #navPanel input,html body #navPanel select,html body #presetsPanel input{min-height:44px!important}
+  /* Map controls: pinch and two-finger drag already tilt and zoom, so keep compass, zoom and reset at full size. */
+  html body #nav-widget #nw-look,html body #nav-widget #nw-look-arrows,html body #nav-widget #nw-tilt,html body #nav-widget #nw-zslider{display:none!important}
+  html body #nav-widget#nav-widget{transform:none!important;opacity:.9}
+  html body #nav-widget .nw-zbtn,html body #nav-widget #nw-globe{width:44px!important;height:44px!important;min-width:44px;min-height:44px;font-size:18px}
+  html body .cesium-infoBox-close{width:44px;height:44px;font-size:20px;line-height:44px}
+  html body .cesium-infoBox-title{height:44px;line-height:44px;padding:0 50px;touch-action:none}
+}
