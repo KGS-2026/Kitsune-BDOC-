@@ -194,7 +194,7 @@ test('aircraft photos: free Tools panel only, photographer credited, thumbnail l
   assert.match(P, /<a href="' \+ escH\(p\.link\) \+ '" target="_blank" rel="noopener" style="display:block">/);
   assert.ok(!/rel="[^"]*nofollow/.test(P), 'the photo link must not carry rel=nofollow');
   assert.match(P, /(?:©|\\u00A9) ' \+ escH\(p\.by/);
-  assert.match(HTML, /onclick="if\(window\.bdocAcPhoto\)bdocAcPhoto\(''\);closeMenus\(\)"[^>]*><span>📷 Aircraft Photo<\/span>/);
+  assert.match(HTML, /onclick="if\(window\.bdocAcPhoto\)bdocAcPhoto\(''\);closeMenus\(\)"[^>]*><span>(?:📷 |<span class="ic ic-camera" aria-hidden="true"><\/span>)Aircraft Photo<\/span>/);
   assert.ok(HTML.includes('<script defer src="js/aircraft-photo.js?v=p210"></script>') && SW.includes("'/js/aircraft-photo.js?v=p210',"));
   assert.ok(!/canAccess|BDOC_Auth/.test(P), 'the photo panel is never tier-gated');
 });

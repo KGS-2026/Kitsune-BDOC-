@@ -1,0 +1,22 @@
+/* Toolbar line icons. One sprite (assets/ui-icons.svg) used as a mask, so each icon takes the text colour.
+   Add one with <span class="ic ic-NAME" aria-hidden="true"></span>. */
+.ic{display:inline-block;width:1.25em;height:1.25em;vertical-align:-0.28em;flex:0 0 auto;background-color:currentColor;
+  -webkit-mask:url("../assets/ui-icons.svg?v=i1") no-repeat 0 0/17.5em 1.25em;mask:url("../assets/ui-icons.svg?v=i1") no-repeat 0 0/17.5em 1.25em}
+.menu-drop-item .ic{margin-right:8px}
+.eb .ic{margin-right:5px}
+#locateMeBtn .ic{width:1.2em;height:1.2em;vertical-align:middle;-webkit-mask-size:16.8em 1.2em;mask-size:16.8em 1.2em}
+.ic-download{-webkit-mask-position:0 0;mask-position:0 0}
+.ic-county{-webkit-mask-position:-1.25em 0;mask-position:-1.25em 0}
+.ic-camera{-webkit-mask-position:-2.5em 0;mask-position:-2.5em 0}
+.ic-network{-webkit-mask-position:-3.75em 0;mask-position:-3.75em 0}
+.ic-antenna{-webkit-mask-position:-5em 0;mask-position:-5em 0}
+.ic-satellite{-webkit-mask-position:-6.25em 0;mask-position:-6.25em 0}
+.ic-alert{-webkit-mask-position:-7.5em 0;mask-position:-7.5em 0}
+.ic-swords{-webkit-mask-position:-8.75em 0;mask-position:-8.75em 0}
+.ic-star{-webkit-mask-position:-10em 0;mask-position:-10em 0}
+.ic-save{-webkit-mask-position:-11.25em 0;mask-position:-11.25em 0}
+.ic-search{-webkit-mask-position:-12.5em 0;mask-position:-12.5em 0}
+.ic-locate{-webkit-mask-position:-13.75em 0;mask-position:-13.75em 0}
+.ic-link{-webkit-mask-position:-15em 0;mask-position:-15em 0}
+.ic-music{-webkit-mask-position:-16.25em 0;mask-position:-16.25em 0}
+#locateMeBtn .ic-locate{-webkit-mask-position:-13.2em 0;mask-position:-13.2em 0}

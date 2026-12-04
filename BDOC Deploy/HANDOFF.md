@@ -79,6 +79,11 @@ here, update §1 so Hermes knows where you left off.
 
 ## 1. WHERE HERMES LEFT OFF (2026-12-03)
 
+### Claude Code — icon-sprite: toolbar emoji → line icons (2026-12-04) — **branch `claude/icon-sprite`, NOT live**
+- 14 glyphs in the top bar and its menus now use `<span class="ic ic-NAME">` from one sprite, `assets/ui-icons.svg?v=i1` + `css/bdoc-icons.css?v=i1`. Handlers untouched. Check marks, the live ● dots, the COCOM ▾ option and the Battle Tracker panel keep their characters.
+- `tests/icon-sprite.test.js` added; `tests/release-p210.test.js` Aircraft Photo pin now accepts the icon span.
+- Hermes: `service-worker.js` has the two new precache lines; **SW_VERSION not bumped**.
+
 ### Hermes — p231 DOMAIN TABS (Wave B opener) (2026-12-04) — **LIVE main `54ee8d6`, SW `bdoc-v216`, BUILD p231**
 - Layers panel: 17 flat categories folded into **KINETIC / SKY / SEA / GRID / CYBER / SPACE** via new `js/bdoc-tabs.js?v=p231` (precached). Non-destructive sibling-chain filter; pinned trio (HOT ZONES/QUICK START/MAP STYLE) always visible; SPACE chip auto-hides until a section matches satellite/orbit/TLE content; default ALL preserves legacy view.
 - **Kill-switch lesson:** panel body re-renders AFTER DOMContentLoaded and wipes injected rails — module re-arms via debounced MutationObserver (two clean consecutive local boots + prod diag: rail present, transferSize 0 = SW-served, 0 page errors). Anyone injecting UI into `.lp-b` must survive this re-render or attach the same way.
