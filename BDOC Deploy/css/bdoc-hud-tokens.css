@@ -13,12 +13,12 @@
   --hud-card-solid: #11161D;
   --hud-border: rgba(255, 255, 255, 0.07);
   --hud-radius: 10px;
-  --hud-shadow: 0 4px 12px rgba(0, 0, 0, 0.30);
+  --hud-shadow: 0 6px 16px rgba(0, 0, 0, 0.38);
   --hud-title-cyan: #4DD8E6;
   --hud-kpi: #E8EDF2;
   --hud-sub: #7A8699;
   --hud-track: #232B36;
-  --hud-bracket: rgba(77, 216, 230, 0.60);
+  --hud-bracket: rgba(77, 216, 230, 0.85);
   --hud-sep: rgba(255, 255, 255, 0.06);
 }
 
@@ -38,8 +38,8 @@
 #gtaWidget::after {
   content: '';
   position: absolute;
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   pointer-events: none;
 }
 #gtaWidget::before {
@@ -61,7 +61,7 @@
   letter-spacing: 2.4px !important;
 }
 #gtaLevel {
-  color: var(--hud-kpi) !important;
+  /* color intentionally NOT forced — JS threat-band owns it (CRIT red → LOW green) */
   letter-spacing: 1.6px !important;
 }
 #gtaScore {
