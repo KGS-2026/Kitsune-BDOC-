@@ -1,0 +1,31 @@
+# HANDOFF_CURRENT — SINGLE SOURCE OF TRUTH
+_Established 2026-12-05 by Empire Sanitization Directive. Previous location: `BDOC Deploy/HANDOFF.md` (now a pointer). Full legacy body: `docs/archive/2026-12/HANDOFF_full_body_through_p232_2026-12-05.md`._
+
+**Ground truth @ regen time:** prod BUILD p232 · SW bdoc-v217 · main `43e35e2` · suite 1567/0 (run 2026-12-05) · GH Actions on push → Netlify ~60–90 s.
+
+## 1. WHERE WE LEFT OFF
+
+### Hermes — p232 COMMAND-DECK GAUGE (2026-12-04) — LIVE main 0975620, SW bdoc-v217, BUILD p232
+- GTA widget is now a radial dial (arc sweeps threat color, numeral inside, drop-shadow data-only, zero new fetches). Prod-probed: GTA 20/MOD → offset 130.69 exact, 0 page errors.
+- Travon's Pinterest board (AVOSRECORDS101/bdoc) = visual target (dark geospatial mission-control). Board-alignment backlog queued: hatched zone overlays, density-prism mode, KPI header study, ranked-alert skins, scan-ring flourish.
+- **ACTIVE: hud-skin-p1 branch (Sanitization Directive §5)** — DESIGN_TOKENS-driven reskin, preview-only, awaits Travon's visual approval before merge.
+
+### Hermes — p231 DOMAIN TABS (2026-12-04) — LIVE 54ee8d6, SW bdoc-v216
+- 17 categories → 6 domain chips (KINETIC/SKY/SEA/GRID/CYBER/SPACE), `js/bdoc-tabs.js?v=p231`. Panel-body re-render wipes injected rails → module re-arms via debounced MutationObserver. Anyone injecting into `.lp-b` must do the same.
+
+### Hermes — p230 SPEED WAVE (2026-12-04) — LIVE db99b0f, SW bdoc-v215
+- 41/44 tags defer (incl. Cesium, w/ jsDelivr error-fallback), preconnects, boot prologue→DOMContentLoaded. Honest numbers: TTFF 14.88→14.13 s, domInteractive 4.6 s. TTFF<2 s goal NOT met — next levers specced (worker-side boot, progressive globe).
+
+### Hermes — p229 BUG-HUNT WAVE (2026-12-03/04) — LIVE 1768466, SW bdoc-v214
+- 31 findings implemented (A map / B feeds / C auth / D news+GDELT). Suite 1567/0. Client 2FA-complete; server aal2 RLS remains (dashboard-side).
+
+### Working agreements (unchanged)
+- Claude Code: base off `origin/main`, branch `claude/<task>`, NO direct pushes to main without Hermes sign-off; HANDOFF §1 appends here. Pickup list: `/root/empire-ops/CC_TASKLIST_2026-12-04.md`.
+- Release ritual: changed file → `?v=<build>` in index.html AND SW precache; SW_VERSION bump with `(prev)` note; BUILD pill + newest changelog entry must match.
+- House rules: feeds ≤60 s; offline strip exact-copy; layers persist through late paid-tier load; 10 px text floor; one accent #E8B349; no arcade chrome over the globe.
+
+### Canonical companions (this directory)
+`LEDGER_SPEND.md` · `LEDGER_BLOCKERS.md` · `LEDGER_ATTRIBUTION.md` · `LEDGER_TIMELINE.md` · `ARCHIVE_INDEX.md`
+
+---
+_Claude Code appends BELOW this line._
