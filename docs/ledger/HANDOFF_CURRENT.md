@@ -28,4 +28,6 @@ _Established 2026-12-05 by Empire Sanitization Directive. Previous location: `BD
 `LEDGER_SPEND.md` · `LEDGER_BLOCKERS.md` · `LEDGER_ATTRIBUTION.md` · `LEDGER_TIMELINE.md` · `ARCHIVE_INDEX.md`
 
 ---
+_Branched 2026-12-05: `imagery-fix-p1` (borders resurrection P0-P3) LIVE ON PREVIEW imagery-fix-p1--kgsbdoc.netlify.app BUILD p233 — pending CEO visual approval; entry details live on that branch, merging in with it._
+
 _Claude Code appends BELOW this line._
