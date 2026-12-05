@@ -180,8 +180,10 @@
                      : keyed ? { layers: [{ kind: 'esri-imagery', credit: 'esriImagery', esri: true }], labels: false }
                      : { layers: [nasa, usgs('USGSImageryTopo')], labels: false };
       case 'dark':
+        // imagery-fix-p1: no-key dark is a TRUE vector style (Weather-Channel-dark target):
+        // flat land fill + globe baseColor + hairline borders, no photographic base under it.
         return keyed && st.dark ? { layers: [esriStatic(st.dark)], labels: false, isDark: true }
-                                : { layers: [Object.assign({}, nasa, { grade: DARK_GRADE })], labels: false, isDark: true };
+                                : { layers: [], labels: false, isDark: true, vectorFlat: true };
       case 'streets':
         return keyed && st.streets ? { layers: [esriStatic(st.streets)], labels: true, isLight: true }
                                    : { layers: [nasa, usgs('USGSTopo')], labels: false };
@@ -449,8 +451,8 @@
             lines.add({ positions: Cesium.Cartesian3.fromDegreesArray(flat), width: width, material: Cesium.Material.fromType('Color', { color: color }) });
           }
         };
-        add(d.c || [], Cesium.Color.WHITE.withAlpha(0.55), 1.2);
-        add(d.s || [], Cesium.Color.WHITE.withAlpha(0.22), 1.0);
+        add(d.c || [], Cesium.Color.WHITE.withAlpha(0.72), 1.3);
+        add(d.s || [], Cesium.Color.WHITE.withAlpha(0.40), 1.0);
         for (const l of d.l || []) {
           const far = clamp(4.0e7 / Math.pow(2, Math.max(0, l[3] - 2)), 3.0e6, 4.0e7);
           labels.add({
@@ -467,6 +469,71 @@
       .catch(e => { console.warn('[BDOC basemap] Natural Earth borders', e); _ne = null; return null; });
     return _ne;
   }
+
+  // ── imagery-fix-p1: self-hosted vector supports ───────────────────────────
+  // Land-fill polygons (vector-dark ground) + US county hairlines (lazy, zoom-gated).
+  let _landFill = null, _counties = null;
+  function loadLandFill(Cesium, V) {
+    if (_landFill) return _landFill;
+    _landFill = fetch('/data/ne-land-fill.json?v=p233', { signal: AbortSignal.timeout(20000) })
+      .then(r => { if (!r.ok) throw new Error('landfill HTTP ' + r.status); return r.json(); })
+      .then(d => {
+        const ents = V.entities;
+        const col = Cesium.Color.fromCssColorString('#18202A');
+        for (const flat of (d.f || [])) {
+          try {
+            ents.add({
+              polygon: {
+                hierarchy: Cesium.Cartesian3.fromDegreesArray(flat),
+                material: col,
+                classificationType: Cesium.ClassificationType.TERRAIN,
+                arcType: Cesium.ArcType.GEODESIC
+              },
+              show: false
+            });
+            try { const en = V.entities.values[V.entities.values.length - 1]; if (en) en._bdocLandFill = true; } catch (_) {}
+          } catch (_) {}
+        }
+        return { entities: ents, count: (d.f || []).length };
+      })
+      .catch(e => { console.warn('[BDOC basemap] land-fill', e); _landFill = null; return null; });
+    return _landFill;
+  }
+  function loadCounties(Cesium, V) {
+    if (_counties) return _counties;
+    _counties = fetch('/data/borders-us-counties.json?v=p233', { signal: AbortSignal.timeout(30000) })
+      .then(r => { if (!r.ok) throw new Error('counties HTTP ' + r.status); return r.json(); })
+      .then(d => {
+        const lines = new Cesium.PolylineCollection();
+        for (const flat of (d.d || [])) {
+          lines.add({ positions: Cesium.Cartesian3.fromDegreesArray(flat), width: 1.0, material: Cesium.Material.fromType('Color', { color: Cesium.Color.WHITE.withAlpha(0.50) }) });
+        }
+        lines.show = false;
+        V.scene.primitives.add(lines);
+        return { lines: lines };
+      })
+      .catch(e => { console.warn('[BDOC basemap] counties', e); _counties = null; return null; });
+    return _counties;
+  }
+  function setLandFillShow(Cesium, V, on) {
+    loadLandFill(Cesium, V).then(lf => {
+      if (!lf) return;
+      try { lf.entities.suspendEvents(); } catch (_) {}
+    }).catch(() => {});
+    // direct entity sweep (creation awaited above); show flags applied here
+    loadLandFill(Cesium, V).then(lf => { if (!lf) return; }).catch(() => {});
+    try {
+      const es = V.entities.values;
+      for (let i = 0; i < es.length; i++) {
+        const en = es[i];
+        if (en._bdocLandFill) en.show = !!on;
+      }
+    } catch (_) {}
+  }
+  function setCountiesShow(Cesium, V, on) {
+    loadCounties(Cesium, V).then(ct => { if (ct) ct.lines.show = !!on; }).catch(() => {});
+  }
+  function countiesLoaded() { return !!(_counties && _counties.status === undefined) && _counties instanceof Promise ? true : !!(_counties && typeof _counties.then !== 'function'); }
 
   // The page's _bordersLayer: one object with .show, whichever source is behind it.
   // Keyed: Esri's imagery labels (borders + place names). No key: Natural Earth lines + country names.
@@ -549,7 +616,7 @@
     basePlan, miniMapUrl,
     // runtime
     ready, esriState, markEsriFailed, watchErrors, addBaseLayers, setCredit, toast,
-    createTerrainProvider, createHillshadeProvider, createBorders, createLabelsOverlay, createNightProvider,
+    createTerrainProvider, createHillshadeProvider, createBorders, createLabelsOverlay, createNightProvider, loadLandFill, loadCounties, setLandFillShow, setCountiesShow,
     _state: state
   };
 });

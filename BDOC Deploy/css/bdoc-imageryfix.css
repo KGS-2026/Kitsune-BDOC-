@@ -1,0 +1,48 @@
+/* imagery-fix-p1 — P3: single-line corner credit stamp (Mapbox convention).
+   All map credits (library logo + data providers) collect into #bdocMapCredits.
+   The 'Data attribution' expand link + lightbox stay functional (legal compliance);
+   nothing is hidden — just compacted, per Travon's shrink directive. */
+#bdocMapCredits {
+  position: fixed;
+  right: 10px;
+  bottom: 10px;
+  z-index: 750;                       /* above canvas, below panels/toolbars */
+  max-width: 46vw;
+  background: rgba(8, 10, 14, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  line-height: 16px;
+  color: rgba(255, 255, 255, 0.62);
+  white-space: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  pointer-events: auto;
+}
+#bdocMapCredits::-webkit-scrollbar { display: none; }
+#bdocMapCredits .cesium-credit-logoContainer,
+#bdocMapCredits .cesium-credit-textContainer,
+#bdocMapCredits .cesium-credit-expand-link {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  gap: 6px;
+}
+#bdocMapCredits img { height: 14px; width: auto; opacity: 0.85; vertical-align: middle; }
+#bdocMapCredits a,
+#bdocMapCredits .cesium-credit-expand-link {
+  color: rgba(255, 255, 255, 0.72);
+  text-decoration: none;
+  border-bottom: 1px dotted rgba(255, 255, 255, 0.25);
+}
+#bdocMapCredits a:hover { color: #E8B349; }
+/* lightbox: keep default Cesium attribution popup, just restyle to match the theme */
+.cesium-lightbox {
+  background: rgba(10, 13, 18, 0.92) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 6px !important;
+  font-size: 11px !important;
+}

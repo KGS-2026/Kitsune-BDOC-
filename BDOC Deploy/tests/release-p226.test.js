@@ -203,14 +203,20 @@ test('a provider that keeps failing trips the watcher once', () => {
 // ── 5. basemap plans ─────────────────────────────────────────────────────────────────────────
 const KEYED = { key: 'AAPTxxxxxxxxxxxxxxxxxxxx', styles: { labels: 'arcgis/imagery/labels', dark: 'arcgis/dark-gray', streets: 'arcgis/streets', topo: 'arcgis/topographic', outdoor: 'arcgis/outdoor' } };
 test('no key: NASA Blue Marble everywhere, USGS over the U.S., nothing from Esri', () => {
-  for (const name of ['satellite', 'hybrid', 'streets', 'topo', 'terrain', 'dark']) {
+  for (const name of ['satellite', 'hybrid', 'streets', 'topo', 'terrain']) {
     const p = BM.basePlan(name, null);
     assert.ok(p.layers.length >= 1, name);
     assert.ok(p.layers.every(l => !l.esri), name + ' uses Esri without a key');
     assert.strictEqual(p.layers[0].url, BM.GIBS_BMNG);
     for (const l of p.layers.slice(1)) { assert.strictEqual(l.kind, 'usgs'); assert.ok(l.url.startsWith('https://basemap.nationalmap.gov/arcgis/rest/services/USGS')); assert.ok(l.maximumLevel <= 16); }
   }
-  assert.ok(BM.basePlan('dark', null).layers[0].grade, 'dark without a key is a graded Blue Marble');
+  // imagery-fix-p1: dark without a key is TRUE VECTOR — zero raster layers, land-fill entities + NE hairlines
+  {
+    const dp = BM.basePlan('dark', null);
+    assert.strictEqual(dp.layers.length, 0, 'dark no-key carries no raster base');
+    assert.strictEqual(dp.vectorFlat, true, 'dark no-key is the vector-flat style');
+    assert.strictEqual(dp.isDark, true);
+  }
   assert.strictEqual(BM.basePlan('terrain', null).hillshade, true);
   assert.strictEqual(BM.basePlan('nonsense', null), null);
   assert.strictEqual(BM.US_RECTS.length, 4);
@@ -275,10 +281,10 @@ test('a malformed key or a dead config endpoint falls back quietly', async () =>
 });
 
 // ── 7. wiring in the page ────────────────────────────────────────────────────────────────────
-test('bdoc-basemap.js loads before cesium-init.js, and the precache lists them (both bumped to p230 by the bug-hunt wave; the untouched trio stays p226)', () => {
-  const a = HTML.indexOf('<script defer src="js/bdoc-basemap.js?v=p230"></script>'), b = HTML.indexOf('<script defer src="js/cesium-init.js?v=p230"></script>');
+test('bdoc-basemap.js loads before cesium-init.js, and the precache lists them (both bumped to p233 by the imagery-fix pass; the untouched duo stays p226)', () => {
+  const a = HTML.indexOf('<script defer src="js/bdoc-basemap.js?v=p233"></script>'), b = HTML.indexOf('<script defer src="js/cesium-init.js?v=p233"></script>');
   assert.ok(a > 0 && b > a);
-  for (const f of ["'/js/bdoc-basemap.js?v=p230',", "'/js/cesium-init.js?v=p230',", "'/js/filters.js?v=p226',", "'/js/bdoc-layer-meter.js?v=p226',", "'/data/borders-ne50m.json?v=p226',"]) assert.ok(SW.includes(f), f);
+  for (const f of ["'/js/bdoc-basemap.js?v=p233',", "'/js/cesium-init.js?v=p233',", "'/js/filters.js?v=p226',", "'/js/bdoc-layer-meter.js?v=p226',", "'/data/borders-ne50m.json?v=p226',"]) assert.ok(SW.includes(f), f);
   assert.ok(HTML.includes('<script defer src="js/filters.js?v=p226"></script>') && HTML.includes('<script defer src="js/bdoc-layer-meter.js?v=p226"></script>'));
 });
 

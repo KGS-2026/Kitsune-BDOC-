@@ -3,7 +3,7 @@
 // Strategies: Cache-first for static assets, Stale-while-revalidate for API data.
 // Cache names include version so bumping SW_VERSION forces a cache refresh on deploy.
 
-const SW_VERSION = 'bdoc-v217';  // p232: command-deck GTA radial gauge (board alignment pass 1); index.html + changelog only, no precache changes ((prev) v216)  // p231: domain tabs — Wave B opener: 17 flat panel categories fold into KINETIC/SKY/SEA/GRID/CYBER/SPACE (js/bdoc-tabs.js?v=p231 precached; (prev) v215)  // p230: speed wave — boot parses ZERO blocking scripts (42 tags now defer in document order), Cesium joins the defer queue with an error-triggered jsDelivr fallback replacing the parse-blocking document.write, preconnects pre-warm gibs/basemap/jsDelivr TLS; js/data.js ?v=p230, js/auth.js ?v=p230, js/cesium-init.js ?v=p230, js/bdoc-basemap.js ?v=p230, modules _version p230
+const SW_VERSION = 'bdoc-v219';  // p233: imagery fix pass — borders rewired at boot (useSource resolved every style change; p226 left it failure-only), vector-dark land fill + US county hairlines (self-hosted /data/*.json), satellite glare clamp, one-line corner credit container; cesium-init + bdoc-basemap ?v=p233, css/bdoc-imageryfix.css, data bundles precached ((prev) bdoc-v217)
 // (prev) const SW_VERSION = 'bdoc-v214';  // p229: bug-hunt wave — imagery layer ownership renamed _bdocBase (map styles work, no more leaking stacks), honest AS OF ages, GPU tier 2 reachable, phones off 4x MSAA, offline strip sees stale/cache-only feeds, offline tier grace at cold start, 2FA hold enforced in every sign-in path, sitrep/news/outage GDELT calls proxy-first, DOC trends fast-empty; js/data.js ?v=p229, js/auth.js ?v=p229, js/cesium-init.js ?v=p229, js/bdoc-basemap.js ?v=p229, modules _version p229
 // (prev) const SW_VERSION = 'bdoc-v213';  // p228: blue-team pass: per-IP limits on functions, Stripe webhook tolerance + idempotency, promo caps, feed/toast HTML sanitised, paid layers stop falling back to public sources on a guard refusal, Turnstile-ready auth; js/bdoc-captcha.js ?v=p228 (new), js/auth.js ?v=p228, js/bdoc-wire.js ?v=p228, js/modules/* ?v=p228
 // (prev) const SW_VERSION = 'bdoc-v212';  // p227: feed health stops crying wolf — a source nobody has pulled lately is IDLE (last pull fine), not DOWN; only a failed pull is DOWN. js/bdoc-feed-health.js ?v=p227, css/bdoc-feed-health.css ?v=p227, _lib/feed-health.js grade + feed-health.mjs counts.idle
@@ -111,6 +111,9 @@ const STATIC_PRECACHE = [
   '/js/telemetry.js?v=p59',
   '/js/converters.js?v=p156g',
   '/js/data.js?v=p230',
+  '/data/ne-land-fill.json?v=p233',
+  '/data/borders-us-counties.json?v=p233',
+  '/css/bdoc-imageryfix.css?v=p233',
   '/js/bdoc-tabs.js?v=p231',
   '/js/osm-cables.js?v=p212',
   '/js/aircraft-photo.js?v=p210',
@@ -126,8 +129,8 @@ const STATIC_PRECACHE = [
   '/js/bdoc-analyst.js?v=p218',
   '/js/bdoc-alerts.js?v=p218',
   '/js/bdoc-atak.js?v=p186',
-  '/js/bdoc-basemap.js?v=p230',
-  '/js/cesium-init.js?v=p230',
+  '/js/bdoc-basemap.js?v=p233',
+  '/js/cesium-init.js?v=p233',
   '/data/borders-ne50m.json?v=p226',
   '/js/deeplink.js?v=p206c',
   // p186: loaded by a <script> tag in index.html but never listed here, so the durable offline cache
