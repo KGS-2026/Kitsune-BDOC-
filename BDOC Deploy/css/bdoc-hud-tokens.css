@@ -1,0 +1,97 @@
+/* ═══════════════════════════════════════════════════════════════════
+   BDOC HUD TOKENS — board-derived skin (hud-skin-p1)
+   Source: docs/ledger/DESIGN_TOKENS.md (Pinterest AVOSRECORDS101/bdoc,
+   pin4 C-EVOS primary + pin5 structure-only ornaments).
+   PRESENTATION LAYER ONLY — zero data/logic/selectors outside #gta*.
+   Overrides inline styles via scoped !important; threat-band border +
+   arc stroke stay JS-owned (data carries color, chrome stays matte).
+   House rules honored: no backdrop-blur over globe; 10px text floor.
+   ═══════════════════════════════════════════════════════════════════ */
+:root {
+  --hud-canvas: #0A0E12;
+  --hud-card: rgba(17, 22, 29, 0.90);
+  --hud-card-solid: #11161D;
+  --hud-border: rgba(255, 255, 255, 0.07);
+  --hud-radius: 10px;
+  --hud-shadow: 0 4px 12px rgba(0, 0, 0, 0.30);
+  --hud-title-cyan: #4DD8E6;
+  --hud-kpi: #E8EDF2;
+  --hud-sub: #7A8699;
+  --hud-track: #232B36;
+  --hud-bracket: rgba(77, 216, 230, 0.60);
+  --hud-sep: rgba(255, 255, 255, 0.06);
+}
+
+/* ── GTA command card: pin4 glass system ─────────────────────────── */
+#gtaWidget {
+  background: var(--hud-card) !important;
+  border: 1px solid var(--hud-border) !important;
+  border-radius: var(--hud-radius) !important;
+  box-shadow: var(--hud-shadow) !important;
+  padding: 12px 14px !important;
+  /* NB: border-color intentionally NOT forced — updateGTA() paints the
+     threat band on it (CRIT red → LOW green). Data owns that edge. */
+}
+
+/* pin5 structural ornament: diagonal corner brackets TL + BR */
+#gtaWidget::before,
+#gtaWidget::after {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+}
+#gtaWidget::before {
+  top: -1px; left: -1px;
+  border-top: 1.5px solid var(--hud-bracket);
+  border-left: 1.5px solid var(--hud-bracket);
+  border-top-left-radius: var(--hud-radius);
+}
+#gtaWidget::after {
+  bottom: -1px; right: -1px;
+  border-bottom: 1.5px solid var(--hud-bracket);
+  border-right: 1.5px solid var(--hud-bracket);
+  border-bottom-right-radius: var(--hud-radius);
+}
+
+/* ── typography: boxless micro-labels + KPI numeral ──────────────── */
+#gtaWidget > div:first-child > div:first-child > div:first-child {
+  color: var(--hud-title-cyan) !important;
+  letter-spacing: 2.4px !important;
+}
+#gtaLevel {
+  color: var(--hud-kpi) !important;
+  letter-spacing: 1.6px !important;
+}
+#gtaScore {
+  color: var(--hud-kpi) !important;
+  font-size: 16px !important;
+  font-variant-numeric: tabular-nums !important;
+  font-weight: 700 !important;
+}
+
+/* ── radial gauge: pin4 track / data-colored fill ────────────────── */
+#gtaRing circle:first-child {
+  stroke: var(--hud-track) !important;   /* track */
+}
+#gtaArc {
+  stroke-width: 3.5 !important;          /* JS still owns stroke COLOR */
+}
+
+/* ── details drawer: pin5 ranked-row anatomy ─────────────────────── */
+#gtaDetails {
+  border-top: 1px solid var(--hud-sep) !important;
+  color: var(--hud-sub) !important;
+}
+#gtaDetails > div {
+  border-bottom: 1px solid var(--hud-sep);
+  padding: 2px 0;
+}
+#gtaDetails > div:last-child { border-bottom: none; }
+#gtaDetails span:last-child {
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* fallback micro-label uses primary chip but stays legible */
+#gtaWidget .bdoc-hud-slot { color: var(--hud-sub); }
