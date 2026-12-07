@@ -202,6 +202,7 @@ if('serviceWorker' in navigator){
 <link href="https://cdnjs.cloudflare.com/ajax/libs/cesium/1.146.0/Widgets/widgets.css" rel="stylesheet" integrity="sha384-ghEeMdcWWzRv/BPeUcX835vcKDGrxvROXisl/Btpv3GeekBUXTSPVcFJpI1Tcrgp" crossorigin="anonymous" referrerpolicy="no-referrer">
 <!-- BDOC PHASE 2 TURN 2: inline style block extracted to css/bdoc.css (2026-04-22) -->
 <link rel="stylesheet" href="css/bdoc.css?v=p210">
+<link rel="stylesheet" href="css/bdoc-hud-tokens.css?v=p232">
 <link rel="stylesheet" href="css/bdoc-imageryfix.css?v=p233">
 <link rel="stylesheet" href="css/bdoc-glass.css?v=p75">
 <link rel="stylesheet" href="css/bdoc-p154.css?v=p175">
@@ -454,7 +455,7 @@ if('serviceWorker' in navigator){
 </div>
 <!-- TOPBAR -->
 <div class="tb">
-<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p233</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
+<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p234</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
 <!-- MENU BAR (Google Earth-style) -->
 <div class="menu-bar" id="menuBar">
 <div class="menu-item">
@@ -3287,6 +3288,12 @@ function bdocPlayScanner(feedUrl,name){
 }
 // Phase 5C (2026-05-04): Changelog popup wired to top-bar BUILD pill — deploy verification at a glance.
 const _BDOC_CHANGELOG=[
+  {ver:'p234 (2026-12-05) — WAVE-2 MISSION-CHROME PASS',items:[
+    'Panel chrome converted to the board language: hot-zone lists are now hairline-divided rows in one container instead of boxed cards, filter chips went outline-only, and the red Battle Tracker button is a calm outlined control instead of a fire alarm',
+    'Boot sequence silenced to mission-grade: the gold-gradient welcome cards became flat matte panels with hairline buttons, the onboarding auto-clears after first visit, and duplicate bottom status strips collapsed into one telemetry bar',
+    'Vector-dark got its separation pass — brighter land fills, emphasized coastlines, state lines visible over countries at distance — and the Skeuomorph compass/glow chrome was flattened to 1px instrument styling',
+    'Satellite glare clamp, self-hosted borders and county lines, and the board-token glass card merge formally into the line (imagery-fix-p1 + hud-skin-p1 shipped together in this roll-up)'
+  ]},
   {ver:'p233 (2026-12-05) — IMAGERY FIX PASS: BORDERS BACK, GLARE DOWN',items:[
     'Country and state borders are back on every map style — the boot no longer skips the Natural Earth border source (the p226 map swap left it unwired), and US county hairlines appear as you zoom in',
     'Dark mode is now a true flat-vector style — solid land masses, one dark ocean, crisp 1px borders — and satellite/hybrid lost the white-glare blowout via an exposure + desaturation clamp',
