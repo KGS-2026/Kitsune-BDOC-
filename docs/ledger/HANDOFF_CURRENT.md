@@ -26,6 +26,7 @@ _Established 2026-12-05 by Empire Sanitization Directive. Previous location: `BD
 
 ### Canonical companions (this directory)
 `LEDGER_SPEND.md` · `LEDGER_BLOCKERS.md` · `LEDGER_ATTRIBUTION.md` · `LEDGER_TIMELINE.md` · `ARCHIVE_INDEX.md`
+`DESIGN_TOKENS.md` (Pinterest token pass) · `../design-refs/` (shared Hermes⇄Claude design canon: PIN_REGISTRY numbering treaty, DESIGN_ORGANS_CANON, CLAUDE_RESUME_NOTES)
 
 ---
 _Branched 2026-12-05: `imagery-fix-p1` (borders resurrection P0-P3) LIVE ON PREVIEW imagery-fix-p1--kgsbdoc.netlify.app BUILD p233 — pending CEO visual approval; entry details live on that branch, merging in with it._
