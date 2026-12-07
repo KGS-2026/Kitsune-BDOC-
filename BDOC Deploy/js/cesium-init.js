@@ -17,7 +17,7 @@
 // P156b: one colour grade for the satellite base layer, used at init and by setBasemap().
 // p68's grade (sat 1.25 / contrast 1.12–1.16 / gamma 0.92) read as over-processed next to
 // Google Earth; this is a light lift that keeps the photo looking like a photo.
-window.BDOC_SAT_GRADE={brightness:1.0,contrast:1.05,saturation:1.08,gamma:1.0};
+window.BDOC_SAT_GRADE={brightness:0.88,contrast:1.02,saturation:0.82,gamma:1.12}; // imagery-fix-p1: glare clamp — exposure down, desaturate, lift mids via gamma
 // P156g: a touch long-press opens the context menu (index.html); its release must not ALSO
 // act as a tap (select an entity, place a marker, finish a map pick). Every LEFT_CLICK handler
 // — the Viewer's own selection, battle tools, Mesh World, Network Builder — goes through
@@ -76,13 +76,31 @@ window.BDOC_DDTD=(function(){
 try{Cesium.Ion.defaultAccessToken='';if(Cesium.ArcGisMapService)Cesium.ArcGisMapService.defaultAccessToken=''}catch(_){}
 const _BM=window.BDOCBasemap||null;
 try{
-V=new Cesium.Viewer('cesiumContainer',{animation:false,baseLayerPicker:false,fullscreenButton:false,vrButton:false,geocoder:false,homeButton:false,infoBox:true,sceneModePicker:false,selectionIndicator:true,timeline:false,navigationHelpButton:false,contextOptions:{webgl:{preserveDrawingBuffer:true}},baseLayer:new Cesium.ImageryLayer(new Cesium.UrlTemplateImageryProvider({url:_BM?_BM.GIBS_BMNG:'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_NextGeneration/default/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpg',maximumLevel:8}))});
+// imagery-fix-p1 (P3): one compact corner credit stamp — every map credit collects into
+// #bdocMapCredits (bottom-right, one line, 10px). The 'Data attribution' expand link and
+// the lightbox stay intact, so provider attributions remain one click away (compliant).
+let _creditBox=document.getElementById('bdocMapCredits');
+if(!_creditBox){_creditBox=document.createElement('div');_creditBox.id='bdocMapCredits';document.body.appendChild(_creditBox);}
+V=new Cesium.Viewer('cesiumContainer',{animation:false,baseLayerPicker:false,fullscreenButton:false,vrButton:false,geocoder:false,homeButton:false,infoBox:true,sceneModePicker:false,selectionIndicator:true,timeline:false,navigationHelpButton:false,creditContainer:_creditBox,contextOptions:{webgl:{preserveDrawingBuffer:true}},baseLayer:new Cesium.ImageryLayer(new Cesium.UrlTemplateImageryProvider({url:_BM?_BM.GIBS_BMNG:'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_NextGeneration/default/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpg',maximumLevel:8}))});
 // p210: the credit bar is back. It used to go into a detached <div> (and css hid .cesium-viewer-bottom),
 // so no map credit ever showed. Cesium's own bar shows its logo and a "Data attribution" link
 // listing every active layer's credit.
 // p226: the credit line now names whatever the map is drawn from (Esri, NASA/USGS, Natural Earth,
 // AWS Terrain Tiles) and changes with it; js/bdoc-basemap.js keeps one on-screen credit per source.
 try{if(_BM)_BM.setCredit(Cesium,V,'base',_BM.CREDIT.nasa)}catch(_ce){console.warn('[BDOC] credit line',_ce)}
+// imagery-fix-p1: US counties appear when the operator zooms in (camera-gated, not a boot cost)
+try{
+  let _countyOn=false;
+  V.camera.percentageChanged=0.08;
+  V.camera.changed.addEventListener(function(){
+    try{
+      if(!window.BDOCBasemap||!window.BDOCBasemap.setCountiesShow)return;
+      const h=V.camera.positionCartographic.height;
+      const on=h<2.2e6;
+      if(on!==_countyOn){_countyOn=on;window.BDOCBasemap.setCountiesShow(Cesium,V,on);}
+    }catch(_){}
+  });
+}catch(_ce){console.warn('[BDOC] county gate',_ce)}
 const s=V.scene;
 // ── P119: ADAPTIVE RENDER GOVERNOR ──────────────────────────────
 // Teardown finding: scene.requestRenderMode was false, so Cesium redrew at full
@@ -634,6 +652,11 @@ var _bordersLayer=null,_labelsLayer=null;
   if(!_BM)return;
   _labelsLayer=_BM.createBorders(Cesium,V);
   _bordersLayer=_labelsLayer;
+  // imagery-fix-p1 (P0 fix): p226 never resolved the borders SOURCE at boot — useSource
+  // was only reachable via the Esri-failure path, so mode stayed '' and the self-hosted
+  // Natural Earth lines never rendered. Resolve NOW: no-key default (keyed upgrades
+  // re-resolve inside setBasemap).
+  try{ if(_bordersLayer&&_bordersLayer.useSource) _bordersLayer.useSource(null); }catch(_){}
 })();
 // ── P119: FIRST-PAINT FIX — no more black sphere ────────────────
 // Teardown finding: camera parked at 18,000 km over lon 50 with enableLighting=true
@@ -1226,12 +1249,30 @@ function setBasemap(name,opt){
       if(_bordersLayer){
         if(!quiet)_bordersLayer.show=layers.borders;
         if(_bordersLayer.suppress)_bordersLayer.suppress(!!plan.labels);
+        // imagery-fix-p1: resolve the borders source on EVERY style change, not just failures
+        const _es=BM.esriState&&BM.esriState();
+        if(_bordersLayer.useSource)_bordersLayer.useSource((_es&&_es.key)?_es:null);
       }
     }catch(_){}
     BM.setCredit(Cesium,V,'base',res.credit);
     const isDark=(name==='dark'||plan.isDark);
     V.scene.backgroundColor=isDark?Cesium.Color.fromCssColorString('#0a0e1a'):Cesium.Color.fromCssColorString('#1a2332');
-    V.scene.globe.baseColor=isDark?Cesium.Color.fromCssColorString('#121830'):Cesium.Color.fromCssColorString('#2a3a4a');
+    V.scene.globe.baseColor=isDark?Cesium.Color.fromCssColorString('#0A0F16'):Cesium.Color.fromCssColorString('#2a3a4a');
+    // imagery-fix-p1: TRUE VECTOR DARK (no-key) — flat land fill, no photography underneath
+    try{
+      if(plan.vectorFlat){
+        V.scene.globe.baseColor=Cesium.Color.fromCssColorString('#0B1017');
+        if(BM.setLandFillShow)BM.setLandFillShow(Cesium,V,true);
+      } else if(BM.setLandFillShow){ BM.setLandFillShow(Cesium,V,false); }
+    }catch(e){console.warn('[BDOC] vector-dark',e)}
+    // imagery-fix-p1: US counties — zoom-gated (once loaded, show only when close)
+    try{
+      if(BM.setCountiesShow){
+        const h=V.camera.positionCartographic.height;
+        const wantCounty=isDark?h<3.0e6:h<2.0e6;
+        BM.setCountiesShow(Cesium,V,!!plan.vectorFlat?wantCounty:(name!=='streets'&&wantCounty));
+      }
+    }catch(_){}
     window._bdocBloomOff=!!plan.isLight;
     try{if(window._bdocRetuneBloom)window._bdocRetuneBloom()}catch(_){}
     try{window.BDOCRender&&window.BDOCRender.kick()}catch(_){}

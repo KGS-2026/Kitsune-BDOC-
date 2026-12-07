@@ -5,7 +5,15 @@ _Established 2026-12-05 by Empire Sanitization Directive. Previous location: `BD
 
 ## 1. WHERE WE LEFT OFF
 
-### Hermes — p232 COMMAND-DECK GAUGE (2026-12-04) — LIVE main 0975620, SW bdoc-v217, BUILD p232
+### Hermes — IMAGERY FIX PASS (2026-12-05) — **branch `imagery-fix-p1`, preview `imagery-fix-p1--kgsbdoc.netlify.app`, NOT merged — awaits CEO visual approval**
+- **P0 root cause found:** p226 `d04619d` deleted the keyless Esri boundaries overlay and installed the Natural Earth fallback machine but **never called `useSource()` at boot** (only the Esri-failure path did) → mode stayed `''`, NE bundle never fetched, borders invisible in every style since p226. Fix: source resolved at boot AND on every style change (cesium-init).
+- **P1 self-hosted borders, forever:** NE-50m country+state lines (alphas .72/.40) + **NEW US county hairlines** (Census 1:500k → `data/borders-us-counties.json` 1.7 MB, zoom-gated at 2.2e6 m via camera.changed) + **TRUE VECTOR dark mode** (`basePlan dark/no-key → layers:[] + vectorFlat`): NE-110m land fills (`data/ne-land-fill.json`) over `globe.baseColor #0B1017` — flat land, dark ocean, crisp coasts, zero photography, zero keys.
+- **P2:** satellite/hybrid glare clamp `BDOC_SAT_GRADE {br .88, ct 1.02, sat .82, gamma 1.12}` — verified applied in-scene via layer inspection (all `_bdocBase` layers carry it).
+- **P3:** all credits collect into one 10 px bottom-right stamp `#bdocMapCredits` (lightbox intact); legality matrix (required vs courtesy, ion/apache/osm terms) in `docs/ION_DEPENDENCIES.md`. **Client ion usage: ZERO** (tokens hard-blanked since p226); borders path is keyless forever.
+- **Evidence:** suite 1567/0 on branch; all three data bundles fetch on boot (resource-timing TRUE); vision-certified vector-dark over Texas (flat land + county web + clean Gulf coast); before/after pairs + Google-Earth benchmark sheet in `/root/bdoc-qa/p233_pair_*.png`, `p233_ge_benchmark.png`, credit stamp `p233_credit_corner.png`. Preview verified BUILD p233 (main still p232).
+- Pre-existing cosmetic (logged, not this pass): Cesium nav-compass blob on SwiftShader; truncated FEEDS text.
+
+### Hermes — p232 COMMAND-DECK GAUGE (2026-12-04) — **LIVE main `0975620`, SW `bdoc-v217`, BUILD p232**
 - GTA widget is now a radial dial (arc sweeps threat color, numeral inside, drop-shadow data-only, zero new fetches). Prod-probed: GTA 20/MOD → offset 130.69 exact, 0 page errors.
 - Travon's Pinterest board (AVOSRECORDS101/bdoc) = visual target (dark geospatial mission-control). Board-alignment backlog queued: hatched zone overlays, density-prism mode, KPI header study, ranked-alert skins, scan-ring flourish.
 - **ACTIVE: hud-skin-p1 branch (Sanitization Directive §5)** — DESIGN_TOKENS-driven reskin, preview-only, awaits Travon's visual approval before merge.
