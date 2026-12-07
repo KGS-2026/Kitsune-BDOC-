@@ -204,6 +204,7 @@ if('serviceWorker' in navigator){
 <link rel="stylesheet" href="css/bdoc.css?v=p210">
 <link rel="stylesheet" href="css/bdoc-hud-tokens.css?v=p232">
 <link rel="stylesheet" href="css/bdoc-imageryfix.css?v=p233">
+<link rel="stylesheet" href="css/bdoc-p234-wave2.css?v=p234">
 <link rel="stylesheet" href="css/bdoc-glass.css?v=p75">
 <link rel="stylesheet" href="css/bdoc-p154.css?v=p175">
 <link rel="stylesheet" href="css/bdoc-p158f.css?v=p158f">
@@ -530,7 +531,7 @@ if('serviceWorker' in navigator){
 </div>
 </div>
 </div>
-<button id="battleBtn" onclick="enterBattleMode()" title="Battle Tracking Mode" style="background:#DA3633;border:none;color:#fff;padding:6px 14px;border-radius:2px;cursor:pointer;font-family:var(--m);font-size:10px;letter-spacing:0.12em;font-weight:600;transition:background var(--t-fast);margin:0 10px;box-shadow:0 1px 2px rgba(0,0,0,0.4);text-transform:uppercase">BATTLE TRACKER</button>
+<button id="battleBtn" onclick="enterBattleMode()" title="Battle Tracking Mode" style="background:rgba(218,54,51,0.12);border:1px solid rgba(218,54,51,0.55);color:#FF9B92;padding:6px 14px;border-radius:2px;cursor:pointer;font-family:var(--m);font-size:10px;letter-spacing:0.12em;font-weight:600;transition:background var(--t-fast);margin:0 10px;text-transform:uppercase">BATTLE TRACKER</button>
 <div class="tb-c">
 <button class="nb a" onclick="navTo('globe',this)">GLOBE</button>
 <select id="cocomSelect" onchange="if(this.value){navTo(this.value);this.value=''}" style="background:#0d1117;color:var(--t2);border:1px solid var(--bdr2);border-radius:4px;padding:4px 8px;font-family:var(--m);font-size:8.5px;letter-spacing:1px;cursor:pointer;text-transform:uppercase;outline:none;-webkit-appearance:none">
@@ -1543,7 +1544,7 @@ Bug or support request? <a href="mailto:support@kitsuneglobalsolutions.com?subje
     </div>
   </div>
   <div style="display:flex;gap:10px">
-    <button onclick="dismissBdocWelcome(true)" style="flex:1;background:#E8B349;color:#fff;border:none;padding:11px 16px;border-radius:4px;font-family:var(--m);font-size:10px;font-weight:700;letter-spacing:1.5px;cursor:pointer">START EXPLORING</button>
+    <button onclick="dismissBdocWelcome(true)" style="flex:1;background:rgba(232,179,73,0.08);color:#E8B349;border:1px solid rgba(232,179,73,0.55);padding:11px 16px;border-radius:2px;font-family:var(--m);font-size:10px;font-weight:600;letter-spacing:1.5px;cursor:pointer">START EXPLORING</button>
     <button onclick="dismissBdocWelcome(false)" style="flex:0 0 auto;background:transparent;color:#7a8194;border:1px solid rgba(255,255,255,0.06);padding:11px 16px;border-radius:4px;font-family:var(--m);font-size:9px;letter-spacing:1px;cursor:pointer">Show again next time</button>
   </div>
   <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.04);font-size:8px;color:#4a5068;letter-spacing:1px;text-align:center">© Kitsune Global Solutions LLC · SDVOSB · CAGE 174S8 · <a href="/sources.html" target="_blank" rel="noopener" style="color:#6a7290">Sources &amp; Licenses</a></div>
@@ -14069,8 +14070,8 @@ WiresharkBridge.connect = async function() {
 </script>
 <!-- Cesium init MUST load AFTER inline shell so CFG and `let V` are defined -->
 <!-- p226: map sources (Esri with BDOC's key, else NASA GIBS + USGS; AWS terrain; Natural Earth borders). Loads before cesium-init, which reads window.BDOCBasemap. -->
-<script defer src="js/bdoc-basemap.js?v=p233"></script>
-<script defer src="js/cesium-init.js?v=p233"></script>
+<script defer src="js/bdoc-basemap.js?v=p234"></script>
+<script defer src="js/cesium-init.js?v=p234"></script>
 <script defer src="js/deeplink.js?v=p206c"></script>
 <!-- P119: Section 508 / WCAG 2.1 AA remediation pass. Runtime-labels the 40+ layer
      switches, panels, buttons and the live intel feed; adds h1, skip link, focus
@@ -14126,7 +14127,7 @@ WiresharkBridge.connect = async function() {
         We'll use your location to show local clouds, radar, and storm tracking.
       </div>
       <div style="display:flex;gap:8px;flex-direction:column">
-        <button id="bdocFirstRunYes" style="padding:11px 16px;background:rgba(232,179,73,0.32);border:1px solid rgba(232,179,73,0.75);border-radius:3px;color:#fff;font-family:var(--m,monospace);font-size:12px;font-weight:700;letter-spacing:1.2px;cursor:pointer;text-transform:uppercase;box-shadow:0 1px 2px rgba(0,0,0,0.4)">✓ YES — SHOW MY WEATHER</button>
+        <button id="bdocFirstRunYes" style="padding:11px 16px;background:rgba(232,179,73,0.08);border:1px solid rgba(232,179,73,0.55);border-radius:2px;color:#E8B349;font-family:var(--m,monospace);font-size:12px;font-weight:700;letter-spacing:1.2px;cursor:pointer;text-transform:uppercase;box-shadow:0 1px 2px rgba(0,0,0,0.4)">✓ YES — SHOW MY WEATHER</button>
         <button id="bdocFirstRunNo" style="padding:9px 16px;background:transparent;border:1px solid rgba(138,146,164,0.4);border-radius:3px;color:#8a92a4;font-family:var(--m,monospace);font-size:11px;font-weight:600;letter-spacing:1px;cursor:pointer;text-transform:uppercase">SKIP — I'M AN INTEL ANALYST</button>
       </div>
       <div style="margin-top:14px;font-size:9px;color:#5a6378;text-align:center;letter-spacing:0.5px">Location is used only on your device. Never sent to our servers.</div>

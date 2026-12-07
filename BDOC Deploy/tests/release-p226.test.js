@@ -282,9 +282,9 @@ test('a malformed key or a dead config endpoint falls back quietly', async () =>
 
 // ── 7. wiring in the page ────────────────────────────────────────────────────────────────────
 test('bdoc-basemap.js loads before cesium-init.js, and the precache lists them (both bumped to p233 by the imagery-fix pass; the untouched duo stays p226)', () => {
-  const a = HTML.indexOf('<script defer src="js/bdoc-basemap.js?v=p233"></script>'), b = HTML.indexOf('<script defer src="js/cesium-init.js?v=p233"></script>');
+  const a = HTML.indexOf('<script defer src="js/bdoc-basemap.js?v=p234"></script>'), b = HTML.indexOf('<script defer src="js/cesium-init.js?v=p234"></script>');
   assert.ok(a > 0 && b > a);
-  for (const f of ["'/js/bdoc-basemap.js?v=p233',", "'/js/cesium-init.js?v=p233',", "'/js/filters.js?v=p226',", "'/js/bdoc-layer-meter.js?v=p226',", "'/data/borders-ne50m.json?v=p226',"]) assert.ok(SW.includes(f), f);
+  for (const f of ["'/js/bdoc-basemap.js?v=p234',", "'/js/cesium-init.js?v=p234',", "'/js/filters.js?v=p226',", "'/js/bdoc-layer-meter.js?v=p226',", "'/data/borders-ne50m.json?v=p226',"]) assert.ok(SW.includes(f), f);
   assert.ok(HTML.includes('<script defer src="js/filters.js?v=p226"></script>') && HTML.includes('<script defer src="js/bdoc-layer-meter.js?v=p226"></script>'));
 });
 

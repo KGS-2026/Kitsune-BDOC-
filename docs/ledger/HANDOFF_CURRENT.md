@@ -5,6 +5,10 @@ _Established 2026-12-05 by Empire Sanitization Directive. Previous location: `BD
 
 ## 1. WHERE WE LEFT OFF
 
+### Hermes — p234 WAVE-2 MISSION-CHROME PASS (2026-12-05) — SHIPPED main, verif pending prod flip
+- Merger roll-up: imagery-fix-p1 (borders复活/vector-dark/glare clamp/corner credits) + hud-skin-p1 (board glass) INTO main, then chrome wave: crisis rows -> hairline ledger (no boxed cards), boot CTAs -> amber-outline matte (gold slabs DEAD), Tracker -> tinted outline, nav-widget flattened, .cesium-viewer-bottom hidden (credit stamp owns it now), tabular-nums law, panel glass rolled to #lp/.rp, shadow diet. Vector-dark separation: land #1E2A38, coast a.88, states a.52; js bumped p233->p234. Suite 1567/0. Vision re-grade 52%->76%; wave-2.1 residuals: threat-gauge->readout row, modal sequencing (welcome REPLACES splash), accent desat pass, compass linework final, Tracker mute 2nd.
+
+
 ### Hermes — IMAGERY FIX PASS (2026-12-05) — **branch `imagery-fix-p1`, preview `imagery-fix-p1--kgsbdoc.netlify.app`, NOT merged — awaits CEO visual approval**
 - **P0 root cause found:** p226 `d04619d` deleted the keyless Esri boundaries overlay and installed the Natural Earth fallback machine but **never called `useSource()` at boot** (only the Esri-failure path did) → mode stayed `''`, NE bundle never fetched, borders invisible in every style since p226. Fix: source resolved at boot AND on every style change (cesium-init).
 - **P1 self-hosted borders, forever:** NE-50m country+state lines (alphas .72/.40) + **NEW US county hairlines** (Census 1:500k → `data/borders-us-counties.json` 1.7 MB, zoom-gated at 2.2e6 m via camera.changed) + **TRUE VECTOR dark mode** (`basePlan dark/no-key → layers:[] + vectorFlat`): NE-110m land fills (`data/ne-land-fill.json`) over `globe.baseColor #0B1017` — flat land, dark ocean, crisp coasts, zero photography, zero keys.

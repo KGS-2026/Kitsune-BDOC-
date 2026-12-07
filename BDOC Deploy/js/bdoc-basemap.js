@@ -451,8 +451,8 @@
             lines.add({ positions: Cesium.Cartesian3.fromDegreesArray(flat), width: width, material: Cesium.Material.fromType('Color', { color: color }) });
           }
         };
-        add(d.c || [], Cesium.Color.WHITE.withAlpha(0.72), 1.3);
-        add(d.s || [], Cesium.Color.WHITE.withAlpha(0.40), 1.0);
+        add(d.c || [], Cesium.Color.WHITE.withAlpha(0.88), 1.4);
+        add(d.s || [], Cesium.Color.WHITE.withAlpha(0.52), 1.1);
         for (const l of d.l || []) {
           const far = clamp(4.0e7 / Math.pow(2, Math.max(0, l[3] - 2)), 3.0e6, 4.0e7);
           labels.add({
@@ -479,7 +479,7 @@
       .then(r => { if (!r.ok) throw new Error('landfill HTTP ' + r.status); return r.json(); })
       .then(d => {
         const ents = V.entities;
-        const col = Cesium.Color.fromCssColorString('#18202A');
+        const col = Cesium.Color.fromCssColorString('#1E2A38');
         for (const flat of (d.f || [])) {
           try {
             ents.add({
