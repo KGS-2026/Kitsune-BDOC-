@@ -3,7 +3,14 @@ _Established 2026-12-05 by Empire Sanitization Directive. Previous location: `BD
 
 **Ground truth @ regen time:** prod BUILD p232 · SW bdoc-v217 · main `43e35e2` · suite 1567/0 (run 2026-12-05) · GH Actions on push → Netlify ~60–90 s.
 
+
 ## 1. WHERE WE LEFT OFF
+
+### Hermes — p236 NIGHT OPS (2026-12-07 ~05:15Z) — SHIPPED
+- NIGHT CRAWL findings: 49 fn health (38 alive; gdacs 502=upstream transient w/ correct no-store guard; perenual+ip2location 500=env keys BLOCKER-list; 4 unreferenced proxies logged-only). Static sweep: intervals/json defended (false positives), cam-wall timers managed. 25-bug list rescan: ctx-menu watchlist/delete plumbing EXISTS (runtime re-verify queued).
+- **SILENT BOOT-KILLER FIXED (was live on prod p235):** my p235 welcome-hook spliced mid-try in closeMobOv → SyntaxError "Unexpected token if" → bdocCrisisZone/af dead on every device/load. Reconstructed correctly + NEW tests/inline-syntax-p236.test.js (vm.Script compile-all-inline-chunks + order-of-death globals) → suite 1570/0. Root-cause note: NEVER splice inline JS via first-} indexing; arrow-bodied callbacks nest.
+- NEW ISR corner telemetry (js/bdoc-isr.js+css/bdoc-isr.css): ZULU clock pill under top bar, POS/DMS/CAM cursor readout (globe-picked), edge lon/lat rulers interpolating camera.viewRectangle; phones skip; rails-open → telemetry ghosts (:has); tier-low skips rulers. Sexify layer (css/bdoc-p236-sexify.css): dial stroke-line-work, compass de-gold, dot desat, scrollbar/focus training. Runtime proof: crisisFn/afFn true, isr mounted+live picks, pageerrors []. SW v222 (prev v221), pill p236, precache +3.
+
 
 ### Hermes — p235 PLATFORM ADAPTIVITY PASS (2026-12-06) — SHIPPED main overnight
 - bdoc-device.js classifier: iPhone/iPad(+modern macOS-UA quirk)/Android phone+tablet/desktop → <html> classes plat-*/dev-*/tier-* + window.BDOC_DEVICE; bdoc-platforms.css: tablet 44px targets+hovers mirrored to :active+hit-slop chips, phone sheet refinement+safe-area env() insets+overflow hardening, tier-gated first canon animations (sheet-rise stagger, press-scale, live-dot breath), tier-low/reduced-motion strips all motion. Welcome race fix (mob-ov display-check + phone defer + closeMobOv re-hook) kills the double-stack Travon saw. Vision+emulation proof: 5 profiles classify right, zero pageerrors, hScroll gone, welcome race closed (REG_*.png, PLATFORM_*.png). Suite 1567/0. NEXT (waves): modal sequencing on tablet-first-run welcome (timer played conservative: wel none on tablet first visit — investigate in wave 2.1), gestures (pinch-camera, 2-finger), interactive iPad extras per BDOC_DEVICE.tier.

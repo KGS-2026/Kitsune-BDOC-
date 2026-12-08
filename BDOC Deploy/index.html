@@ -118,6 +118,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BDOC">
 <script src="js/bdoc-device.js?v=p235"></script>
+<script src="js/bdoc-isr.js?v=p236" defer></script>
 <script>
 // Capture deep-link params at the EARLIEST point and PERSIST across reloads.
 // Two things wipe live location.search before our handler runs: (1) BDOC_Auth.init()
@@ -207,6 +208,8 @@ if('serviceWorker' in navigator){
 <link rel="stylesheet" href="css/bdoc-imageryfix.css?v=p233">
 <link rel="stylesheet" href="css/bdoc-p234-wave2.css?v=p234">
 <link rel="stylesheet" href="css/bdoc-platforms.css?v=p235">
+<link rel="stylesheet" href="css/bdoc-p236-sexify.css?v=p236">
+<link rel="stylesheet" href="css/bdoc-isr.css?v=p236">
 <link rel="stylesheet" href="css/bdoc-glass.css?v=p75">
 <link rel="stylesheet" href="css/bdoc-p154.css?v=p175">
 <link rel="stylesheet" href="css/bdoc-p158f.css?v=p158f">
@@ -458,7 +461,7 @@ if('serviceWorker' in navigator){
 </div>
 <!-- TOPBAR -->
 <div class="tb">
-<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p235</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
+<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p236</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
 <!-- MENU BAR (Google Earth-style) -->
 <div class="menu-bar" id="menuBar">
 <div class="menu-item">
@@ -2900,7 +2903,7 @@ function initMobile(){
   // The phone card shows the count of active NWS alerts instead (public, no key).
   // js/bdoc-lite.js fills #mob-nws on DOMContentLoaded (it loads after this runs).
 }
-function closeMobOv(){const o=document.getElementById('mob-ov');o.style.transition='opacity .3s';o.style.opacity='0';setTimeout(()=>{o.remove();if(window._bdocOnboardAfterGate){window._bdocOnboardAfterGate=false;try{bdocStartOnboarding()  if(typeof maybeShowBdocWelcome==='function')setTimeout(maybeShowBdocWelcome,900);}catch(_){}}},300)}
+function closeMobOv(){const o=document.getElementById('mob-ov');o.style.transition='opacity .3s';o.style.opacity='0';setTimeout(()=>{o.remove();if(window._bdocOnboardAfterGate){window._bdocOnboardAfterGate=false;try{bdocStartOnboarding()}catch(_){}}if(typeof maybeShowBdocWelcome==='function')setTimeout(maybeShowBdocWelcome,900);},300)}
 function shareBdoc(){if(navigator.share){navigator.share({title:'KITSUNE BDOC',text:'Open on desktop:',url:location.href}).catch(()=>{})}else{navigator.clipboard.writeText(location.href).then(()=>{const b=document.getElementById('liteShareBtn')||document.querySelector('.mo-bs');if(b){b.textContent='\u2713 LINK COPIED';b.style.color='var(--gn)'}}).catch(()=>{prompt('Copy this link:',location.href)})}}
 // Phase 5A (2026-05-04): first-load welcome card. Dismissed value remembered in localStorage.
 function dismissBdocWelcome(remember){
@@ -3299,6 +3302,12 @@ function bdocPlayScanner(feedUrl,name){
 }
 // Phase 5C (2026-05-04): Changelog popup wired to top-bar BUILD pill — deploy verification at a glance.
 const _BDOC_CHANGELOG=[
+  {ver:'p236 (2026-12-07) — NIGHT OPS: TELEMETRY + SILENT-KILLER FIX',items:[
+    'Fixed a silent boot-killer: one malformed startup script was quietly disabling live features (crisis-zone flights, analytics ack, friends) on every device, every load — now repaired and a permanent syntax watchdog test added so it cannot ship again',
+    'New ISR corner telemetry: ZULU mission clock, live cursor position in both decimal and degree-minute-second form, camera altitude and heading readout, and edge coordinate rulers that read real longitude/latitude as measuring instruments under the cursor',
+    'Instrument polish: threat dial slimmed to machined line-work, compass rose de-golded to neutral gunmetal, status dots desaturated, amber-themed scrollbars and keyboard focus rings, and the welcome card will never stack over the boot sequence again',
+    'iPad/tablet builds gain the telemetry rails automatically; phones keep the clean deck (space discipline), and low-power devices drop decorative rulers only'
+  ]},
   {ver:'p235 (2026-12-06) — PLATFORM ADAPTIVITY PASS',items:[
     'Device recognition: BDOC now identifies iPhone vs iPad vs Android phone vs Android tablet vs desktop at load and adapts layout density, hit-target size, and interaction model to the platform',
     'iPad/tablet tier: desktop-grade two-rail layout with 44px finger-sized controls, hover-free press feedback, and expanded panel spacing tuned for 10-foot viewing',

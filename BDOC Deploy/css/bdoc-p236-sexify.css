@@ -1,0 +1,56 @@
+/* ═══════════════════════════════════════════════════════════════════
+   BDOC p236 SEXIFY LAYER — kill-the-kitisch pass
+   Presentation-only. Threat-band COLORS remain JS-owned (#gtaLevel et al).
+   Targets: fitness-ring dial, compass gloss, status-chroma bleed,
+   welcome/splash overlap discipline.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── THREAT DIAL: instrument, not fitness ring ────────────────────── */
+#gtaRing { stroke-width: 3.2; }
+#gtaRing circle { stroke-width: 2.4; opacity: 0.85; }
+#gtaArc { filter: none; }                     /* no glow residue */
+#bdoc-gta-score, #gtaScore {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+/* wedge the numeral size down one notch so the dial reads machined */
+#bdoc-gta-chip gtaScoreWrap, #gtaWrap > div:first-child { line-height: 1; }
+
+/* ── COMPASS ROSE: line-work instrument ───────────────────────────── */
+#nav-widget, #nw-compass {
+  box-shadow: none !important;
+  border-color: rgba(255,255,255,0.08) !important;
+}
+#nw-compass svg *[fill^="#E8B349"], #nw-compass svg *[fill^="#e8b349"] {
+  fill: #8E99A5 !important;                    /* de-gold the rose housing */
+}
+#nw-compass svg *[stroke^="#E8B349"], #nw-compass svg *[stroke^="#e8b349"] {
+  stroke: #77828E !important;
+}
+#nav-widget button, #nav-widget .nw-btn {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── STATUS CHROMA BLEED: desaturate off-brand greens/reds ────────── */
+.online-dot, .live-dot, #camLiveDot { filter: saturate(0.72) brightness(0.94); }
+.hazchip { color: #8F7A45; border-color: rgba(232,179,73,0.26); }
+.hazchip:hover { color: #E8B349; }
+
+/* ── MODAL DISCIPLINE: never two captains ─────────────────────────── */
+#welcomeSplash ~ #bdocWelcome, #bdocOnboard ~ #bdocWelcome {
+  display: none;                               /* shown by sequencer only */
+}
+
+/* ── MICRO-BEAUTY: scrollbar + selection house-training ───────────── */
+::-webkit-scrollbar-thumb {
+  background: rgba(232,179,73,0.18);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(232,179,73,0.32); }
+::selection { background: rgba(232,179,73,0.28); color: #FFF8EC; }
+
+/* ── crisp focus rings (keyboard paths) ───────────────────────────── */
+button:focus-visible, [role="button"]:focus-visible, input:focus-visible {
+  outline: 1px solid rgba(232,179,73,0.65);
+  outline-offset: 1px;
+}

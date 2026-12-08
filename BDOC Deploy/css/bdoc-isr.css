@@ -1,0 +1,105 @@
+/* ═══════════════════════════════════════════════════════════════════
+   BDOC ISR TELEMETRY STYLES (p236) — hairline, scrim, matte mono
+   ═══════════════════════════════════════════════════════════════════ */
+.isr-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 88;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+/* ── TL mission clock ── */
+.isr-tl {
+  position: absolute;
+  top: 58px;            /* under the 48px .tb bar — never collides */
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 12px;
+  background: rgba(6, 9, 13, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 2px;
+  letter-spacing: 0.14em;
+  font-size: 10px;
+  color: #C9D3DD;
+  font-variant-numeric: tabular-nums;
+}
+.isr-tl-z  { color: #E8B349; font-size: 9px; }
+.isr-tl-clock { color: #EFF3F7; font-weight: 600; }
+.isr-tl-date { color: #7E8A96; font-size: 9px; }
+
+/* ── BL cursor readout ── */
+.isr-bl {
+  position: absolute;
+  left: 12px;
+  bottom: 86px;         /* clears the stacked bottom tickers (~60px) */
+  padding: 6px 10px;
+  background: rgba(6, 9, 13, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 2px;
+  min-width: 236px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: #B9C4CF;
+  font-variant-numeric: tabular-nums;
+}
+.isr-row { display: flex; gap: 10px; line-height: 1.7; justify-content: space-between; }
+.isr-k { color: #E8B349; font-size: 8px; letter-spacing: 0.18em; opacity: 0.9; }
+.isr-v { color: #DDE5EC; text-align: right; }
+.isr-dim { color: #5B6672; }
+
+/* ── edge rulers ── */
+.isr-ruler {
+  position: absolute;
+  background-image: repeating-linear-gradient(
+    to right,
+    rgba(255, 255, 255, 0.22) 0 1px,
+    transparent 1px 40px
+  );
+  opacity: 0.5;
+}
+.isr-ruler-b {
+  left: 0; right: 0; bottom: 66px;
+  height: 7px;
+}
+.isr-ruler-l {
+  top: 0; bottom: 0; left: 0;
+  width: 7px;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.22) 0 1px,
+    transparent 1px 40px
+  );
+}
+.isr-ruler-val {
+  position: absolute;
+  background: rgba(6, 9, 13, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  color: #AEB9C4;
+  font-size: 9px;
+  padding: 1px 6px;
+  border-radius: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.isr-ruler-b .isr-ruler-val { bottom: 9px; left: 50%; transform: translateX(-50%); }
+.isr-ruler-l .isr-ruler-val { left: 10px; top: 50%; transform: translateY(-50%) rotate(-90deg); }
+
+/* ── collisions & device discipline ── */
+.isr-ruler-l ~ .isr-bl { left: 14px; }
+/* rails own their lanes: telemetry ghosts while LP/RP open (z under rails by design) */
+html:has(.lp:not(.shut)) .isr-bl,
+html:has(.lp:not(.shut)) .isr-ruler-l,
+html:has(.rp:not(.shut)) .isr-bl {
+  opacity: 0;
+  transition: opacity .18s ease-out;
+}
+.isr-bl, .isr-ruler-l { transition: opacity .18s ease-out; }
+body.bp-shut .isr-bl { bottom: 86px; }
+@media (max-width: 767px) {
+  .isr-root { display: none; }
+}
+html.tier-low .isr-ruler { display: none; }   /* weakest devices skip decor */
+.isr-tl, .isr-bl { backdrop-filter: none; }    /* rule: no blur over globe */
