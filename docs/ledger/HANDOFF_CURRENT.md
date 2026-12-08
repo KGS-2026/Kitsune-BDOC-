@@ -6,7 +6,12 @@ _Established 2026-12-05 by Empire Sanitization Directive. Previous location: `BD
 
 
 
+
 ## 1. WHERE WE LEFT OFF
+
+### Hermes — p239 RIGHT-CLICK RESURRECTION (2026-12-08 ~06:15Z) — SHIPPED
+- 25-LIST BUG #1/#12/#13 ROOT CAUSE FOUND & FIXED: a stylesheet rule (!important) beat showCtxMenu’s inline left/top — #battle-ctx computed left stayed -9999px while class .show landed; menu 100% invisible on every platform. Fix: ctxEl.style.setProperty(left/top,…,'important') in showCtxMenu. RUNTIME PROOF (synthetic right-click → Cesium handler → menu @602,225 → ⭐ Add To Watchlist click → localStorage watch store GREW w/ MGRS-tagged loc entry; Escape closes; 0 pageerrors). Menu holds 34 items (Delete This Marker/Edit Note/Copy Grid/Share/Veg Scan/Fly-To...). Unlocks deletion-family flows for users; #13 item+ownership code path present (BDOCUndo.owns gating seen). tests/ctx-position-p239.test.js watchdog. Suite 1574/0.
+
 
 ### Hermes — p238 MODAL UNITY (2026-12-08 ~06:20Z) — SHIPPED
 - Timed modal-sampling matrix (4 profiles × 12 snaps) exposed 2 real seams: (1) desk WITH bdoc_onboard_done, fresh otherwise → welcome card + bdocFirstRun weather card STACKED at center (both armed off the same boot moment); (2) phone gate: weather card popped OVER the open mob-ov gate — p159e visibility list checked non-existent id 'mo' (real id: mob-ov). Fixes: real id swap + welcome DEFERS while bdoc_first_run_complete_v1/bdoc_skip_first_run unset (p70 contract honored: weather card owns virgin profile; welcome greets after). Regression (post-fix): desk DONE → single bdocFirstRun; phone DONE → gate alone. tests/modal-precedence-p238.test.js (3 contracts). Suite 1573/0. NOTE: 3 first-run dialogs (onboard/welcome/firstRun) still exist as separate engines — sequencing now contract-solid; PHYSICAL unification into one component remains a daylight refactor candidate, not urgent.

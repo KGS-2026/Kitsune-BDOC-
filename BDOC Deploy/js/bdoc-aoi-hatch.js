@@ -42,9 +42,9 @@
     g.lineWidth = 3;
     g.strokeStyle = 'rgba(218,54,51,0.80)';
     [0.55, 0.85].forEach(function (f) { g.beginPath(); g.arc(0, 0, R * f, 0, 7); g.stroke(); });
-    g.lineWidth = 5;
-    g.strokeStyle = 'rgba(255,255,255,0.92)';
-    g.setLineDash([26, 16]);
+    g.lineWidth = 6;
+    g.strokeStyle = 'rgba(255,255,255,0.96)';
+    g.setLineDash([34, 18]);
     g.beginPath(); g.arc(0, 0, R, 0, 7); g.stroke();
     g.setLineDash([]);
     g.fillStyle = 'rgba(218,54,51,0.95)';
@@ -52,10 +52,17 @@
     g.strokeStyle = 'rgba(255,255,255,0.9)';
     g.lineWidth = 2;
     g.beginPath(); g.arc(0, 0, 12, 0, 7); g.stroke();
-    g.font = '600 30px "IBM Plex Mono", monospace';
+    g.font = '600 32px "IBM Plex Mono", monospace';
     g.textAlign = 'center';
-    g.fillStyle = 'rgba(255,236,220,0.95)';
-    g.fillText('◤ AOR · ' + name.toUpperCase() + ' ◢', 0, -R + 58);
+    var cap = '◤ AOR · ' + name.toUpperCase() + ' ◢';
+    var w = g.measureText(cap).width + 44;
+    g.fillStyle = 'rgba(8,10,14,0.82)';
+    g.fillRect(-w / 2, -R + 24, w, 54);
+    g.strokeStyle = 'rgba(218,54,51,0.85)';
+    g.lineWidth = 2;
+    g.strokeRect(-w / 2, -R + 24, w, 54);
+    g.fillStyle = 'rgba(255,236,220,0.97)';
+    g.fillText(cap, 0, -R + 62);
     CACHE[name] = c;
     return c;
   }
