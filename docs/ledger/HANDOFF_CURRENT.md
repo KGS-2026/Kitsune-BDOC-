@@ -5,6 +5,10 @@ _Established 2026-12-05 by Empire Sanitization Directive. Previous location: `BD
 
 ## 1. WHERE WE LEFT OFF
 
+### Hermes — p235 PLATFORM ADAPTIVITY PASS (2026-12-06) — SHIPPED main overnight
+- bdoc-device.js classifier: iPhone/iPad(+modern macOS-UA quirk)/Android phone+tablet/desktop → <html> classes plat-*/dev-*/tier-* + window.BDOC_DEVICE; bdoc-platforms.css: tablet 44px targets+hovers mirrored to :active+hit-slop chips, phone sheet refinement+safe-area env() insets+overflow hardening, tier-gated first canon animations (sheet-rise stagger, press-scale, live-dot breath), tier-low/reduced-motion strips all motion. Welcome race fix (mob-ov display-check + phone defer + closeMobOv re-hook) kills the double-stack Travon saw. Vision+emulation proof: 5 profiles classify right, zero pageerrors, hScroll gone, welcome race closed (REG_*.png, PLATFORM_*.png). Suite 1567/0. NEXT (waves): modal sequencing on tablet-first-run welcome (timer played conservative: wel none on tablet first visit — investigate in wave 2.1), gestures (pinch-camera, 2-finger), interactive iPad extras per BDOC_DEVICE.tier.
+
+
 ### Hermes — p234 WAVE-2 MISSION-CHROME PASS (2026-12-05) — SHIPPED main, verif pending prod flip
 - Merger roll-up: imagery-fix-p1 (borders复活/vector-dark/glare clamp/corner credits) + hud-skin-p1 (board glass) INTO main, then chrome wave: crisis rows -> hairline ledger (no boxed cards), boot CTAs -> amber-outline matte (gold slabs DEAD), Tracker -> tinted outline, nav-widget flattened, .cesium-viewer-bottom hidden (credit stamp owns it now), tabular-nums law, panel glass rolled to #lp/.rp, shadow diet. Vector-dark separation: land #1E2A38, coast a.88, states a.52; js bumped p233->p234. Suite 1567/0. Vision re-grade 52%->76%; wave-2.1 residuals: threat-gauge->readout row, modal sequencing (welcome REPLACES splash), accent desat pass, compass linework final, Tracker mute 2nd.
 

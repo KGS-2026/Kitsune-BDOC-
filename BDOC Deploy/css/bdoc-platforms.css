@@ -1,0 +1,126 @@
+/* ═══════════════════════════════════════════════════════════════════
+   BDOC PLATFORM SHEET (p235) — requires classes from js/bdoc-device.js
+   Doctrine: identical brand DNA on every device; LAYOUT DENSITY and
+   INTERACTION budget adapt to the platform. Hover is a desktop luxury.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── UNIVERSAL TOUCH POLISH ───────────────────────────────────────── */
+.touch {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+.touch button, .touch .bm-btn, .touch .hazchip, .touch a {
+  touch-action: manipulation;
+}
+
+/* ── SAFE AREA (notch / home-indicator / PWA chrome) ─────────────── */
+.safearea #tb, .safearea .tb,
+.safearea .etb {
+  padding-left: max(env(safe-area-inset-left), 8px);
+  padding-right: max(env(safe-area-inset-right), 8px);
+}
+.safearea #tb, .safearea .tb { padding-top: max(env(safe-area-inset-top), 4px); }
+.safearea .etb { padding-bottom: max(env(safe-area-inset-bottom), 8px); }
+.safearea .rp { padding-bottom: env(safe-area-inset-bottom); }
+
+/* ═══ TABLET (iPad / Android slate): desktop layout, finger budget ══ */
+.plat-tablet .lp { width: 264px; }
+.plat-tablet .bm-btn, .plat-tablet .hazchip,
+.plat-tablet .lp-b button, .plat-tablet .rp-b button,
+.plat-tablet .etb button, .plat-tablet #tb button {
+  min-height: 44px;
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+.plat-tablet .hazchip, .plat-tablet .bm-btn { position: relative; }
+.plat-tablet .hazchip::before {   /* invisible hit-slop around small chips */
+  content: '';
+  position: absolute;
+  inset: -9px -7px;
+}
+/* hover independence — every hover pairing gets an :active mirror */
+.plat-tablet .bm-btn:active {
+  background: rgba(255,255,255,0.10);
+  border-left-color: rgba(232,179,73,0.85);
+}
+.plat-tablet .hazchip:active { color: #E8B349; border-color: rgba(232,179,73,0.75); }
+.plat-tablet .lp-t, .plat-tablet .rp-t { font-size: 12px; }  /* 11px titles +1 for viewing distance */
+
+/* ═══ PHONE: single command deck (sheets exist in core css) ════════ */
+.plat-phone .lp {
+  bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+  border-radius: 10px 10px 0 0;
+  max-height: 42vh;
+  max-height: 42svh;
+  box-shadow: 0 -8px 32px rgba(0,0,0,0.45);
+}
+.plat-phone .rp {
+  height: 58vh;
+  height: 58svh;
+  border-radius: 10px 10px 0 0;
+}
+/* grip pill affordance on the AI sheet */
+.plat-phone .rp::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 44px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255,255,255,0.18);
+}
+.plat-phone .crisis-list .bm-btn { min-height: 46px; }
+.plat-phone .bm-btn, .plat-phone .hazchip {
+  min-height: 40px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+/* ═══ TIER-GATED MOTION (canon A4 panel-stagger + tactile feedback) ═ */
+@keyframes bdocSheetRise {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+html.motion-ok .lp:not(.shut),
+html.motion-ok .rp:not(.shut) {
+  animation: bdocSheetRise .34s cubic-bezier(.2,.8,.2,1) backwards;
+}
+html.motion-ok .lp:not(.shut) { animation-delay: .05s; }
+html.motion-ok .rp:not(.shut) { animation-delay: .17s; }
+html.motion-ok .bm-btn:active,
+html.motion-ok .hazchip:active { transform: scale(0.96); }
+
+/* live-status breathing (canon A6-lite: opacity only, no repaint storms) */
+@keyframes bdocLiveBreath {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.55; }
+}
+html.motion-ok #camLiveDot,
+html.motion-ok .online-dot,
+html.motion-ok .live-dot {
+  animation: bdocLiveBreath 3.2s ease-in-out infinite;
+}
+
+/* LOW TIER / REDUCED MOTION — strip everything nonessential */
+html:not(.motion-ok) *,
+html.tier-low * {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+/* ── PHONE HARDENING (p235 vision-QA defects) ─────────────────────── */
+html.plat-phone body { overflow-x: hidden; }
+html.plat-phone .etb, html.plat-phone .ticker,
+html.plat-phone [class*="ticker"], html.plat-phone [class*="feedbar"] {
+  max-width: 100vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.plat-phone .bdoc-gta-chip, html.plat-phone #gtaChip,
+html.plat-phone [class*="threat"][class*="chip"], html.plat-phone [id*="gtaWidget"] {
+  max-width: calc(100vw - 20px);
+}
