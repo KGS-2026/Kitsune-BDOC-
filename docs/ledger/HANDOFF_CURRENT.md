@@ -5,7 +5,12 @@ _Established 2026-12-05 by Empire Sanitization Directive. Previous location: `BD
 
 
 
+
 ## 1. WHERE WE LEFT OFF
+
+### Hermes — p238 MODAL UNITY (2026-12-08 ~06:20Z) — SHIPPED
+- Timed modal-sampling matrix (4 profiles × 12 snaps) exposed 2 real seams: (1) desk WITH bdoc_onboard_done, fresh otherwise → welcome card + bdocFirstRun weather card STACKED at center (both armed off the same boot moment); (2) phone gate: weather card popped OVER the open mob-ov gate — p159e visibility list checked non-existent id 'mo' (real id: mob-ov). Fixes: real id swap + welcome DEFERS while bdoc_first_run_complete_v1/bdoc_skip_first_run unset (p70 contract honored: weather card owns virgin profile; welcome greets after). Regression (post-fix): desk DONE → single bdocFirstRun; phone DONE → gate alone. tests/modal-precedence-p238.test.js (3 contracts). Suite 1573/0. NOTE: 3 first-run dialogs (onboard/welcome/firstRun) still exist as separate engines — sequencing now contract-solid; PHYSICAL unification into one component remains a daylight refactor candidate, not urgent.
+
 
 ### Hermes — p237 NIGHT OPS 2 (2026-12-08 ~05:40Z) — SHIPPED + THE BIG FINDING
 - **★ LOAD-BEARING ENGINEERING TRUTH:** in this build the Cesium **Entity API is a SILENT NO-OP RENDERER** (pixel-diff proof: fixed-px test billboard via V.entities = 0 px; same content via scene.primitives BillboardCollection = 143k px). Everything visible (aircraft etc.) already rides primitives. **DOCTRINE: every future map organ = PRIMITIVES ONLY.** (Suspected root of historic ghost-bug classes: entity-built layers behaving dead/randomly.) Investigate the actual suppression (fused-layers dataSourceDisplay suspension?) in a daylight wave — huge simplification potential if Entity path is retired/appropriated.
