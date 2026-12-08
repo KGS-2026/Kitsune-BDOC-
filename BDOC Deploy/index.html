@@ -120,7 +120,7 @@
 <script src="js/bdoc-device.js?v=p235"></script>
 <script src="js/bdoc-isr.js?v=p236" defer></script>
 <script src="js/bdoc-pulse.js?v=p237" defer></script>
-<script src="js/bdoc-aoi-hatch.js?v=p237" defer></script>
+<script src="js/bdoc-aoi-hatch.js?v=p239" defer></script>
 <script>
 // Capture deep-link params at the EARLIEST point and PERSIST across reloads.
 // Two things wipe live location.search before our handler runs: (1) BDOC_Auth.init()
@@ -3308,6 +3308,11 @@ function bdocPlayScanner(feedUrl,name){
 }
 // Phase 5C (2026-05-04): Changelog popup wired to top-bar BUILD pill — deploy verification at a glance.
 const _BDOC_CHANGELOG=[
+  {ver:'p240 (2026-12-08) — PLATE POLISH + CACHE RITUAL',items:[
+    'AOR plate refined: heavier command-ring dashes, softer hatch alpha for layer legibility, banner treatments iterated — disc reads cleaner over stacked intel layers',
+    'Asset-cache ritual restored: the plate module version pin jumped with its code, guaranteeing every device pulls the freshest plate artwork (stale-canvas edge case sealed)',
+    'Night patrol documentation: competitor recon ledger + engineering-truth doctrine memo filed for the morning review',
+  ]},
   {ver:'p239 (2026-12-08) — RIGHT-CLICK RESURRECTION',items:[
     'Found and killed a silent menu-positioning bug: a stylesheet rule was overpowering the app’s own coordinates, parking the entire right-click command menu off-screen — right-click actions now appear where you click, every time',
     'Runtime-proven end to end: right-click opens the 34-item command menu, and ⭐ Add To Watchlist immediately writes the MGRS-tagged location into your watchlist store',

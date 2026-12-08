@@ -55,14 +55,15 @@
     g.font = '600 32px "IBM Plex Mono", monospace';
     g.textAlign = 'center';
     var cap = '◤ AOR · ' + name.toUpperCase() + ' ◢';
-    var w = g.measureText(cap).width + 44;
-    g.fillStyle = 'rgba(8,10,14,0.82)';
-    g.fillRect(-w / 2, -R + 24, w, 54);
-    g.strokeStyle = 'rgba(218,54,51,0.85)';
-    g.lineWidth = 2;
-    g.strokeRect(-w / 2, -R + 24, w, 54);
-    g.fillStyle = 'rgba(255,236,220,0.97)';
-    g.fillText(cap, 0, -R + 62);
+    var w = g.measureText(cap).width + 56;
+    var by = R - 96;                        /* bottom banner — classic plate chrome */
+    g.fillStyle = 'rgba(5,7,10,0.94)';
+    g.fillRect(-w / 2, by, w, 62);
+    g.strokeStyle = 'rgba(232,179,73,0.95)';
+    g.lineWidth = 3;
+    g.strokeRect(-w / 2, by, w, 62);
+    g.fillStyle = '#FFE9C4';
+    g.fillText(cap, 0, by + 44);
     CACHE[name] = c;
     return c;
   }

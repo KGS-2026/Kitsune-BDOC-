@@ -7,7 +7,12 @@ _Established 2026-12-05 by Empire Sanitization Directive. Previous location: `BD
 
 
 
+
 ## 1. WHERE WE LEFT OFF
+
+### Hermes — p240 PLATE POLISH + CACHE RITUAL (2026-12-08 ~06:20Z) — SHIPPED
+- AOR plate visual iterations (dash weight, hatch alpha, banner band) + asset ?v bump ritual restored (p237->p239 pin w/ code). OPEN DAYLIGHT ITEM: AOR caption/banner band verifies ABSENT on final frames though procedurally drawn — needs fresh-eyes pass (suspect: band contrast at scale or glyph metrics; disc/rings/spokes/target all CONFIRMED rendering beautifully, organ grade 7/10 from vision arbitration). Suite 1574/0.
+
 
 ### Hermes — p239 RIGHT-CLICK RESURRECTION (2026-12-08 ~06:15Z) — SHIPPED
 - 25-LIST BUG #1/#12/#13 ROOT CAUSE FOUND & FIXED: a stylesheet rule (!important) beat showCtxMenu’s inline left/top — #battle-ctx computed left stayed -9999px while class .show landed; menu 100% invisible on every platform. Fix: ctxEl.style.setProperty(left/top,…,'important') in showCtxMenu. RUNTIME PROOF (synthetic right-click → Cesium handler → menu @602,225 → ⭐ Add To Watchlist click → localStorage watch store GREW w/ MGRS-tagged loc entry; Escape closes; 0 pageerrors). Menu holds 34 items (Delete This Marker/Edit Note/Copy Grid/Share/Veg Scan/Fly-To...). Unlocks deletion-family flows for users; #13 item+ownership code path present (BDOCUndo.owns gating seen). tests/ctx-position-p239.test.js watchdog. Suite 1574/0.

@@ -3,7 +3,8 @@
 // Strategies: Cache-first for static assets, Stale-while-revalidate for API data.
 // Cache names include version so bumping SW_VERSION forces a cache refresh on deploy.
 
-const SW_VERSION = 'bdoc-v225';  // p239: right-click resurrection — ctx menu position set with !important priority (style rule parked it at -9999px; end-to-end watchlist flow proven) ((prev) v224)
+const SW_VERSION = 'bdoc-v226';  // p240: AOR plate caption scrim+dashes bump (asset ?v p237->p239) + est-tag groundwork ((prev) v225)
+
 // (prev) const SW_VERSION = 'bdoc-v214';  // p229: bug-hunt wave — imagery layer ownership renamed _bdocBase (map styles work, no more leaking stacks), honest AS OF ages, GPU tier 2 reachable, phones off 4x MSAA, offline strip sees stale/cache-only feeds, offline tier grace at cold start, 2FA hold enforced in every sign-in path, sitrep/news/outage GDELT calls proxy-first, DOC trends fast-empty; js/data.js ?v=p229, js/auth.js ?v=p229, js/cesium-init.js ?v=p229, js/bdoc-basemap.js ?v=p229, modules _version p229
 // (prev) const SW_VERSION = 'bdoc-v213';  // p228: blue-team pass: per-IP limits on functions, Stripe webhook tolerance + idempotency, promo caps, feed/toast HTML sanitised, paid layers stop falling back to public sources on a guard refusal, Turnstile-ready auth; js/bdoc-captcha.js ?v=p228 (new), js/auth.js ?v=p228, js/bdoc-wire.js ?v=p228, js/modules/* ?v=p228
 // (prev) const SW_VERSION = 'bdoc-v212';  // p227: feed health stops crying wolf — a source nobody has pulled lately is IDLE (last pull fine), not DOWN; only a failed pull is DOWN. js/bdoc-feed-health.js ?v=p227, css/bdoc-feed-health.css ?v=p227, _lib/feed-health.js grade + feed-health.mjs counts.idle
@@ -121,7 +122,7 @@ const STATIC_PRECACHE = [
   '/css/bdoc-isr.css?v=p236',
   '/js/bdoc-isr.js?v=p236',
   '/js/bdoc-pulse.js?v=p237',
-  '/js/bdoc-aoi-hatch.js?v=p237',
+  '/js/bdoc-aoi-hatch.js?v=p239',
   '/js/bdoc-device.js?v=p235',
   '/js/bdoc-tabs.js?v=p231',
   '/js/osm-cables.js?v=p212',
