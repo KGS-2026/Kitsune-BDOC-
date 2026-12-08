@@ -4,7 +4,16 @@ _Established 2026-12-05 by Empire Sanitization Directive. Previous location: `BD
 **Ground truth @ regen time:** prod BUILD p232 · SW bdoc-v217 · main `43e35e2` · suite 1567/0 (run 2026-12-05) · GH Actions on push → Netlify ~60–90 s.
 
 
+
 ## 1. WHERE WE LEFT OFF
+
+### Hermes — p237 NIGHT OPS 2 (2026-12-08 ~05:40Z) — SHIPPED + THE BIG FINDING
+- **★ LOAD-BEARING ENGINEERING TRUTH:** in this build the Cesium **Entity API is a SILENT NO-OP RENDERER** (pixel-diff proof: fixed-px test billboard via V.entities = 0 px; same content via scene.primitives BillboardCollection = 143k px). Everything visible (aircraft etc.) already rides primitives. **DOCTRINE: every future map organ = PRIMITIVES ONLY.** (Suspected root of historic ghost-bug classes: entity-built layers behaving dead/randomly.) Investigate the actual suppression (fused-layers dataSourceDisplay suspension?) in a daylight wave — huge simplification potential if Entity path is retired/appropriated.
+- SHIPPED: bdoc-aoi-hatch.js REV3 — Crisis AOR plate via dedicated BillboardCollection + manual metres→px scaling (camera.changed + 1.5s safety): red hatch disc, concentric rings, spokes, dashed command ring, AOR caption. Pixel-verified visible over Ukraine (VISION CONFIRMED). Cosmetic follow-ups queued: caption/dash legibility at 2.5Mm zoom, per-zone plate tint.
+- SHIPPED: bdoc-pulse.js — LIVE PULSE top-bar TRACKS counter (V.entities.values.length as scene-truth proxy; 4s tick, amber flash on change; .tb-r chip). Vision-verified "240 TRACKS" beside 36 FEEDS.
+- COMPETITOR RECON (docs/design-refs/COMPETITOR_RECON_2026-12.md): ArgosAtlas borrows ranked (estimate-honesty tags, OFAC matcher, frontline teeth, instability index, ATC audio←=25-list#17), Palantir=marketing language only, S2=topics-in-play+freakout-score candidates.
+- Suite 1570/0 (2 new inline-syntax watchdogs live). Prod verify below.
+
 
 ### Hermes — p236 NIGHT OPS (2026-12-07 ~05:15Z) — SHIPPED
 - NIGHT CRAWL findings: 49 fn health (38 alive; gdacs 502=upstream transient w/ correct no-store guard; perenual+ip2location 500=env keys BLOCKER-list; 4 unreferenced proxies logged-only). Static sweep: intervals/json defended (false positives), cam-wall timers managed. 25-bug list rescan: ctx-menu watchlist/delete plumbing EXISTS (runtime re-verify queued).
