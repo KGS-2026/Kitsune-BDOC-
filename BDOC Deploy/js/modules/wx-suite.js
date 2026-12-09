@@ -225,6 +225,14 @@
     var prov = await Cs.SingleTileImageryProvider.fromUrl(url, { rectangle: Cs.Rectangle.fromDegrees(box[0], box[1], box[2], box[3]) });
     var layer = viewer().imageryLayers.addImageryProvider(prov);
     layer.alpha = 0; layer._isBDOCWeather = true;
+    // p243 NO-DATA CHROMA-KEY: past-radar frames export as OPAQUE 3-channel pngs whose
+    // no-data is near-white (253,253,253) — draping one of those over the CONUS box at
+    // 0.75 alpha milked the entire rectangle (edges -127W/-65E over open ocean, 21-51N
+    // into Canada): the "square around the United States". Key the white out.
+    try{
+      layer.colorToAlpha = new Cs.Color(253/255, 253/255, 253/255, 1);
+      layer.colorToAlphaThreshold = 0.08;
+    }catch(_){}
     return layer;
   }
 

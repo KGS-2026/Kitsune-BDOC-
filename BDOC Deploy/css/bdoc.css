@@ -599,6 +599,10 @@ input,select,textarea{font-size:16px!important}
 /* ═══ NAVIGATION WIDGET (Tactical HUD) ═══ */
 #nav-widget{position:fixed;right:calc(var(--rw) + 12px);bottom:64px;z-index:90;display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0.75;transition:opacity 0.3s,right 0.3s;user-select:none;filter:drop-shadow(0 2px 12px rgba(0,0,0,0.5))}
 #nav-widget:hover{opacity:1}
+/* p243 F5 (p242 harvest): at mid-zoom the bare compass column washes out over
+   the bright globe limb (legibility, 1440x900) — the widget now carries its
+   own instrument scrim so buttons keep contrast over any basemap. */
+#nav-widget{padding:10px;border-radius:12px;background:linear-gradient(180deg,rgba(4,6,11,0.72),rgba(4,6,11,0.88));box-shadow:0 4px 24px rgba(0,0,0,0.5),inset 0 0 0 1px rgba(255,255,255,0.06)}
 #nav-widget.rp-closed{right:12px}
 /* Compass ring */
 #nw-compass{position:relative;width:94px;height:94px;cursor:grab}

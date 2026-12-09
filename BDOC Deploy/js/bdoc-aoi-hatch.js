@@ -1,17 +1,25 @@
 /* ═══════════════════════════════════════════════════════════════════
-   BDOC CRISIS AOR PLATE (p237 rev3, FINAL ROUTE)
+   BDOC CRISIS AOR PLATE (p237 rev4, p243 WORLD-VIEW FLOOR)
    FORENSIC RESULT (night 2026-12-08): this build does not render via
    the Cesium Entity API (even fixed-pixel test billboards are silent)
    while raw scene.primitives render perfectly (pixel-proofed). The
    plate therefore lives on a dedicated BillboardCollection with manual
    metres→pixels scaling on camera change. Same for every future map
    organ: PRIMITIVES ONLY (note for all future organ work).
+
+   p243 (F2, p242 harvest): the metre-fixed fit meant zooming out to
+   world view (flyHome, ~18 000 km) shrank the plate toward sub-pixel
+   — the AOR read as if it had vanished the moment an operator pulled
+   back (CONFIRMED p240 + p242 sweeps). fit() now enforces a minimum
+   on-screen diameter (MINPX px) so the plate ring stays readable at
+   any altitude; the ceiling (40x) still governs deep zoom-ins.
    ═══════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
   var BC = null, CUR = null, CACHE = {};
   var PHYS = 0;                       // physical plate size in metres
   var POS = null;                     // Cartesian3
+  var MINPX = 132;                    // p243: min on-screen plate diameter (px)
 
   function plate(name) {
     if (CACHE[name]) return CACHE[name];
@@ -89,7 +97,8 @@
     fit();
   }
 
-  /* metres → billboard px-scale: size_px = PHYS / (2*d*tan(fov/2)/H_canvas) */
+  /* metres → billboard px-scale: size_px = PHYS / (2*d*tan(fov/2)/H_canvas),
+     floored at MINPX so the plate never collapses at world view (p243 F2). */
   function fit() {
     if (!CUR || !POS || !window.V) return;
     try {
@@ -99,6 +108,7 @@
       var fov = cam.frustum.fovy || cam.frustum.fov || Cesium.Math.toRadians(60);
       var mpix = 2 * d * Math.tan(fov / 2) / V.canvas.clientHeight;
       var px = PHYS / mpix;
+      if (px < MINPX) px = MINPX;              // p243 F2: readable at 18 000 km
       CUR.scale = Math.min(px / 640, 40);       // 640 = canvas source px
     } catch (e) {}
   }
