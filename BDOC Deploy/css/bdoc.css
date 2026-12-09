@@ -1387,3 +1387,13 @@ button.bm-btn[onclick*="bdocNearMe"]:hover{
   /* keep LOGIN/profile reachable: right cluster doesn't collapse */
   .tb-r{margin-left:auto}
 }
+/* ═══ P242 FIX BATCH ═══ */
+/* Crisis hotzone rows: long titles crushed against their readiness score
+   ("Red Sea / Bab el-Mandeb4/5"). Uniform gutter, no markup change. */
+.crisis-list .bm-btn{gap:8px}
+.crisis-list .bm-btn span:last-child{flex:0 0 auto}
+/* Bottom crawl: let the scroll lane clear the draggable GTA widget
+   (~210px footprint bottom-left); desktop-only, phones keep full width. */
+@media (min-width:1025px){
+  #bdocTickerScroll{padding-left:216px}
+}
