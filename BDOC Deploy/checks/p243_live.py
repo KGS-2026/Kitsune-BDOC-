@@ -42,10 +42,15 @@ def parse_key(pg, code):
         RES.setdefault("ev_errs", []).append(str(e)[:120]); save()
         return None
 
-BB = ("(function(){var pr=V.scene.primitives,f=[],fovy=(V.camera.frustum.fovy||(V.camera.frustum.fov||0))*180/Math.PI;"
-      "for(var i=0;i<pr.length;i++){var pm=pr.get(i);if(!(pm instanceof Cesium.BillboardCollection))continue;"
-      "for(var j=0;j<pm.length;j++){var bb=pm.get(j),im=bb.image;"
-      "f.push([bb.show,+(+bb.scale).toFixed(4),(im&&im.width)||0,(im&&im.height)||0])}}"
+# prod Cesium is a MINIFIED bundle — constructor names like Ac/Pf/h0 defeat
+# instanceof. Enumerate every collection numerically instead.
+BB = ("(function(){var pr=V.scene.primitives,f=[],fn=function(x){return x&&x.constructor&&x.constructor.name};"
+      "var fovy=(V.camera.frustum.fovy||(V.camera.frustum.fov||0))*180/Math.PI;"
+      "for(var i=0;i<pr.length;i++){var pm=pr.get(i);if(!pm||typeof pm.length!=='number'||pm.length<=0)continue;"
+      "for(var j=0;j<pm.length;j++){var bb=(pm.get&&pm.get(j));if(!bb||typeof bb!=='object')continue;"
+      "if(!('show' in bb)||!('scale' in bb))continue;"
+      "var im;try{im=bb.image}catch(e){}"
+      "f.push([bb.show,+(+bb.scale).toFixed(4),(im&&im.width)||0,(im&&im.height)||0,fn(bb)])}}"
       "return JSON.stringify({fovy:+fovy.toFixed(1),bb:f})})")
 
 with sync_playwright() as p:
