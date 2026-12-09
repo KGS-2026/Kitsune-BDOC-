@@ -25,6 +25,13 @@ test('ground-fill writes the full cc* slate defensively', () => {
   assert.ok(HTML.includes('formatMGRS(lat,lon)'), 'MGRS formatted');
 });
 
+test('p242 pick ladder: ellipsoid fallback backs every tile-geometry pick', () => {
+  const ladder = HTML.split('pickEllipsoid').length - 1;
+  assert.ok(ladder >= 2, `expected ladder in MOUSE_MOVE + ground-fill, got ${ladder}`);
+  assert.ok(HTML.includes("elev===null?'--':formatElev(elev)"),
+    'elevation honest (--) when terrain pick lost');
+});
+
 test('SW registration guards falsy reg (blocked-SW/private-mode)', () => {
   assert.ok(HTML.includes('if(reg&&reg.update)reg.update()'), 'unguarded deref replaced');
   assert.ok(!/then\(reg=>\{\s*\n\s*console\.log\('\[BDOC SW\] Registered[\s\S]{0,120}\n\s*reg\.update\(\)/.test(HTML),

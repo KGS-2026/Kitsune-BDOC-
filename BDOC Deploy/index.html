@@ -7628,17 +7628,25 @@ function initCursorCoords(){
     const now=Date.now();if(now-_ccThrottle<80)return;_ccThrottle=now;
     const ray=V.camera.getPickRay(movement.endPosition);
     if(!ray)return;
-    const pos=V.scene.globe.pick(ray,V.scene);
+    // p242 PICK LADDER: tile-geometry picks (globe.pick/pickPosition) can come back
+    // starved on this stack (headless SwiftShader & on-demand-render) even with the
+    // globe visibly rendered — the ellipsoid geodesic never misses. Hover wins on
+    // terrain when available; elev only honest when terrain actually returned.
+    let pos=V.scene.globe.pick(ray,V.scene), terr=true;
+    if(!pos){
+      try{pos=V.camera.pickEllipsoid(movement.endPosition,V.scene.globe.ellipsoid);}catch(_){pos=null;}
+      terr=false;
+    }
     if(!pos)return;
     const carto=Cesium.Cartographic.fromCartesian(pos);
     const lat=Cesium.Math.toDegrees(carto.latitude);
     const lon=Cesium.Math.toDegrees(carto.longitude);
-    const elev=carto.height;
+    const elev=terr?carto.height:null;
     const camAlt=V.camera.positionCartographic.height;
     document.getElementById('ccLat').textContent=formatCoord(lat,true);
     document.getElementById('ccLon').textContent=formatCoord(lon,false);
     try{document.getElementById('ccMGRS').textContent=formatMGRS(lat,lon);}catch(_){} // P156g: precision setting, spaced
-    document.getElementById('ccElev').textContent=formatElev(elev);
+    document.getElementById('ccElev').textContent=elev===null?'--':formatElev(elev);
     document.getElementById('ccAlt').textContent=camAlt>1000?(camAlt/1000).toFixed(1)+' km':camAlt.toFixed(0)+' m';
   },Cesium.ScreenSpaceEventType.MOUSE_MOVE);
   // ── P242 CAMERA GROUND-FILL ────────────────────────────────────────────────
@@ -7652,12 +7660,18 @@ function initCursorCoords(){
     const ccGroundFill=function(){
       try{
         const cnv=V.scene.canvas,w=cnv.clientWidth,h=cnv.clientHeight;
-        const ray=V.camera.getPickRay(new Cesium.Cartesian2(w/2,h/2));
-        const pos=ray?V.scene.globe.pick(ray,V.scene):null;
+        const scr=new Cesium.Cartesian2(w/2,h/2);
+        const ray=V.camera.getPickRay(scr);
+        let pos=ray?V.scene.globe.pick(ray,V.scene):null, terr=true;
+        if(!pos&&ray){ // p242 pick ladder — ellipsoid geodesic never misses (see MOUSE_MOVE note)
+          try{pos=V.camera.pickEllipsoid(scr,V.scene.globe.ellipsoid);}catch(_){pos=null;}
+          terr=false;
+        }
         let lat,lon,elev=null;
         if(pos){
           const c=Cesium.Cartographic.fromCartesian(pos);
-          lat=Cesium.Math.toDegrees(c.latitude);lon=Cesium.Math.toDegrees(c.longitude);elev=c.height;
+          lat=Cesium.Math.toDegrees(c.latitude);lon=Cesium.Math.toDegrees(c.longitude);
+          if(terr)elev=c.height;
         }
         if(lat===undefined||Number.isNaN(lat))return;
         const cl=document.getElementById('ccLat'),cn=document.getElementById('ccLon'),
