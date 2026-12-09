@@ -9,7 +9,16 @@ _Established 2026-12-05 by Empire Sanitization Directive. Previous location: `BD
 
 
 
-## 1. WHERE WE LEFT OFF
+
+### Hermes — p242 (+p242.1) TELEMETRY RESURRECTION & PICK LADDER (2026-12-09) — SHIPPED (79062b2 + 9c9b2c9, prod verified)
+- Live sweep graded prod 6/10 conditional; harvested 6 defects; SHIPPED 4 + discovered 1 systemic. Suite 1582/0 (tests/cursor-cam-fill-p242.test.js 8 contracts).
+- (F1 CLOSED, receipts) cc LAT/LON/MGRS/ELEV/ALT strip died forever pre-mousemove: ONLY a MOUSE_MOVE picker + 4s/12s timers owned it; touch devices had NO readout (P156g root). ADDED camera ground-fill (screen-center pick, camera.changed + boot) + PICK LADDER.
+- ★ SYSTEMIC FIND: globe.pick() returns NULL at screen center even AFTER forced scene.render (pickPosition too); camera.pickEllipsoid = ALWAYS TRUE. Tile-geometry picking is structurally starved in this build — converges with the p237 Entity-API silent-noop family. Applied the ladder (globe.pick → pickEllipsoid fallback) to BOTH initCursorCoords handlers; ELEV honest '--' when ellipsoid-path. screenToLatLon (battle placement) ALSO shares the two starved picks — flagged for ladder retrofit next wave (real-GPU impact TBD).
+- (F3) SW registration falsy-reg guard (blocked-SW/private-mode TypeError). (F4) bdocTicker inline-style stray-paren typo + desktop 216px crawl-lane clearance (@media>1025) + crisis-row 8px gap w/ non-squeeze score. SW v228 (prev v227 chain), bdoc.css ?v=p210→p242 link+precache parity, BUILD pill p242.
+- PROD PROOF: boot 19°44'N/102°W/13Q GB…/18000km; scripted flyTo mirrored 45°11'N/100°24'W; hover independent 14T LQ; gap 8px; pad 216px; 0 pageerrors.
+- OPEN QUEUE (harvested, not shipped): (F2) crisis AOR plates invisible at world view (metre-fixed diameters sub-pixel at flyHome — needs min-px floor or screen-space billboard mode; p240 daylight item CONFIRMED today) • (F5) compass/nav widget overlaps globe limb at 1440x900 • country-label ghost-duplicates near terminator • boot mosaic shows one orphan tile ~9s (self-clears) • CDN vendor wave • screenToLatLon ladder retrofit.
+
+
 
 ### Hermes — p241 LAYER ZOOM SURGERY (2026-12-09) — SHIPPED
 - User live complaints (lines gone on zoom-in, layers not loading, slow start) triaged: (A) ALL NE labels had DDC floor 1.2e5m — names vanished <120km by rule → 2.0e4m. (B) County lines had TWO fighting controllers (init-applier thresholds 2.0/3.0e6 + streets-plan veto vs camera-watcher 2.2e6) → unified single hysteresis watcher (on<2.2e6, off>3.0e6); streets veto removed. (C) County hairlines perceptually invisible up close (1px constant) → dive-width boost 2.6px/α.66 <400km; TWO latent bugs killed en route: _counties closure stayed a Promise forever (guard never passed; resolved-handle _countyLines added) + boost-vs-lazy-load race (persistent _countyWant reapplied at load completion). Verified: auto dive→gate→w=2.6 sticks (3446 polylines); manual/automatic both proofed. (D) hostname decoys: kitsunebdoc.netlify.app = Netlify 404 (dead site!), kgs.bdoc.netlify.app unreachable from droplet — ONLY kgsbdoc.netlify.app is canonical prod (user saw possibly other/old deployments; flagged to owner to fix aliases in Netlify dashboard). Slow-start: unpkg/cdnjs/plausible cold chains measured (0.6–0.9s each) — vendoring flagged as next wave, not in this build. tests/release-p226 pins evolved p234→p241 (precedent-consistent). Suite 1574/0.
