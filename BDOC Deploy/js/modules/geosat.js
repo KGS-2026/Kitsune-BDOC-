@@ -147,13 +147,18 @@
     var Cs = C(), V = viewer();
     var layer = new Cs.ImageryLayer(prov, { rectangle: Cs.Rectangle.fromDegrees(rect[0], rect[1], rect[2], rect[3]), alpha: 0 });
     layer._isBDOCWeather = true;
+    // p244 CLOUD-VEIL TAME: the IR cloud sectors compositing at face value turned the
+    // whole hemisphere into pale sheets (user: "two panels with a seam at -106" —
+    // GOES-W/E rects at 0.7 alpha). Lift gamma so only the COLD bright cores (real
+    // high clouds) punch through, desaturate the blue-gray cast. Wash ↓ ~40%.
+    try { layer.gamma = 1.3; layer.saturation = 0.85; } catch (_) {}
     V.imageryLayers.add(layer);
     return layer;
   }
 
   var sat = {
     mode: 'auto', shown: 'global', plan: [], layers: Object.create(null), urls: [], current: -1, active: false,
-    opacity: 0.7, playing: false, speed: 1, timer: null, refresh: null, gt: null, note: '',
+    opacity: 0.5, playing: false, speed: 1, timer: null, refresh: null, gt: null, note: '',
 
     _gen: 0, _busy: null,
     // one load at a time: a mode click during a load waits for it, then replaces it
@@ -387,7 +392,10 @@
         this.drop();
         this.url = u;
         this.layer = addLayer(sp, rect || e.box);
-        this.layer.alpha = 0.9;
+        // p244 CLOUD-VEIL TAME: Meteosat single-picture wore 0.9 — halve it and tame
+        // like the GIBS sectors (gamma lifts ground grays away, keeps cold cores).
+        this.layer.alpha = 0.55;
+        try { this.layer.gamma = 1.3; this.layer.saturation = 0.85; } catch (_) {}
         var self = this;
         this.timer = setTimeout(function () { self.timer = null; self.load().catch(function () { }); }, 10 * 60e3);
         return { t: t, label: e.label };

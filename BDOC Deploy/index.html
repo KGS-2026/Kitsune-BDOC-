@@ -463,7 +463,7 @@ if('serviceWorker' in navigator){
 </div>
 <!-- TOPBAR -->
 <div class="tb">
-<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p243</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
+<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p244</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
 <!-- MENU BAR (Google Earth-style) -->
 <div class="menu-bar" id="menuBar">
 <div class="menu-item">
@@ -1750,7 +1750,7 @@ window.addEventListener('error',ev=>{
 window.BDOC = window.BDOC || {};
 BDOC.LazyLoader = {
   _basePath: 'js/modules/',     // change here if folder layout shifts
-  _version: 'p243',            // MUST bump on ANY js/modules/* change. MUST ALSO MATCH the ?v= on every
+  _version: 'p244',            // MUST bump on ANY js/modules/* change. MUST ALSO MATCH the ?v= on every
                                  // /js/modules/* entry in service-worker.js PRECACHE, or the SW
                                  // serves a stale copy / misses entirely. p149 = aircraft silhouettes.
   _cache: Object.create(null),  // name → Promise<true>
@@ -3308,6 +3308,11 @@ function bdocPlayScanner(feedUrl,name){
 }
 // Phase 5C (2026-05-04): Changelog popup wired to top-bar BUILD pill — deploy verification at a glance.
 const _BDOC_CHANGELOG=[
+  {ver:'p244 (2026-12-09) — CLOUD VEIL TAME',items:[
+    'The pale sheet over North America part 2: the live IR cloud sectors (GOES West/East, Meteosat) were wearing up to 90% opacity and flattening terrain into two gray panels with a seam — default wear is now 50%, Meteosat 55%, with a gamma lift so only the actual cold high-cloud cores read bright',
+    'Desaturated the blue-gray cast on every cloud/satellite drape; cloud texture stays, the laundry over the map goes',
+    'Cache ritual held: geosat module and friends re-pinned (v=p244), service worker v230',
+  ]},
   {ver:'p243 (2026-12-09) — PLATE WORLD-VIEW FLOOR',items:[
     'Fixed crisis AOR plates dissolving when you pull back to world view — the metre-fit shrank the ring sub-pixel at flyHome altitude; a minimum on-screen diameter now keeps every AOR plate readable at any zoom (confirmed twice in live sweeps)',
     'Compass/nav column got its own instrument scrim — buttons no longer wash out over the bright globe limb at mid-zoom',
@@ -4912,7 +4917,7 @@ const WxClouds={
   // list fails, this shows one NASA GIBS frame from an hour ago for GOES-East, GOES-West and
   // Himawari (an hour back so every tile exists). SSEC RealEarth was dropped: its terms for
   // a paid app were never confirmed.
-  frames:[],current:0,playing:false,interval:null,speed:1,opacity:0.6,
+  frames:[],current:0,playing:false,interval:null,speed:1,opacity:0.5,
   async load(){
     if(!V)return;this.destroy();
     try{
@@ -4922,7 +4927,10 @@ const WxClouds={
         const prov=new Cesium.UrlTemplateImageryProvider({url:'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/'+id+'/default/'+t+'/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png',maximumLevel:6,credit});
         prov.errorEvent.addEventListener(()=>{});
         const layer=new Cesium.ImageryLayer(prov,{rectangle:Cesium.Rectangle.fromDegrees(w,-81.3,e,81.3),alpha:this.opacity});
-        layer._isBDOCWeather=true;V.imageryLayers.add(layer);
+        layer._isBDOCWeather=true;
+        // p244 CLOUD-VEIL TAME parity with geosat (see module note)
+        try{layer.gamma=1.3;layer.saturation=0.85;}catch(_){}
+        V.imageryLayers.add(layer);
         this.frames.push({time:Date.parse(t)/1000,layer});
       });
       af('var(--bl)','Satellite: one infrared frame from about an hour ago (live loop unavailable)');

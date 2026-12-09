@@ -126,8 +126,8 @@ test('p243 cache parity: aoi-hatch + css pins bumped in HTML and SW precache', (
   assert.ok(SW.includes("'/css/bdoc.css?v=p243'"), 'SW precache css p243');
 });
 
-test('p243 ritual: SW_VERSION v229, build pill + changelog agree', () => {
-  assert.ok(SW.includes("const SW_VERSION = 'bdoc-v229'"), 'SW bumped v229');
-  assert.ok(HTML.includes('>BUILD p243<'), 'build pill p243');
+test('p243 ritual: SW_VERSION v230 (cloud-veil follow-up), build pill + changelog agree', () => {
+  assert.ok(SW.includes("const SW_VERSION = 'bdoc-v230'"), 'SW bumped v230');
+  assert.ok(HTML.includes('>BUILD p244<'), 'build pill p244');
   assert.ok(/ver:'p243 \(2026-12-09\) — PLATE WORLD-VIEW FLOOR'/.test(HTML), 'changelog entry present');
 });

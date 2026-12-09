@@ -5,7 +5,8 @@
 
 // (prev) const SW_VERSION = 'bdoc-v227';  // p241: layer zoom surgery — label DDC 120km->20km, county gate unified w/ hysteresis, dive-width boost w/ lazy-load race fix
 // (prev) const SW_VERSION = 'bdoc-v228';  // p242: cursor-coords camera ground-fill (touch/idle dead-strip), SW reg guard, ticker style typo + desktop clearance pad, crisis row gap ((prev) v227)
-const SW_VERSION = 'bdoc-v229';  // p243: AOR plate world-view floor (crisis plate no longer vanishes at flyHome), nav-widget limb scrim, aoi-hatch v=p243 + css ?v=p243 ((prev) v228)
+// (prev) const SW_VERSION = 'bdoc-v229';  // p243: AOR plate world-view floor (crisis plate no longer vanishes at flyHome), nav-widget limb scrim, aoi-hatch v=p243 + css ?v=p243
+const SW_VERSION = 'bdoc-v230';  // p244: cloud veil tame — IR cloud sectors gamma/saturation-tuned, GOES pair 0.7->0.5, Meteosat 0.9->0.55, WxClouds fallback parity; geosat & co ?v=p244 ((prev) v229)
 
 
 // (prev) const SW_VERSION = 'bdoc-v214';  // p229: bug-hunt wave — imagery layer ownership renamed _bdocBase (map styles work, no more leaking stacks), honest AS OF ages, GPU tier 2 reachable, phones off 4x MSAA, offline strip sees stale/cache-only feeds, offline tier grace at cold start, 2FA hold enforced in every sign-in path, sitrep/news/outage GDELT calls proxy-first, DOC trends fast-empty; js/data.js ?v=p229, js/auth.js ?v=p229, js/cesium-init.js ?v=p229, js/bdoc-basemap.js ?v=p229, modules _version p229
@@ -154,18 +155,18 @@ const STATIC_PRECACHE = [
   '/js/a11y.js?v=p119',
   '/js/mesh-globe-layer.js?v=p208',
   '/js/bdoc-plugin-renderer.js?v=p166',
-  '/js/modules/layers-military.js?v=p243',
-  '/js/modules/layers-conflict.js?v=p243',
-  '/js/modules/layers-infra.js?v=p243',
-  '/js/modules/layers-air.js?v=p243',
-  '/js/modules/layers-nuke.js?v=p243',
-  '/js/modules/nuke-sim.js?v=p243',
-  '/js/modules/layers-airfields.js?v=p243',
-  '/js/modules/net-builder.js?v=p243',
-  '/js/modules/mesh-world.js?v=p243',
-  '/js/modules/skybridge.js?v=p243',
-  '/js/modules/milsymbol-loader.js?v=p243',
-  '/js/modules/battle-symbols.js?v=p243',
+  '/js/modules/layers-military.js?v=p244',
+  '/js/modules/layers-conflict.js?v=p244',
+  '/js/modules/layers-infra.js?v=p244',
+  '/js/modules/layers-air.js?v=p244',
+  '/js/modules/layers-nuke.js?v=p244',
+  '/js/modules/nuke-sim.js?v=p244',
+  '/js/modules/layers-airfields.js?v=p244',
+  '/js/modules/net-builder.js?v=p244',
+  '/js/modules/mesh-world.js?v=p244',
+  '/js/modules/skybridge.js?v=p244',
+  '/js/modules/milsymbol-loader.js?v=p244',
+  '/js/modules/battle-symbols.js?v=p244',
   '/assets/fallout-shelters-us.kml?v=p31',
   '/usa_star.svg',
   '/usaf_wings.svg',

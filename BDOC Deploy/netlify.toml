@@ -58,6 +58,13 @@
   status = 404
   force = true
 
+# p244: agent QA/probe harness (checks/) — internal only, never publish the gap list.
+[[redirects]]
+  from = "/checks/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
 [[redirects]]
   from = "/tools/*"
   to = "/404.html"

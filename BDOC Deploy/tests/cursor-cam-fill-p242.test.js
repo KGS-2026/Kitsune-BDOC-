@@ -53,10 +53,11 @@ test('desktop crawl lane clears the GTA widget', () => {
     'clearance rule present and desktop-scoped');
 });
 
-test('release ritual: BUILD pill p243, css pin parity link↔precache, SW v229', () => {
-  assert.match(HTML, /id="bdocBuildPill"[^>]*>BUILD p243<\/span>/);
-  assert.ok(HTML.includes('href="css/bdoc.css?v=p243"'), 'link pin bumped');
+test('release ritual: BUILD pill p244, css pin parity link↔precache, SW v230', () => {
+  assert.match(HTML, /id="bdocBuildPill"[^>]*>BUILD p244<\/span>/);
+  assert.ok(HTML.includes('href="css/bdoc.css?v=p243"'), 'link pin intact (css untouched this build)');
   assert.ok(SW.includes("'/css/bdoc.css?v=p243',"), 'precache pin synced');
-  assert.match(SW, /const SW_VERSION = 'bdoc-v229';/, 'SW_VERSION v229 active');
-  assert.ok(SW.includes("// (prev) const SW_VERSION = 'bdoc-v228';"), '(prev) chain preserved');
+  assert.match(SW, /const SW_VERSION = 'bdoc-v230';/, 'SW_VERSION v230 active');
+  assert.ok(SW.includes("// (prev) const SW_VERSION = 'bdoc-v229';"), '(prev) chain v229 preserved');
+  assert.ok(SW.includes("// (prev) const SW_VERSION = 'bdoc-v228';"), '(prev) chain v228 preserved');
 });
