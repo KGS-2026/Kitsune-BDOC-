@@ -8,7 +8,12 @@ _Established 2026-12-05 by Empire Sanitization Directive. Previous location: `BD
 
 
 
+
 ## 1. WHERE WE LEFT OFF
+
+### Hermes — p241 LAYER ZOOM SURGERY (2026-12-09) — SHIPPED
+- User live complaints (lines gone on zoom-in, layers not loading, slow start) triaged: (A) ALL NE labels had DDC floor 1.2e5m — names vanished <120km by rule → 2.0e4m. (B) County lines had TWO fighting controllers (init-applier thresholds 2.0/3.0e6 + streets-plan veto vs camera-watcher 2.2e6) → unified single hysteresis watcher (on<2.2e6, off>3.0e6); streets veto removed. (C) County hairlines perceptually invisible up close (1px constant) → dive-width boost 2.6px/α.66 <400km; TWO latent bugs killed en route: _counties closure stayed a Promise forever (guard never passed; resolved-handle _countyLines added) + boost-vs-lazy-load race (persistent _countyWant reapplied at load completion). Verified: auto dive→gate→w=2.6 sticks (3446 polylines); manual/automatic both proofed. (D) hostname decoys: kitsunebdoc.netlify.app = Netlify 404 (dead site!), kgs.bdoc.netlify.app unreachable from droplet — ONLY kgsbdoc.netlify.app is canonical prod (user saw possibly other/old deployments; flagged to owner to fix aliases in Netlify dashboard). Slow-start: unpkg/cdnjs/plausible cold chains measured (0.6–0.9s each) — vendoring flagged as next wave, not in this build. tests/release-p226 pins evolved p234→p241 (precedent-consistent). Suite 1574/0.
+
 
 ### Hermes — p240 PLATE POLISH + CACHE RITUAL (2026-12-08 ~06:20Z) — SHIPPED
 - AOR plate visual iterations (dash weight, hatch alpha, banner band) + asset ?v bump ritual restored (p237->p239 pin w/ code). OPEN DAYLIGHT ITEM: AOR caption/banner band verifies ABSENT on final frames though procedurally drawn — needs fresh-eyes pass (suspect: band contrast at scale or glyph metrics; disc/rings/spokes/target all CONFIRMED rendering beautifully, organ grade 7/10 from vision arbitration). Suite 1574/0.

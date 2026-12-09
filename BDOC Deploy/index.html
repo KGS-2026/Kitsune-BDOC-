@@ -463,7 +463,7 @@ if('serviceWorker' in navigator){
 </div>
 <!-- TOPBAR -->
 <div class="tb">
-<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p240</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
+<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p241</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
 <!-- MENU BAR (Google Earth-style) -->
 <div class="menu-bar" id="menuBar">
 <div class="menu-item">
@@ -3308,6 +3308,11 @@ function bdocPlayScanner(feedUrl,name){
 }
 // Phase 5C (2026-05-04): Changelog popup wired to top-bar BUILD pill — deploy verification at a glance.
 const _BDOC_CHANGELOG=[
+  {ver:'p241 (2026-12-09) — LAYER ZOOM SURGERY',items:[
+    'Fixed map labels starving at close range: label visibility cut off below 120km by an over-aggressive declutter rule — now names survive down to 20km, so state/country context stays while you zoom to a county',
+    'Fixed county-border lines flapping between two conflicting visibility controllers with different rules (streets mode even banned them outright) — one controller with hysteresis now owns the layer; no more flicker or random disappearance',
+    'County lines now THICKEN (1px→2.6px) as the camera dives — the hairlines were technically always rendering but perceptually vanished when zoomed; a lazily-loaded-collection race + closure bug that kept them at hairline weight permanently is dead',
+  ]},
   {ver:'p240 (2026-12-08) — PLATE POLISH + CACHE RITUAL',items:[
     'AOR plate refined: heavier command-ring dashes, softer hatch alpha for layer legibility, banner treatments iterated — disc reads cleaner over stacked intel layers',
     'Asset-cache ritual restored: the plate module version pin jumped with its code, guaranteeing every device pulls the freshest plate artwork (stale-canvas edge case sealed)',
@@ -14122,8 +14127,8 @@ WiresharkBridge.connect = async function() {
 </script>
 <!-- Cesium init MUST load AFTER inline shell so CFG and `let V` are defined -->
 <!-- p226: map sources (Esri with BDOC's key, else NASA GIBS + USGS; AWS terrain; Natural Earth borders). Loads before cesium-init, which reads window.BDOCBasemap. -->
-<script defer src="js/bdoc-basemap.js?v=p234"></script>
-<script defer src="js/cesium-init.js?v=p234"></script>
+<script defer src="js/bdoc-basemap.js?v=p241"></script>
+<script defer src="js/cesium-init.js?v=p241"></script>
 <script defer src="js/deeplink.js?v=p206c"></script>
 <!-- P119: Section 508 / WCAG 2.1 AA remediation pass. Runtime-labels the 40+ layer
      switches, panels, buttons and the live intel feed; adds h1, skip link, focus

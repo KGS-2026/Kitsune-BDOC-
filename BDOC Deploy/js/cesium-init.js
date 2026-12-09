@@ -96,8 +96,9 @@ try{
     try{
       if(!window.BDOCBasemap||!window.BDOCBasemap.setCountiesShow)return;
       const h=V.camera.positionCartographic.height;
-      const on=h<2.2e6;
+      const on=_countyOn?(h<3.0e6):(h<2.2e6); /* p241 hysteresis */
       if(on!==_countyOn){_countyOn=on;window.BDOCBasemap.setCountiesShow(Cesium,V,on);}
+      try{ if(window.BDOCBasemap.countyBoost){ const hh=V.camera.positionCartographic.height; window.BDOCBasemap.countyBoost(hh<4.0e5?2.6:1.0, hh<4.0e5?0.66:0.5); } }catch(_){}
     }catch(_){}
   });
 }catch(_ce){console.warn('[BDOC] county gate',_ce)}
@@ -1270,7 +1271,7 @@ function setBasemap(name,opt){
       if(BM.setCountiesShow){
         const h=V.camera.positionCartographic.height;
         const wantCounty=isDark?h<3.0e6:h<2.0e6;
-        BM.setCountiesShow(Cesium,V,!!plan.vectorFlat?wantCounty:(name!=='streets'&&wantCounty));
+        BM.setCountiesShow(Cesium,V,wantCounty); /* p241: single-gate doctrine - watcher owns hysteresis, streets no longer vetoes counties */
       }
     }catch(_){}
     window._bdocBloomOff=!!plan.isLight;

@@ -460,7 +460,7 @@
             font: '11px "JetBrains Mono", monospace', fillColor: Cesium.Color.WHITE.withAlpha(0.85),
             outlineColor: Cesium.Color.BLACK.withAlpha(0.8), outlineWidth: 2, style: Cesium.LabelStyle.FILL_AND_OUTLINE,
             horizontalOrigin: Cesium.HorizontalOrigin.CENTER, verticalOrigin: Cesium.VerticalOrigin.CENTER,
-            distanceDisplayCondition: new Cesium.DistanceDisplayCondition(1.2e5, far)
+            distanceDisplayCondition: new Cesium.DistanceDisplayCondition(2.0e4, far)
           });
         }
         V.scene.primitives.add(lines); V.scene.primitives.add(labels);
@@ -472,7 +472,7 @@
 
   // ── imagery-fix-p1: self-hosted vector supports ───────────────────────────
   // Land-fill polygons (vector-dark ground) + US county hairlines (lazy, zoom-gated).
-  let _landFill = null, _counties = null;
+  let _landFill = null, _counties = null, _countyLines = null, _countyWant = { w: 1.0, a: 0.5 };
   function loadLandFill(Cesium, V) {
     if (_landFill) return _landFill;
     _landFill = fetch('/data/ne-land-fill.json?v=p233', { signal: AbortSignal.timeout(20000) })
@@ -510,6 +510,8 @@
         }
         lines.show = false;
         V.scene.primitives.add(lines);
+        _countyLines = lines;   /* p241: resolved handle — _counties stays a Promise forever (closure bug; boost guard never passed before) */
+        try{ for(let i=0;i<lines.length;i++){ const l=lines.get(i); if(_countyWant.w!==1.0) l.width=_countyWant.w; if(_countyWant.a!==0.5){ try{ l.material.uniforms.color=Cesium.Color.fromAlpha(l.material.uniforms.color,_countyWant.a);}catch(_){} } } }catch(_){ }
         return { lines: lines };
       })
       .catch(e => { console.warn('[BDOC basemap] counties', e); _counties = null; return null; });
@@ -534,6 +536,20 @@
     loadCounties(Cesium, V).then(ct => { if (ct) ct.lines.show = !!on; }).catch(() => {});
   }
   function countiesLoaded() { return !!(_counties && _counties.status === undefined) && _counties instanceof Promise ? true : !!(_counties && typeof _counties.then !== 'function'); }
+ // p241: hairlines perceptually vanish at close range (geometry stretches, stroke stays 1px).
+ // Width/alpha boost as the camera dives — cheap one-time sweeps on gate crossings only.
+ function countyBoost(width, alpha) {
+   _countyWant.w = width; _countyWant.a = alpha;   // persists across the lazy-load race
+   if (!_countyLines) return;
+   try {
+     const ls = _countyLines;
+     for (let i = 0; i < ls.length; i++) {
+       const l = ls.get(i);
+       l.width = width;
+       try { l.material.uniforms.color = Cesium.Color.fromAlpha(l.material.uniforms.color, alpha); } catch (_) {}
+     }
+   } catch (_) {}
+ }
 
   // The page's _bordersLayer: one object with .show, whichever source is behind it.
   // Keyed: Esri's imagery labels (borders + place names). No key: Natural Earth lines + country names.
@@ -616,7 +632,7 @@
     basePlan, miniMapUrl,
     // runtime
     ready, esriState, markEsriFailed, watchErrors, addBaseLayers, setCredit, toast,
-    createTerrainProvider, createHillshadeProvider, createBorders, createLabelsOverlay, createNightProvider, loadLandFill, loadCounties, setLandFillShow, setCountiesShow,
+    createTerrainProvider, createHillshadeProvider, createBorders, createLabelsOverlay, createNightProvider, loadLandFill, loadCounties, setLandFillShow, setCountiesShow, countyBoost,
     _state: state
   };
 });

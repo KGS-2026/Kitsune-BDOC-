@@ -3,7 +3,8 @@
 // Strategies: Cache-first for static assets, Stale-while-revalidate for API data.
 // Cache names include version so bumping SW_VERSION forces a cache refresh on deploy.
 
-const SW_VERSION = 'bdoc-v226';  // p240: AOR plate caption scrim+dashes bump (asset ?v p237->p239) + est-tag groundwork ((prev) v225)
+const SW_VERSION = 'bdoc-v227';  // p241: layer zoom surgery — label DDC 120km->20km, county gate unified w/ hysteresis, dive-width boost w/ lazy-load race fix ((prev) v226)
+
 
 // (prev) const SW_VERSION = 'bdoc-v214';  // p229: bug-hunt wave — imagery layer ownership renamed _bdocBase (map styles work, no more leaking stacks), honest AS OF ages, GPU tier 2 reachable, phones off 4x MSAA, offline strip sees stale/cache-only feeds, offline tier grace at cold start, 2FA hold enforced in every sign-in path, sitrep/news/outage GDELT calls proxy-first, DOC trends fast-empty; js/data.js ?v=p229, js/auth.js ?v=p229, js/cesium-init.js ?v=p229, js/bdoc-basemap.js ?v=p229, modules _version p229
 // (prev) const SW_VERSION = 'bdoc-v213';  // p228: blue-team pass: per-IP limits on functions, Stripe webhook tolerance + idempotency, promo caps, feed/toast HTML sanitised, paid layers stop falling back to public sources on a guard refusal, Turnstile-ready auth; js/bdoc-captcha.js ?v=p228 (new), js/auth.js ?v=p228, js/bdoc-wire.js ?v=p228, js/modules/* ?v=p228
@@ -139,8 +140,8 @@ const STATIC_PRECACHE = [
   '/js/bdoc-analyst.js?v=p218',
   '/js/bdoc-alerts.js?v=p218',
   '/js/bdoc-atak.js?v=p186',
-  '/js/bdoc-basemap.js?v=p234',
-  '/js/cesium-init.js?v=p234',
+  '/js/bdoc-basemap.js?v=p241',
+  '/js/cesium-init.js?v=p241',
   '/data/borders-ne50m.json?v=p226',
   '/js/deeplink.js?v=p206c',
   // p186: loaded by a <script> tag in index.html but never listed here, so the durable offline cache
