@@ -7,6 +7,10 @@
   # which silently leaves the branch URL serving stale assets. Non-zero exit
   # from the ignore command forces Netlify to always build. Do not remove.
   ignore = "exit 1"
+  # p232 deploy gate. Netlify reads build settings from "BDOC Deploy/netlify.toml"
+  # (the base dir), where the gate is documented. Kept here too, like ignore above,
+  # so the gate holds whichever file Netlify reads. Runs from the base dir.
+  command = "bash ../scripts/netlify-gate.sh"
 
 [build.environment]
   # Do NOT install devDependencies on Netlify. electron (^31) + electron-builder

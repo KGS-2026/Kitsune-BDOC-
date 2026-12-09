@@ -4,7 +4,9 @@ Claude Code loads this in every session that opens this repo. Keep it short.
 
 - **The app lives in `BDOC Deploy/`.** Read `BDOC Deploy/CLAUDE.md` and
   `BDOC Deploy/HANDOFF.md` (§0 hard rules, §1–2 state and open items) before
-  changing anything. A push to `main` deploys to production.
+  changing anything. A push to `main` deploys to production, but only if
+  `scripts/ci-validate.sh` passes inside Netlify's build (p232 deploy gate,
+  `scripts/netlify-gate.sh`); a failing push leaves the last good deploy live.
 - **This repo is public.** Never commit a key, token, `.env` or key file.
   `node .ci/secret-scan.js` and the test suite fail on them, and CI runs gitleaks.
 - **Gate before every commit:** `bash scripts/ci-validate.sh` (needs node and
