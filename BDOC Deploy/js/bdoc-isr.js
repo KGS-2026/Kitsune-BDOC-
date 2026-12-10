@@ -119,6 +119,8 @@
         if (window.V && Cesium) {
           var ray = V.camera.getPickRay(new Cesium.Cartesian2(ev.clientX, ev.clientY));
           var globePos = ray ? V.scene.globe.pick(ray, V.scene) : null;
+          // p245 PICK LADDER: tile-geometry picks can starve; ellipsoid never misses.
+          if (!globePos && ray) { try { globePos = V.camera.pickEllipsoid(new Cesium.Cartesian2(ev.clientX, ev.clientY), V.scene.globe.ellipsoid); } catch (_e) {} }
           if (globePos) {
             var carto = Cesium.Cartographic.fromCartesian(globePos);
             applyTelemetry(Cesium.Math.toDegrees(carto.longitude), Cesium.Math.toDegrees(carto.latitude));

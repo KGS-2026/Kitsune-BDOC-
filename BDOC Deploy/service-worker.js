@@ -6,7 +6,8 @@
 // (prev) const SW_VERSION = 'bdoc-v227';  // p241: layer zoom surgery — label DDC 120km->20km, county gate unified w/ hysteresis, dive-width boost w/ lazy-load race fix
 // (prev) const SW_VERSION = 'bdoc-v228';  // p242: cursor-coords camera ground-fill (touch/idle dead-strip), SW reg guard, ticker style typo + desktop clearance pad, crisis row gap ((prev) v227)
 // (prev) const SW_VERSION = 'bdoc-v229';  // p243: AOR plate world-view floor (crisis plate no longer vanishes at flyHome), nav-widget limb scrim, aoi-hatch v=p243 + css ?v=p243
-const SW_VERSION = 'bdoc-v230';  // p244: cloud veil tame — IR cloud sectors gamma/saturation-tuned, GOES pair 0.7->0.5, Meteosat 0.9->0.55, WxClouds fallback parity; geosat & co ?v=p244 ((prev) v229)
+// (prev) const SW_VERSION = 'bdoc-v230';  // p244: cloud veil tame — IR cloud sectors gamma/saturation-tuned, GOES pair 0.7->0.5, Meteosat 0.9->0.55, WxClouds fallback parity; geosat & co ?v=p244 ((prev) v229)
+const SW_VERSION = 'bdoc-v231';  // p245: pick ladder everywhere — screenToLatLon rung-3 ellipsoid (battle/right-click/AOI converter), scale-legend pair + ISR hover ladder; bdoc-isr ?v=p245 ((prev) v230)
 
 
 // (prev) const SW_VERSION = 'bdoc-v214';  // p229: bug-hunt wave — imagery layer ownership renamed _bdocBase (map styles work, no more leaking stacks), honest AS OF ages, GPU tier 2 reachable, phones off 4x MSAA, offline strip sees stale/cache-only feeds, offline tier grace at cold start, 2FA hold enforced in every sign-in path, sitrep/news/outage GDELT calls proxy-first, DOC trends fast-empty; js/data.js ?v=p229, js/auth.js ?v=p229, js/cesium-init.js ?v=p229, js/bdoc-basemap.js ?v=p229, modules _version p229
@@ -124,7 +125,7 @@ const STATIC_PRECACHE = [
   '/css/bdoc-platforms.css?v=p235',
   '/css/bdoc-p236-sexify.css?v=p236',
   '/css/bdoc-isr.css?v=p236',
-  '/js/bdoc-isr.js?v=p236',
+  '/js/bdoc-isr.js?v=p245',
   '/js/bdoc-pulse.js?v=p237',
   '/js/bdoc-aoi-hatch.js?v=p243',
   '/js/bdoc-device.js?v=p235',

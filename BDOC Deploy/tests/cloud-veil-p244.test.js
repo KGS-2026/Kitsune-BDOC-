@@ -40,7 +40,7 @@ test('ritual: geosat module repinned p244 + SW parity + pill/changelog', () => {
   assert.match(HTML, /_version: 'p244'/);
   const mods = (SW.match(/\/js\/modules\/[a-z-]+\.js\?v=p244/g) || []).length;
   assert.ok(mods >= 12, 'module precaches at p244');
-  assert.ok(HTML.includes('>BUILD p244<'), 'pill p244');
+  assert.ok(HTML.includes('>BUILD p245<'), 'pill advanced with the build');
   assert.ok(/ver:'p244 \(2026-12-09\) — CLOUD VEIL TAME'/.test(HTML), 'changelog entry');
-  assert.ok(SW.includes("'bdoc-v230'"), 'SW v230');
+  assert.ok(SW.includes("'bdoc-v231'"), 'SW advanced past v230');
 });
