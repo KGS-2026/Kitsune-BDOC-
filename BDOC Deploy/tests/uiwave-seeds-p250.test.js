@@ -47,6 +47,6 @@ test('collector splice: seeds feed the item stream before build()', () => {
 test('ritual: SW v236, pill p250, changelog entry, prev chain intact', () => {
   assert.match(SW, /const SW_VERSION = 'bdoc-v236';/);
   assert.ok(SW.includes("// (prev) const SW_VERSION = 'bdoc-v235';"));
-  assert.ok(HTML.includes('>BUILD p250<'));
+  assert.ok(HTML.includes('>BUILD p251<'));
   assert.ok(/ver:'p250 \(2026-12-10\) — UNEMPLOYMENT-ATTACK TRACKER'/.test(HTML));
 });

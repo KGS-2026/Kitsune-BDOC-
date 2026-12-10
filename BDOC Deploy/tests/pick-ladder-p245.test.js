@@ -41,6 +41,6 @@ test('ritual: isr pin p245 in HTML+SW, SW v231, pill p245, changelog', () => {
     'ISR pin synced both sides');
   assert.match(SW, /const SW_VERSION = 'bdoc-v236';/, 'SW at current build');
   assert.ok(SW.includes("// (prev) const SW_VERSION = 'bdoc-v230';"), 'prev chain intact');
-  assert.ok(HTML.includes('>BUILD p250<'), 'pill advanced');
+  assert.ok(HTML.includes('>BUILD p251<'), 'pill advanced');
   assert.ok(/ver:'p245 \(2026-12-09\) — PICK LADDER EVERYWHERE'/.test(HTML), 'changelog entry');
 });

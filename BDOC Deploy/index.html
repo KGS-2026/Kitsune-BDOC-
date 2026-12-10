@@ -464,7 +464,7 @@ if('serviceWorker' in navigator){
 </div>
 <!-- TOPBAR -->
 <div class="tb">
-<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p250</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
+<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p251</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
 <!-- MENU BAR (Google Earth-style) -->
 <div class="menu-bar" id="menuBar">
 <div class="menu-item">
@@ -718,7 +718,7 @@ if('serviceWorker' in navigator){
 <div class="ly" data-layer="nucranges" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#FFD700"></div><span class="ly-n">Nuclear Strike Ranges</span><span class="ly-tg" style="color:#FF4500;background:rgba(255,69,0,0.1)">STATIC</span></div>
 <div class="ly" data-layer="fallout" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#FFD700"></div><span class="ly-n">&#9762; Fallout Shelters (GA)</span><span class="ly-tg" style="color:#FFD700;background:rgba(255,215,0,0.1)">KML</span></div>
 <div class="ly" data-layer="radiation" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#3FB950"></div><span class="ly-n" title="Safecast volunteer radiation readings from the last year near the area you are viewing. Citizen data, not official measurements. Zoom in to a region or city.">&#9762; Radiation Readings (Safecast)</span><span class="ly-tg" style="color:#3FB950;background:rgba(63,185,80,0.1)">CITIZEN</span></div>
-<div class="ly" data-layer="borders" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#ffffff"></div><span class="ly-n">Country &amp; State Borders</span><span class="ly-tg" style="color:#ccc;background:rgba(200,200,200,0.1)">ESRI</span></div>
+<div class="ly on" data-layer="borders" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#ffffff"></div><span class="ly-n">Country &amp; State Borders</span><span class="ly-tg" style="color:#ccc;background:rgba(200,200,200,0.1)">VECTOR</span></div>
 <div class="ly" data-layer="hillshade" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#2a2a2a"></div><span class="ly-n">Hillshade Terrain</span><span class="ly-tg" style="color:#aaa;background:rgba(170,170,170,0.1)">ESRI</span></div>
 <div class="ly" data-layer="popdensity" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#001a00"></div><span class="ly-n">Population Density</span><span class="ly-tg" style="color:#33cc33;background:rgba(51,204,51,0.1)">SEDAC</span></div>
 </div>
@@ -726,7 +726,7 @@ if('serviceWorker' in navigator){
 <div class="lg-group closed">
 <div class="ly" data-layer="vessels" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#E8B349"></div><span class="ly-n">Vessel Tracking (AIS)</span><span class="ly-tg tg-l">LIVE</span></div>
 <div style="padding:2px 8px 6px 28px;font-family:var(--m);font-size:7px;color:var(--t3);line-height:1.8;display:none" id="vesselLegend">
-<span style="color:#cc0000">\u25CF</span> Tanker <span style="color:#00aa44">\u25CF</span> Cargo <span style="color:#0066cc">\u25CF</span> Passenger <span style="color:#00bbbb">\u25CF</span> Tug <span style="color:#E8B339">\u25CF</span> Fast <span style="color:#888">\u25CF</span> Other
+<span style="color:#cc0000">&#9679;</span> Tanker <span style="color:#00aa44">&#9679;</span> Cargo <span style="color:#0066cc">&#9679;</span> Passenger <span style="color:#00bbbb">&#9679;</span> Tug <span style="color:#E8B339">&#9679;</span> Fast <span style="color:#888">&#9679;</span> Other
 </div>
 <div class="ly" data-layer="darkships" onclick="togLy(this)"><div class="sw"></div><div class="ly-d" style="background:#E8B349"></div><span class="ly-n">&#x1F4A1; Dark Fleet (Sanctions Evasion)</span><span class="ly-tg" style="color:#E8B349;background:rgba(232,179,73,0.1)">OSINT</span></div>
 </div>
@@ -3309,6 +3309,13 @@ function bdocPlayScanner(feedUrl,name){
 }
 // Phase 5C (2026-05-04): Changelog popup wired to top-bar BUILD pill — deploy verification at a glance.
 const _BDOC_CHANGELOG=[
+  {ver:'p251 (2026-12-10) — SQUARE GONE, MAP LAYERS BACK',items:[
+    'THE SQUARE IS GONE: satellite, hybrid, topo, streets and terrain drew U.S. map tiles inside a hard box over a differently colored NASA globe. One source now covers the whole planet with sharper tiles over North America as you zoom, so there is no box, no seam and no checkerboard while tiles load',
+    'Every layer drawn as points, lines or areas is visible again. Since the map-style rebuild, one stray switch paused drawing for anything added after boot: aircraft, ships, quakes, fires, alerts and cyber pins were loaded and counted but never drawn. Fixed, plus a watchdog that heals it if it ever recurs',
+    'Country, state and county lines stay solid: long straight borders (Kansas–Oklahoma, Kentucky–Tennessee and the like) sank under the curve of the Earth between corners and broke into dashes. Borders are ON by default now and no longer vanish when you change map style',
+    'Hybrid shows imagery with borders and country names again (the U.S. service it used was retired), and the light styles no longer glow white under the bloom filter',
+    'Country names no longer float off the edge of the globe into space, the ship legend shows colored dots instead of raw code, and a headline saying a state was NOT affected by an attack is no longer pinned as an attack',
+  ]},
   {ver:'p250 (2026-12-10) — UNEMPLOYMENT-ATTACK TRACKER',items:[
     'The AI-assisted attacks on state unemployment systems are now pinned on the cyber map: the nine states whose claim portals went dark appear as government-sector incidents with multi-outlet sourcing (Associated Press + SecurityWeek), seeded from Labor Department on-record reporting',
     'Organic coverage still blends in normally — seeds ride the exact same pipeline as crawled incidents (same placing, dedupe and trust rules) and age out after 45 days',
@@ -3847,7 +3854,7 @@ function bdocApplyPreset(name){
   try{
     if(name==='clear'){
       // Toggle OFF every active layer
-      document.querySelectorAll('.ly.on[data-layer]').forEach(el=>{
+      document.querySelectorAll('.ly.on[data-layer]:not([data-layer="borders"])').forEach(el=>{
         try{togLy(el)}catch(_){}
       });
       af('var(--t3)','All layers cleared');
@@ -3883,7 +3890,7 @@ const milAC=[],allAC=[],feed=[];
 // Phase 8C (2026-05-05): every layer defaults to OFF — clean canvas on first load
 // Phase 22: added internet/landings/chokepoints here so markLockedLayers() can zero them on logout
 // (they were previously set lazily; 'key in layers' was false so markLockedLayers skipped them)
-const layers={forcetrack:false,air:false,eq:false,fire:false,conf:false,warlive:false,incidents:false,aoiwatch:false,camwall:false,signals:false,euwarn:false,cems:false,firedanger:false,gpsjam:false,cable:false,sat:false,territory:false,imint:false,weather:false,clouds:false,temp:false,hurricanes:false,alerts:false,wind:false,forecastradar:false,lightning:false,airquality:false,vessels:false,cyber:false,outages:false,downdetect:false,webcams:false,radio:false,deforest:false,sentinel:false,news:false,headlines:false,spaceweather:false,mesh:false,community:false,floods:false,tsunamis:false,volcanoes:false,nucranges:false,borders:false,hillshade:false,popdensity:false,alliances:false,powerplants:false,gridinfra:false,substations:false,pipelines:false,metar:false,dartbuoys:false,fireperims:false,spcoutlook:false,radiation:false,ucdp:false,oilgas:false,sanctions:false,embassies:false,wireshark:false,vegetation:false,econintel:false,milbases:false,milairfields:false,nukes:false,darkships:false,ioc:false,internet:false,landings:false,chokepoints:false,deflock:false,celltowers:false,fallout:false,meshworld:false,skybridge:false,rivers:false,smoke:false,airports:false,buoys:false,countyrisk:false,roadwx:false,floodrisk:false};
+const layers={forcetrack:false,air:false,eq:false,fire:false,conf:false,warlive:false,incidents:false,aoiwatch:false,camwall:false,signals:false,euwarn:false,cems:false,firedanger:false,gpsjam:false,cable:false,sat:false,territory:false,imint:false,weather:false,clouds:false,temp:false,hurricanes:false,alerts:false,wind:false,forecastradar:false,lightning:false,airquality:false,vessels:false,cyber:false,outages:false,downdetect:false,webcams:false,radio:false,deforest:false,sentinel:false,news:false,headlines:false,spaceweather:false,mesh:false,community:false,floods:false,tsunamis:false,volcanoes:false,nucranges:false,borders:true,hillshade:false,popdensity:false,alliances:false,powerplants:false,gridinfra:false,substations:false,pipelines:false,metar:false,dartbuoys:false,fireperims:false,spcoutlook:false,radiation:false,ucdp:false,oilgas:false,sanctions:false,embassies:false,wireshark:false,vegetation:false,econintel:false,milbases:false,milairfields:false,nukes:false,darkships:false,ioc:false,internet:false,landings:false,chokepoints:false,deflock:false,celltowers:false,fallout:false,meshworld:false,skybridge:false,rivers:false,smoke:false,airports:false,buoys:false,countyrisk:false,roadwx:false,floodrisk:false};
 // p206c (master plan W1.1 chunk C): sessions start clean. A reload or back/forward does not switch
 // layers back on: not from the saved list (bdoc_layers_on), not from the layers in the address bar
 // (?layers= / #l=), and War Room no longer arms itself. A link someone opens fresh (a shared view, a
@@ -3999,7 +4006,7 @@ function togLy(el){
   if(ly==='cyber'){const ch=document.getElementById('cyberHud');if(layers.cyber){loadCyberAttacks();if(ch)ch.style.display='block'}else{if(window.BDOCCyberMap)BDOCCyberMap.clear();cyberEnts.forEach(e=>V.entities.remove(e));cyberEnts=[];if(window._cyberRefreshTimer){clearTimeout(window._cyberRefreshTimer);window._cyberRefreshTimer=null}if(ch)ch.style.display='none'}}
   if(ly==='outages'){if(layers.outages)loadPowerOutages();else{outageEnts.forEach(e=>V.entities.remove(e));outageEnts=[]}}
   if(ly==='downdetect'){if(layers.downdetect)loadDowndetector();else{downEnts.forEach(e=>V.entities.remove(e));downEnts=[]}}
-  if(ly==='webcams'){if(layers.webcams)loadWebcams();else{V.entities.suspendEvents();webcamEnts.forEach(e=>V.entities.remove(e));webcamEnts=[];V.entities.resumeEvents();}}
+  if(ly==='webcams'){if(layers.webcams)loadWebcams();else{V.entities.suspendEvents();try{webcamEnts.forEach(e=>V.entities.remove(e));webcamEnts=[];}finally{V.entities.resumeEvents();}}}
   if(ly==='radio'){if(layers.radio)loadRadioStations();else{radioEnts.forEach(e=>V.entities.remove(e));radioEnts=[]}}
   if(ly==='deforest'){if(layers.deforest)loadDeforestAlerts();else removeWeatherLayer('_deforestLayer')}
   if(ly==='sentinel'){if(layers.sentinel)loadSentinelLayer();else removeWeatherLayer('_sentinelLayer')}
@@ -6784,6 +6791,7 @@ async function loadWebcams(){
   let nVid=0;
   // 4.4k entities: suspend events so Cesium batches one scene update instead of 4,400.
   V.entities.suspendEvents();
+  try{
   fc.features.forEach((f,i)=>{
     const q=f.properties,[lon,lat]=f.geometry.coordinates;
     if(q.hls)nVid++;
@@ -6801,7 +6809,7 @@ async function loadWebcams(){
       show:layers.webcams
     }));
   });
-  V.entities.resumeEvents();
+  }finally{V.entities.resumeEvents();}
   af('var(--gn)',`Webcams: ${fc.features.length.toLocaleString()} cameras · ${nVid.toLocaleString()} live video`);
 }
 // ═══ RADIO / SCANNER / NOAA — COMPREHENSIVE SIGINT LAYER ═══
@@ -14243,8 +14251,8 @@ WiresharkBridge.connect = async function() {
 </script>
 <!-- Cesium init MUST load AFTER inline shell so CFG and `let V` are defined -->
 <!-- p226: map sources (Esri with BDOC's key, else NASA GIBS + USGS; AWS terrain; Natural Earth borders). Loads before cesium-init, which reads window.BDOCBasemap. -->
-<script defer src="js/bdoc-basemap.js?v=p246"></script>
-<script defer src="js/cesium-init.js?v=p246"></script>
+<script defer src="js/bdoc-basemap.js?v=p251"></script>
+<script defer src="js/cesium-init.js?v=p251"></script>
 <script defer src="js/deeplink.js?v=p206c"></script>
 <!-- P119: Section 508 / WCAG 2.1 AA remediation pass. Runtime-labels the 40+ layer
      switches, panels, buttons and the live intel feed; adds h1, skip link, focus

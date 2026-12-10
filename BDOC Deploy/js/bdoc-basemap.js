@@ -44,8 +44,36 @@
   const GIBS = 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/';
   const GIBS_BMNG = GIBS + 'BlueMarble_NextGeneration/default/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpg';
   const USGS = 'https://basemap.nationalmap.gov/arcgis/rest/services/';
-  // USGS National Map tiles cover the U.S. only: CONUS, Alaska, Hawaii, Puerto Rico + USVI.
+  // p226 clipped USGS National Map tiles to these U.S. boxes, believing the services were U.S.-only.
+  // They are not: they answer worldwide through z8 (probed 2026-12-10: Paris, Tokyo, mid-Pacific 200),
+  // so the clip painted a differently graded USGS rectangle over the NASA globe: the user's "giant
+  // pixelated square" (minimumLevel 6 inside it also left a NASA/USGS checkerboard while loading).
+  // Kept for reference and tests; since p251 nothing clips to it.
   const US_RECTS = [[-125, 24, -66.5, 49.6], [-170, 51, -129, 71.6], [-160.6, 18.6, -154.5, 22.6], [-67.5, 17.6, -64.5, 18.6]];
+  // p251: where USGS keeps hi-res tiles (z9-16): North America incl. Canada, Mexico, Hawaii, Puerto Rico.
+  // Outside it the world layer's z8 is the ceiling (NASA Blue Marble's ceiling too), so no 404 storms.
+  const USGS_HIRES_RECT = [-170, 14, -50, 72];
+  // p251: border and county chords sank under the globe. A polyline segment is a straight 3-D chord
+  // between its vertices and sags below the curved surface (20 km ~ 8 m, 70 km ~ 100 m); with
+  // depthTestAgainstTerrain the ground hid the middle of every long segment, so surveyed borders
+  // (Kansas-Oklahoma, Kentucky-Tennessee...) broke into dashes while dense river borders survived.
+  // Split segments longer than ~15 km (sag <= 4.4 m) and lift lines 20 m: never under the ground.
+  const LINE_LIFT_M = 20, LINE_MAX_SEG_DEG = 0.135;
+  function liftLine(flat) {
+    const out = [];
+    for (let i = 0; i + 1 < flat.length; i += 2) {
+      const lon = flat[i], lat = flat[i + 1];
+      if (i >= 2) {
+        const plon = flat[i - 2], plat = flat[i - 1], dlon = lon - plon, dlat = lat - plat;
+        if (Math.abs(dlon) < 180) {
+          const n = Math.ceil(Math.max(Math.abs(dlon) * Math.cos(lat * Math.PI / 180), Math.abs(dlat)) / LINE_MAX_SEG_DEG);
+          for (let k = 1; k < n; k++) out.push(plon + dlon * k / n, plat + dlat * k / n, LINE_LIFT_M);
+        }
+      }
+      out.push(lon, lat, LINE_LIFT_M);
+    }
+    return out;
+  }
   const NIGHT_CANDIDATES = [
     GIBS + 'VIIRS_Black_Marble/default/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png',
     GIBS + 'VIIRS_CityLights_2012/default/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpg'
@@ -169,16 +197,21 @@
     const st = (esri && esri.styles) || {};
     const keyed = !!(esri && esri.key);
     const nasa = { kind: 'url', url: GIBS_BMNG, maximumLevel: 8, credit: 'nasa' };
-    const usgs = svc => ({ kind: 'usgs', url: USGS + svc + '/MapServer/tile/{z}/{y}/{x}', minimumLevel: 6, maximumLevel: 16, credit: 'usgs' });
+    // p251: ONE source per style across the whole planet: USGS world tiles z0-8 everywhere, plus its
+    // hi-res tiles over North America from terrain level 8 down. Same pyramid on both, so no colour
+    // seam anywhere (the old U.S.-clipped layer WAS the square). NASA stays underneath as the outage net.
+    const usgsWorld = svc => ({ kind: 'usgs', world: true, url: USGS + svc + '/MapServer/tile/{z}/{y}/{x}', maximumLevel: 8, credit: 'usgs' });
+    const usgsHi = svc => ({ kind: 'usgs', url: USGS + svc + '/MapServer/tile/{z}/{y}/{x}', maximumLevel: 16, minTerrainLevel: 8, credit: 'usgs' });
+    const usgs = svc => [usgsWorld(svc), usgsHi(svc)];
     const esriStatic = (style, extra) => Object.assign({ kind: 'url', url: ESRI_STATIC + style + '/static/tile/{z}/{y}/{x}', tile: 512, maximumLevel: 19, credit: 'esriVector', esri: true }, extra || {});
     switch (name) {
       case 'satellite':
         return keyed ? { layers: [{ kind: 'esri-imagery', credit: 'esriImagery', esri: true }], labels: false }
-                     : { layers: [nasa, usgs('USGSImageryOnly')], labels: false };
+                     : { layers: [nasa, ...usgs('USGSImageryOnly')], labels: false };
       case 'hybrid':
         return keyed && st.labels ? { layers: [{ kind: 'esri-imagery', credit: 'esriImagery', esri: true }, esriStatic(st.labels, { overlay: true })], labels: true }
-                     : keyed ? { layers: [{ kind: 'esri-imagery', credit: 'esriImagery', esri: true }], labels: false }
-                     : { layers: [nasa, usgs('USGSImageryTopo')], labels: false };
+                     : keyed ? { layers: [{ kind: 'esri-imagery', credit: 'esriImagery', esri: true }], labels: false, forceBorders: true }
+                     : /* USGSImageryTopo was retired upstream (404, gone from the catalog) */ { layers: [nasa, ...usgs('USGSImageryOnly')], labels: false, forceBorders: true };
       case 'dark':
         // imagery-fix-p1: no-key dark is a TRUE vector style (Weather-Channel-dark target):
         // flat land fill + globe baseColor + hairline borders, no photographic base under it.
@@ -186,13 +219,13 @@
                                 : { layers: [], labels: false, isDark: true, vectorFlat: true };
       case 'streets':
         return keyed && st.streets ? { layers: [esriStatic(st.streets)], labels: true, isLight: true }
-                                   : { layers: [nasa, usgs('USGSTopo')], labels: false };
+                                   : { layers: [nasa, ...usgs('USGSTopo')], labels: false, isLight: true };
       case 'topo':
         return keyed && st.topo ? { layers: [esriStatic(st.topo)], labels: true, isLight: true }
-                                : { layers: [nasa, usgs('USGSTopo')], labels: false };
+                                : { layers: [nasa, ...usgs('USGSTopo')], labels: false, isLight: true };
       case 'terrain':
         return keyed && st.outdoor ? { layers: [esriStatic(st.outdoor)], labels: true, isLight: true, hillshade: true }
-                                   : { layers: [nasa, usgs('USGSTopo')], labels: false, hillshade: true };
+                                   : { layers: [nasa, ...usgs('USGSTopo')], labels: false, isLight: true, hillshade: true };
       default:
         return null;
     }
@@ -267,7 +300,12 @@
     if (spec.tile === 512) { common.tileWidth = 512; common.tileHeight = 512; }
     const url = spec.esri ? spec.url + '?token=' + encodeURIComponent(state.key) : spec.url;
     if (spec.kind === 'usgs') {
-      return US_RECTS.map(r => ({ provider: new Cesium.UrlTemplateImageryProvider(Object.assign({ url: url, rectangle: rectFrom(Cesium, r) }, common)), spec: spec }));
+      // p251: the world layer is unclipped; the hi-res layer is boxed to North America.
+      const p = new Cesium.UrlTemplateImageryProvider(Object.assign({ url: url }, spec.world ? {} : { rectangle: rectFrom(Cesium, USGS_HIRES_RECT) }, common));
+      // Open-ocean and out-of-coverage tiles 404 by design and Cesium then draws the parent tile;
+      // a listener keeps those expected misses out of the console (no listener = one log line each).
+      try { p.errorEvent.addEventListener(function () {}); } catch (_) {}
+      return [{ provider: p, spec: spec }];
     }
     return [{ provider: new Cesium.UrlTemplateImageryProvider(Object.assign({ url: url }, common)), spec: spec }];
   }
@@ -284,7 +322,13 @@
     // Bottom-most first: add in plan order, then lower each base layer under the previous ones.
     const bases = built.filter(b => !b.spec.overlay), overlays = built.filter(b => b.spec.overlay);
     for (let i = bases.length - 1; i >= 0; i--) {
-      const l = V.imageryLayers.addImageryProvider(bases[i].provider);
+      // p251: hi-res USGS joins only from terrain level 8 down; minimumTerrainLevel is a constructor
+      // option of ImageryLayer, so those layers are built explicitly.
+      let l;
+      if (bases[i].spec.minTerrainLevel != null) {
+        l = new Cesium.ImageryLayer(bases[i].provider, { minimumTerrainLevel: bases[i].spec.minTerrainLevel });
+        V.imageryLayers.add(l);
+      } else l = V.imageryLayers.addImageryProvider(bases[i].provider);
       V.imageryLayers.lowerToBottom(l);
       l._bdocBase = true; // p229 A1: renamed from _isBaseLayer — Cesium owns that name on ImageryLayer and rewrites it (lowest shown layer only) on every collection change, which is why map-style swaps never removed old layers and every style click leaked a stack.
       if (bases[i].spec.grade) { Object.assign(l, bases[i].spec.grade); l._bdocGraded = true; }
@@ -448,7 +492,7 @@
         const lines = new Cesium.PolylineCollection(), labels = new Cesium.LabelCollection();
         const add = (arr, color, width) => {
           for (const flat of arr) {
-            lines.add({ positions: Cesium.Cartesian3.fromDegreesArray(flat), width: width, material: Cesium.Material.fromType('Color', { color: color }) });
+            lines.add({ positions: Cesium.Cartesian3.fromDegreesArrayHeights(liftLine(flat)), width: width, material: Cesium.Material.fromType('Color', { color: color }) });
           }
         };
         add(d.c || [], Cesium.Color.WHITE.withAlpha(_neWant.ca), _neWant.cw);
@@ -466,6 +510,8 @@
           });
         }
         V.scene.primitives.add(lines); V.scene.primitives.add(labels);
+        _neLabels = labels;   // p251: limb fade (labelHorizon)
+        try { labelHorizon(Cesium, V); } catch (_) {}   // p251: first pass at load, before any camera move
         return { lines: lines, labels: labels };
       })
       .catch(e => { console.warn('[BDOC basemap] Natural Earth borders', e); _ne = null; return null; });
@@ -474,13 +520,13 @@
 
   // ── imagery-fix-p1: self-hosted vector supports ───────────────────────────
   // Land-fill polygons (vector-dark ground) + US county hairlines (lazy, zoom-gated).
-  let _landFill = null, _counties = null, _countyLines = null, _countyWant = { w: 1.0, a: 0.5 };
+  let _landFill = null, _counties = null, _countyLines = null, _countyWant = { w: 1.0, a: 0.5 }, _landWant = false;
   // p246 BORDER SWELL: country/state hairlines were minted once (1.4px/.88, 1.1px/.52)
   // and never re-styled — as the camera dives, geometry stretches while the stroke stays
   // 1px, so borders "fade away" over bright satellite textures (user report, third time
   // the p241 perceptual law bites a different organ). Three-tier zoom ramp per the GE
   // reference: width interpolates log-ish with zoom, states sit below countries, capped ~3px.
-  let _neLines = null, _neSplit = 0, _neWant = { cw: 1.6, ca: 0.90, sw: 1.3, sa: 0.62 };
+  let _neLabels = null, _neLines = null, _neSplit = 0, _neWant = { cw: 1.6, ca: 0.90, sw: 1.3, sa: 0.62 };
   function borderBoost(height) {
     const t = height < 3.0e5 ? { cw: 2.6, ca: 0.95, sw: 2.2, sa: 0.85 }
             : height < 1.2e6 ? { cw: 2.0, ca: 0.92, sw: 1.6, sa: 0.75 }
@@ -503,20 +549,25 @@
       .then(d => {
         const ents = V.entities;
         const col = Cesium.Color.fromCssColorString('#1E2A38');
+        // p251: balanced batch window. The old setLandFillShow paused entity events and never resumed,
+        // so nothing added afterwards was ever drawn (aircraft, ships, quakes, alerts, cyber pins).
+        ents.suspendEvents();
+        try {
         for (const flat of (d.f || [])) {
           try {
-            ents.add({
+            const en = ents.add({
               polygon: {
                 hierarchy: Cesium.Cartesian3.fromDegreesArray(flat),
                 material: col,
                 classificationType: Cesium.ClassificationType.TERRAIN,
                 arcType: Cesium.ArcType.GEODESIC
               },
-              show: false
+              show: _landWant
             });
-            try { const en = V.entities.values[V.entities.values.length - 1]; if (en) en._bdocLandFill = true; } catch (_) {}
+            en._bdocLandFill = true;
           } catch (_) {}
         }
+        } finally { ents.resumeEvents(); }
         return { entities: ents, count: (d.f || []).length };
       })
       .catch(e => { console.warn('[BDOC basemap] land-fill', e); _landFill = null; return null; });
@@ -529,7 +580,7 @@
       .then(d => {
         const lines = new Cesium.PolylineCollection();
         for (const flat of (d.d || [])) {
-          lines.add({ positions: Cesium.Cartesian3.fromDegreesArray(flat), width: 1.0, material: Cesium.Material.fromType('Color', { color: Cesium.Color.WHITE.withAlpha(0.50) }) });
+          lines.add({ positions: Cesium.Cartesian3.fromDegreesArrayHeights(liftLine(flat)), width: 1.0, material: Cesium.Material.fromType('Color', { color: Cesium.Color.WHITE.withAlpha(0.50) }) });
         }
         lines.show = false;
         V.scene.primitives.add(lines);
@@ -541,19 +592,18 @@
     return _counties;
   }
   function setLandFillShow(Cesium, V, on) {
-    loadLandFill(Cesium, V).then(lf => {
-      if (!lf) return;
-      try { lf.entities.suspendEvents(); } catch (_) {}
-    }).catch(() => {});
-    // direct entity sweep (creation awaited above); show flags applied here
-    loadLandFill(Cesium, V).then(lf => { if (!lf) return; }).catch(() => {});
-    try {
-      const es = V.entities.values;
-      for (let i = 0; i < es.length; i++) {
-        const en = es[i];
-        if (en._bdocLandFill) en.show = !!on;
-      }
-    } catch (_) {}
+    // p251: the old body paused the whole entity collection's events and never resumed them (every
+    // entity added afterwards was never drawn), and swept show flags before the fill existed. Now:
+    // remember the wish, sweep what exists, sweep again once the fill has loaded.
+    _landWant = !!on;
+    const sweep = () => {
+      try {
+        const es = V.entities.values;
+        for (let i = 0; i < es.length; i++) { const en = es[i]; if (en._bdocLandFill) en.show = _landWant; }
+      } catch (_) {}
+    };
+    sweep();
+    loadLandFill(Cesium, V).then(lf => { if (lf) sweep(); }).catch(() => {});
   }
   function setCountiesShow(Cesium, V, on) {
     loadCounties(Cesium, V).then(ct => { if (ct) ct.lines.show = !!on; }).catch(() => {});
@@ -573,6 +623,24 @@
      }
    } catch (_) {}
  }
+
+  // p251: country names on the limb spilled past the globe's edge into space. Hide a label once its
+  // spot faces the camera at less than ~7 degrees (surface normal . view direction < 0.12).
+  let _lhN = null, _lhV = null;
+  function labelHorizon(Cesium, V) {
+    if (!_neLabels) return;
+    try {
+      if (!_lhN) { _lhN = new Cesium.Cartesian3(); _lhV = new Cesium.Cartesian3(); }
+      const cam = V.camera.positionWC, ell = Cesium.Ellipsoid.WGS84;
+      for (let i = 0; i < _neLabels.length; i++) {
+        const l = _neLabels.get(i), p = l.position;
+        ell.geodeticSurfaceNormal(p, _lhN);
+        Cesium.Cartesian3.normalize(Cesium.Cartesian3.subtract(cam, p, _lhV), _lhV);
+        const up = Cesium.Cartesian3.dot(_lhN, _lhV) > 0.12;
+        if (l.show !== up) l.show = up;
+      }
+    } catch (_) {}
+  }
 
   // The page's _bordersLayer: one object with .show, whichever source is behind it.
   // Keyed: Esri's imagery labels (borders + place names). No key: Natural Earth lines + country names.
@@ -648,14 +716,14 @@
 
   return {
     // constants (tests and sources page)
-    TERRAIN_URL, ESRI_STATIC, GIBS_BMNG, USGS, US_RECTS, NIGHT_CANDIDATES, ESRI_STYLE_CANDIDATES, CREDIT,
+    TERRAIN_URL, ESRI_STATIC, GIBS_BMNG, USGS, US_RECTS, USGS_HIRES_RECT, LINE_LIFT_M, LINE_MAX_SEG_DEG, NIGHT_CANDIDATES, ESRI_STYLE_CANDIDATES, CREDIT,
     TERRAIN_GRID, TERRAIN_MAX_LEVEL, TERRAIN_MAX_Z, SEA_LEVEL_FLOOR,
     // pure helpers
     geoTileRect, mercPx, mercPy, mercTileRange, pickMercZoom, decodeTerrarium, sampleHeights, hillshadeRGBA,
-    basePlan, miniMapUrl,
+    basePlan, miniMapUrl, liftLine,
     // runtime
     ready, esriState, markEsriFailed, watchErrors, addBaseLayers, setCredit, toast,
-    createTerrainProvider, createHillshadeProvider, createBorders, createLabelsOverlay, createNightProvider, loadLandFill, loadCounties, setLandFillShow, setCountiesShow, countyBoost, borderBoost,
+    createTerrainProvider, createHillshadeProvider, createBorders, createLabelsOverlay, createNightProvider, loadLandFill, loadCounties, setLandFillShow, setCountiesShow, countyBoost, borderBoost, labelHorizon,
     _state: state
   };
 });

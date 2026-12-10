@@ -100,9 +100,29 @@ try{
       if(on!==_countyOn){_countyOn=on;window.BDOCBasemap.setCountiesShow(Cesium,V,on);}
       try{ if(window.BDOCBasemap.countyBoost){ const hh=V.camera.positionCartographic.height; window.BDOCBasemap.countyBoost(hh<4.0e5?2.6:1.0, hh<4.0e5?0.66:0.5); } }catch(_){}
       try{ if(window.BDOCBasemap.borderBoost){ window.BDOCBasemap.borderBoost(V.camera.positionCartographic.height); } }catch(_){} /* p246 border swell */
+      try{ if(window.BDOCBasemap.labelHorizon){ window.BDOCBasemap.labelHorizon(Cesium,V); } }catch(_){} /* p251 limb labels */
     }catch(_){}
   });
 }catch(_ce){console.warn('[BDOC] county gate',_ce)}
+// p251 ENTITY-EVENT WATCHDOG. Every suspendEvents() window in BDOC is synchronous, so a timer tick
+// can never land inside a legitimate one: a non-zero count here is a leak (a stray suspend, or a
+// throw inside a batch). A leak stops EVERY entity added afterwards from ever being drawn; p233 to
+// p250 lost aircraft, ships, quakes, alerts and cyber pins that way. Heal it and say so.
+try{
+  let _entLeakSeen=0;
+  setInterval(function(){
+    try{
+      const ec=V&&V.entities;if(!ec)return;
+      if((ec._suspendCount|0)>0){
+        if(++_entLeakSeen<2)return;
+        let guard=64;while((ec._suspendCount|0)>0&&guard--)ec.resumeEvents();
+        console.warn('[BDOC] entity events were left suspended; resumed');
+        try{V.scene.requestRender()}catch(_){}
+      }
+      _entLeakSeen=0;
+    }catch(_){}
+  },2500);
+}catch(_){}
 const s=V.scene;
 // ── P119: ADAPTIVE RENDER GOVERNOR ──────────────────────────────
 // Teardown finding: scene.requestRenderMode was false, so Cesium redrew at full
@@ -1249,7 +1269,8 @@ function setBasemap(name,opt){
     // A style that already carries place labels hides the separate borders layer (no double labels).
     try{
       if(_bordersLayer){
-        if(!quiet)_bordersLayer.show=layers.borders;
+        // p251: Hybrid always carries the reference lines; other styles follow the BORDERS toggle (ON by default since p251).
+        if(!quiet||plan.forceBorders)_bordersLayer.show=!!(layers.borders||plan.forceBorders);
         if(_bordersLayer.suppress)_bordersLayer.suppress(!!plan.labels);
         // imagery-fix-p1: resolve the borders source on EVERY style change, not just failures
         const _es=BM.esriState&&BM.esriState();
