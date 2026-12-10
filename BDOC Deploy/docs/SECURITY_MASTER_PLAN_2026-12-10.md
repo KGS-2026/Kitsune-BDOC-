@@ -101,6 +101,34 @@ Blind spots mapped by Wave-2 Cell-4 merge here. Minimum viable pipeline:
 - **H5 · CROWN (year 1+):** hardware-key enterprise tier; customer-facing trust center (public controls summary);
   SOC-for-hiring-managers marketing line; annual third-party pentest paid from Marketplace profits.
 
+## §5½ ZERO-DAY DOCTRINE (added 2026-12-11, CEO prioritization: "the big one is zero day attacks")
+You cannot patch a zero-day — you can only make it *not matter*. Our posture against the unknown:
+• STRUCTURAL DAMPENERS (what a 0-day lands on when it lands HERE):
+  – Store-nothing (§0): a 0-day RCE in any function exfiltrates config + an email. No PII vault, no
+    DB treasure trove, no lateral pivot inside the app — the 0-day payoff curve is deliberately flat.
+  – Managed runtimes (Netlify/Supabase): platform-level 0-days are the vendors' patch clock, not ours.
+  – Browser sandbox (front-end): Cesium/ Knockout 0-days die inside Chromium's renderer jail.
+• CHAIN-BREAKERS (deny the 0-day a second hop — attacks are chains, singles rarely profit):
+  – No third-party script slots (p248 self-hosted plausible) → a vendor 0-day can't ride into us.
+  – Enforced CSP phase-1 (p247) + safeUrl scheme gates → injected markup can't pivot to fetch/init.
+  – Header-only admin keys, incidents-tier rate caps, byte caps → even an RCE burns slowly, loudly.
+  – Fail-closed MFA (p249) → session-class 0-days don't become account-class on a mercy default.
+• THE HONEST ZERO-DAY CENSUS (our unknown-surface, biggest first):
+  1. **Electron/Chromium 126** — oldest code we ship, runs on customer PCs *outside* any sandbox we
+     control, KEV-heavy. = **THE zero-day colossus.** H3 upgrade is zero-day hardening, not hygiene.
+  2. **Our own custom code** — statistically the likeliest "0-day" is a bug WE haven't met yet. Waves
+     1–2 are active hunts; every build keeps the ritual (adversarial tests + prod verification).
+  3. **Custom lib MIME/image parsers** (ogimage/KMZ/cyber-feeds) — we parse hostile input by design;
+     guards + caps are the blast pistons.
+  4. **Cesium/leaf vendored JS** — broad but jailed (client, sandboxed, CSP'd); freshness via pins.
+• DETECTION = CATCHING THE UNKNOWN IN THE ACT (H2): 0-day *exploitation* has fingerprints the vendor
+  advisory doesn't — impossible verbs per endpoint, error-oracle sweeps, machine-perfect pacing.
+  Bot-humidity logging + canary tokens + per-function baselines convert "unknown vuln" into "known
+  anomaly in minutes." Speed of detection substitutes for speed of patching.
+• CADENCE COMMITMENT: quarterly dependency-freshness sweep (H3 vendor register) + emergent-CVE TTX
+  clock (time from KEV/NVD entry to ours-patched, logged in ledger) — because yesterday's 0-day
+  becomes today's KEV, and KEV speed is measurable.
+
 ## §6 MERGE CONTRACT
 Wave-2 cells (DoS / MitM / CredHarvest / APT) deliver playbooks + fix ledgers → CISO merges into H1/H2 backlog
 with SEV×EFFORT scoring, dedupes against Wave-1, publishes SECURITY_MASTER_PLAN v2 with the ENTRY PLAYBOOK.
