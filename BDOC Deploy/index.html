@@ -463,7 +463,7 @@ if('serviceWorker' in navigator){
 </div>
 <!-- TOPBAR -->
 <div class="tb">
-<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p246</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
+<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p247</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
 <!-- MENU BAR (Google Earth-style) -->
 <div class="menu-bar" id="menuBar">
 <div class="menu-item">
@@ -3308,6 +3308,12 @@ function bdocPlayScanner(feedUrl,name){
 }
 // Phase 5C (2026-05-04): Changelog popup wired to top-bar BUILD pill — deploy verification at a glance.
 const _BDOC_CHANGELOG=[
+  {ver:'p247 (2026-12-10) — RED TEAM WAVE 1',items:[
+    'First formal red-team pass completed: 4 breach crews, 33 findings, zero regressions in the existing armor — full classified report in the vault (public never sees it, 404)',
+    'Enforced security-header split begins: object-src / base-uri / form-action / frame-ancestors are now ENFORCED on every page (were report-only suggestions for 88 builds); the parser lockdown directives graduate first because they break nothing',
+    'Internal radar-embed config pulled behind the 404 wall; sanitizer fallback no longer lies (strips tags instead of passing raw markup into the entity card iframe); payment errors no longer echo SDK internals to callers; desktop release pipeline actions pinned by commit hash',
+    'Next in the queue (boss-approved): entity-card iframe postMessage bridge, Supabase tier-write lockdown, Electron 31→36 with real code-signing',
+  ]},
   {ver:'p246 (2026-12-09) — BORDER SWELL',items:[
     'Map borders stopping pretending to exist: country and state lines were painted once at a fixed 1.1-1.4px and never re-styled, so as you zoom in the geometry stretched while the stroke stayed hairline-thin and the borders dissolved into bright terrain (same perceptual law that ate the county lines — that fix simply never reached these layers)',
     'Borders now swell on approach: three camera-height tiers walk them from 1.6/1.3px at orbit height to 2.6/2.2px below 300km, opacity riding along; seeded from persisted targets so the lazy-load race cannot strip them',
@@ -3871,7 +3877,7 @@ let eqEnts=[],fireEnts=[],confEnts=[],warliveEnts=[],airEnts=[],milEnts=[],cable
 // XSS sanitizer — escapes HTML in any API-sourced string before injection into innerHTML/description
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
 // Sanitize any HTML that will be handed to Cesium's InfoBox iframe (entity.description). Uses DOMPurify if loaded; falls back to esc() + whitelist.
-function sanHTML(html){if(typeof DOMPurify!=='undefined')return DOMPurify.sanitize(html,{ALLOWED_TAGS:['div','span','b','i','em','strong','br','a','table','tr','td','th','tbody','thead','button','img'],ALLOWED_ATTR:['style','href','target','onclick','src','alt','width','height']});return String(html||'')}
+function sanHTML(html){if(typeof DOMPurify!=='undefined')return DOMPurify.sanitize(html,{ALLOWED_TAGS:['div','span','b','i','em','strong','br','a','table','tr','td','th','tbody','thead','button','img'],ALLOWED_ATTR:['style','href','target','onclick','src','alt','width','height']});/* p247 XR-client-03: old fallback returned raw html (raw passthrough into the infoBox iframe chain). Strip tags instead — _richSafe behavior parity. */return String(html||'').replace(/<[^>]*>/g,'')}
 // Whitelist URLs that flow into href= attributes. Only http(s): and mailto:.
 function safeUrl(u){const s=String(u||'').trim();return /^(https?:|mailto:)/i.test(s)?esc(s):'#'}
 // Safe SVG-to-data-URI encoder — handles Unicode above U+00FF (btoa crashes on those)

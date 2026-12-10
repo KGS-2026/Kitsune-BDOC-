@@ -181,7 +181,8 @@ exports.handler = async (event) => {
     };
   } catch (e) {
     console.error('[stripe-checkout] Error:', e.message);
-    return { statusCode: 500, body: JSON.stringify({ error: e.message }) };
+    // p247 XR-server-06: SDK error text leaked internal config signal — generic client message, detail stays in logs.
+    return { statusCode: 500, body: JSON.stringify({ error: 'payment processing error' }) };
   }
 };
 

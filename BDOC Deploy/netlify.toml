@@ -331,6 +331,14 @@
   [headers.values]
     Cache-Control = "public, max-age=300, must-revalidate"
 
+# p247 RED-TEAM XR-04 (transport): internal embed-config config must not publish its
+# editorial workflow note.
+[[redirects]]
+  from = "/cf-radar-embeds.json"
+  to = "/404.html"
+  status = 404
+  force = true
+
 # p160 LIVE WIRE page: not for search engines. Short cache so a fix lands quickly.
 # Both paths reach the same file, and /wire is the one people actually open.
 [[headers]]
@@ -344,3 +352,11 @@
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
     Cache-Control = "public, max-age=60, must-revalidate"
+
+# p247 RED-TEAM XR-01 (transport): CSP has been Report-Only since p158. Phase-1 enforced
+# split — only the directives that are already 100% compatible (zero third-party impact).
+# script-src/style-src/connect-src stay Report-Only until the nonce migration (XR-01 plan).
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"

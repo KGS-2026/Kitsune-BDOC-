@@ -8,7 +8,8 @@
 // (prev) const SW_VERSION = 'bdoc-v229';  // p243: AOR plate world-view floor (crisis plate no longer vanishes at flyHome), nav-widget limb scrim, aoi-hatch v=p243 + css ?v=p243
 // (prev) const SW_VERSION = 'bdoc-v230';  // p244: cloud veil tame — IR cloud sectors gamma/saturation-tuned, GOES pair 0.7->0.5, Meteosat 0.9->0.55, WxClouds fallback parity; geosat & co ?v=p244 ((prev) v229)
 // (prev) const SW_VERSION = 'bdoc-v231';  // p245: pick ladder everywhere — screenToLatLon rung-3 ellipsoid (battle/right-click/AOI converter), scale-legend pair + ISR hover ladder; bdoc-isr ?v=p245 ((prev) v230)
-const SW_VERSION = 'bdoc-v232';  // p246: border swell — NE country/state hairlines get the countyBoost zoom ramp (three-tier height curve), basemap+cesium-init ?v=p246, stale p156-style dup pins swept ((prev) v231)
+// (prev) const SW_VERSION = 'bdoc-v232';  // p246: border swell — NE country/state hairlines get the countyBoost zoom ramp (three-tier height curve), basemap+cesium-init ?v=p246, stale p156-style dup pins swept ((prev) v231)
+const SW_VERSION = 'bdoc-v233';  // p247: red team wave 1 — enforced CSP phase-1 (object-src/base-uri/form-action/frame-ancestors), cf-radar-embeds 404, sanHTML strip-tags fallback, stripe generic error, desktop-release SHA pins ((prev) v232)
 
 
 // (prev) const SW_VERSION = 'bdoc-v214';  // p229: bug-hunt wave — imagery layer ownership renamed _bdocBase (map styles work, no more leaking stacks), honest AS OF ages, GPU tier 2 reachable, phones off 4x MSAA, offline strip sees stale/cache-only feeds, offline tier grace at cold start, 2FA hold enforced in every sign-in path, sitrep/news/outage GDELT calls proxy-first, DOC trends fast-empty; js/data.js ?v=p229, js/auth.js ?v=p229, js/cesium-init.js ?v=p229, js/bdoc-basemap.js ?v=p229, modules _version p229
