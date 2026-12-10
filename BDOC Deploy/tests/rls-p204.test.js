@@ -123,14 +123,15 @@ test('mesh-ingest refuses everyone without MESH_INGEST_KEY in x-mesh-key', async
 });
 
 for (const file of ['admin-user.js', 'export-contacts.js']) {
-  test(`${file}: wrong key 403; right key works from the header or ?key=`, async () => {
+  test(`${file}: wrong key 403; right key works from the header (p249: query form retired)`, async () => {
     await withEnv({ ADMIN_EXPORT_KEY: 'adm', SUPABASE_SERVICE_KEY: undefined }, async () => {
       const f = fresh(FN(file));
       const q = { email: 'a@b.c' };
       assert.strictEqual((await f.handler({ queryStringParameters: { ...q, key: 'nope' }, headers: {} })).statusCode, 403);
       assert.strictEqual((await f.handler({ queryStringParameters: q, headers: {} })).statusCode, 403);
       assert.strictEqual((await f.handler({ queryStringParameters: q, headers: { 'x-admin-key': 'adm' } })).statusCode, 503);
-      assert.strictEqual((await f.handler({ queryStringParameters: { ...q, key: 'adm' }, headers: {} })).statusCode, 503);
+      // p249 header-only: even a VALID key in the query string is rejected (log-leak channel closed)
+      assert.strictEqual((await f.handler({ queryStringParameters: { ...q, key: 'adm' }, headers: {} })).statusCode, 403);
     });
   });
 }

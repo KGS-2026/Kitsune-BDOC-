@@ -21,6 +21,10 @@ exports.handler = async (event) => {
 
   let body = event.body || '';
   if (event.isBase64Encoded && body) body = Buffer.from(body, 'base64').toString('utf8');
+  // p249 (XR-server-03 crew): RECON-tier cable layer = anonymous Overpass QL relay.
+  // Cap query bytes so nobody farms expensive 900s queries through our egress
+  // (mirror-ban / collateral DoS play). 8 KiB is far above any legit cable query.
+  if (body && body.length > 8192) return { statusCode: 400, headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ error: 'query too large' }) };
   // GET ?data=... (diagnostics / curl) is accepted too
   if (!body && event.queryStringParameters && event.queryStringParameters.data) {
     body = 'data=' + encodeURIComponent(event.queryStringParameters.data);

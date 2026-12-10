@@ -373,10 +373,10 @@ const BDOC_Auth={
   async _checkMfaRequired(){
     try{
       const{data,error}=await this.client.auth.mfa.getAuthenticatorAssuranceLevel();
-      if(error||!data)return false;
+      if(error||!data)return true;   // p249: FAIL CLOSED (was false) — an outage/error must not wave an enrolled user through on aal1
       // nextLevel aal2 + currentLevel aal1 ⇒ a verified factor exists and must be satisfied
       return data.nextLevel==='aal2'&&data.nextLevel!==data.currentLevel;
-    }catch(e){return false;}
+    }catch(e){return true;}   // p249: fail closed — same reasoning
   },
   async verifyMfaLogin(){
     const code=(document.getElementById('authMfaCode')||{}).value||'';

@@ -12,8 +12,10 @@ function sameSecret(got, want) {
 // Admin endpoints accept the key in the `x-admin-key` header (preferred: stays out of
 // browser history and access logs) or, for old bookmarks, in ?key=.
 function adminKeyFrom(event) {
+  // p249: header-only. The ?key= query fallback leaked the admin key into Netlify edge
+  // logs / browser history / Referer — classic silent-credential-spray channel.
   const h = (event && event.headers) || {};
-  return h['x-admin-key'] || h['X-Admin-Key'] || ((event && event.queryStringParameters) || {}).key || '';
+  return h['x-admin-key'] || h['X-Admin-Key'] || '';
 }
 
 module.exports = { sameSecret, adminKeyFrom };

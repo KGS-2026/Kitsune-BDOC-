@@ -81,20 +81,19 @@ exports.handler = async (event) => {
   let u;
   try { u = new URL(target); } catch { return miss('bad-url'); }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return miss('bad-proto');
+  const isPublicHost = (h) => !(h === 'localhost' || h === '::1' ||
+      /^(?:127|10)\./.test(h) ||
+      /^169\.254\./.test(h) ||
+      /^192\.168\./.test(h) ||
+      /^172\.(?:1[6-9]|2\d|3[01])\./.test(h) ||
+      /\.internal$|\.local$/.test(h));
   const host = u.hostname.toLowerCase();
-  if (host === 'localhost' || host === '::1' ||
-      /^(?:127|10)\./.test(host) ||
-      /^169\.254\./.test(host) ||
-      /^192\.168\./.test(host) ||
-      /^172\.(?:1[6-9]|2\d|3[01])\./.test(host) ||
-      /\.internal$|\.local$/.test(host)) {
-    return miss('private-host');
-  }
+  if (!isPublicHost(host)) return miss('private-host');
 
   try {
     const res = await fetch(u.toString(), {
       signal: AbortSignal.timeout(6000),
-      redirect: 'follow',
+      redirect: 'error',   // p249: never follow redirects blindly — chain hops can point at private hosts we already vetted away
       headers: {
         // Outlets serve richer meta to a real UA; many 403 an unknown agent.
         'User-Agent': 'Mozilla/5.0 (compatible; BDOC/1.0; +https://kgsbdoc.netlify.app)',
@@ -129,6 +128,15 @@ exports.handler = async (event) => {
     else if (img.startsWith('/')) img = u.origin + img;
     else if (!/^https?:/i.test(img)) img = new URL(img, u.toString()).toString();
 
+    // p249 (XR-server-02 crew): the og:image URL comes from the fetched PAGE — it is
+    // attacker-influenceable media. Same private-range guard the caller URL gets,
+    // else a hostile page's <meta og:image="http://169.254.169.254/..."> makes this
+    // lambda fetch cloud-metadata from inside the Netlify runtime.
+    let imgUrl;
+    try { imgUrl = new URL(img); } catch { return miss('bad-img'); }
+    if (imgUrl.protocol !== 'https:' && imgUrl.protocol !== 'http:') return miss('bad-img-proto');
+    if (!isPublicHost(imgUrl.hostname.toLowerCase())) return miss('img-private-host');
+
     // Netlify was observed appending the incoming query string to a bare
     // Location value, producing ".../Riversmap.webp?url=https%3A%2F%2F..." and
     // breaking CDNs that sign or validate query params. Returning the image
@@ -136,8 +144,9 @@ exports.handler = async (event) => {
     // entirely; only fall back to 302 for large images.
     let imgRes = null;
     try {
-      imgRes = await fetch(img, {
+      imgRes = await fetch(imgUrl.toString(), {
         signal: AbortSignal.timeout(6000),
+        redirect: 'error',   // p249: parity with the HTML fetch — no blind redirect chains
         headers: {
           'User-Agent': 'Mozilla/5.0 (compatible; BDOC/1.0; +https://kgsbdoc.netlify.app)',
           'Accept': 'image/avif,image/webp,image/jpeg,image/png,*/*',

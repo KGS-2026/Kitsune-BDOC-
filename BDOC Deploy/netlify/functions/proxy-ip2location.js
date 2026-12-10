@@ -40,4 +40,4 @@ exports.handler = async (event) => {
 // `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
 // handlers in-process.
 module.exports.inner = module.exports.handler;
-module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-ip2location', layer: null, rate: [30, 60] }, module.exports.inner);
+module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-ip2location', layer: 'incidents', rate: [30, 60] }, module.exports.inner);   // p249: was layer:null (anon) — paid-quota drain play closed
