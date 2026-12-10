@@ -46,9 +46,52 @@ PART 2 — SHIPPED DURING THE NIGHT WATCH
   postMessage flows, dev backdoors, dependency provenance) + sibling-handoff notes.
 
 ═══════════════════════════════════════════════════════════
-PART 3 — CREW RETURNS (filled as they land)
+PART 3 — AUDIT RESULTS (crews died on Anthropic credit wall ~06:52; A/C concluded inline by
+Hermes at zero extra credit, B synthesized from tonight's collected evidence)
 ═══════════════════════════════════════════════════════════
-[PENDING — populated below when crews report]
+AUDIT A — OUR OWN p244–p248 diffs (self-adversarial):
+• FIXED p249.1 (bcb19eb): overpass GET-hydration cap parity — the ?data= URL path sidestepped
+  my p249 body cap (cap ran before GET-param hydration). Now both paths 400 at 8 KiB.
+• VERIFIED-CLEAN: plausible.js shim-vs-bundle (bundle drains queued calls, honors currentScript
+  data-domain/data-api — no double-init, no orphan queue); borderBoost collection split (countries
+  added before states; _neSplit arithmetic exact); sanHTML fallback (0 call sites — inert until used,
+  now safe by default); CSP phase-1 collateral (object-src/form-approve/frame-ancestors vs actual
+  usage: no <object>, no cross-site form posts; Electron top-level window unaffected by
+  frame-ancestors — it scopes to framing, not windowing).
+• DO-NOT-LOCK (preserved deliberately): script-src stays Report-Only (inline 767KB bootstrap +
+  Cesium/Knockout eval need it — enforcement needs the nonce migration, planned H2); SW skipWaiting
+  kept (XR-05 note on file — fix = controlled-update UX, not removal); admin 503-vs-403 semantics kept.
+SIM B — AI-vs-AI hardening sheet (synthesized from tonight's verified evidence):
+  Enemy doctrine: LLM agents read the public bundle, script loops against predictable JSON shapes,
+  never tire, chain error-oracles. Concrete surfaces ranked:
+  1. ERROR-ORACLE ENUMERATION: functions disclose distinct failure codes (ogimage miss('bad-url')/
+     'http-403', admin 403/503, overpass 400/401) — an agent can map the auth/param shape cheaply.
+     → cheap fix: unify public error vocab (next build).
+  2. GOTRUE DIRECT-CALL: function-level rate limits never see /auth/v1/token — stuffing goes
+     straight at Supabase. → configure GoTrue limits + Turnstile key (empty today = no captcha).
+  3. RATE-FLUSH WINDOW (guard.js Map.clear-on-full): 20k chaff from rotating IPs resets buckets
+     → then burst. → LRU eviction (specced, pending).
+  4. PILL-POLLING DEPLOY-WATCH: BUILD pN in static HTML = free deploy telemetry for timing
+     attacks vs cache-flush windows. → harmless alone; matters combined w/ #3.
+  5. BOT-HUMIDITY (instrumentation wishlist): log UA+no-referrer+param-order-determinism +
+     inter-request intervals per endpoint; agents show machine-perfect pacing — cheap Grafana
+     signal once H2 aggregation lands.
+AUDIT C — CLAUDE CODE's feature commits (p216–p226): RESULT: remarkably clean for feature-speed.
+  Verified armor: alert webhooks HMAC-SHA256 signed (timingSafeEqual in use); SSRF defense IN
+  DEPTH on subscriber URLs (https-only/no-creds/no-IP-literals/port-443/BAD_HOST suffix denylist
+  at setup + SEND-TIME DNS re-resolution with private-IP refusal + redirect:'manual' + timeout);
+  verification codes hashed w/ 5-tries cap + expiry; stop-links on crypto-random 18-byte tokens;
+  analyst results escH()-wrapped at sinks; geosat innerHTML = static scaffolds only; localStorage
+  JSON.parse guarded; no postMessage/window.open flows; no debug backdoors; zero package.json
+  additions (dependency surface untouched).
+  TWO LOW-grade notes for CC's workflow (sibling-handoff):
+  a) TOCTOU window between DNS resolution and connect (rebind theory) — accepted risk, https+cert
+     validation narrows it; consider connect-time IP pinning later.
+  b) safeEq timing-safe compare is GOOD; mirror it everywhere (secret.js sameSecret lacks the
+     length-short-circuit form? — verified fine, but adopt one shared util so future code
+     can't reintroduce naive compares).
+  Handoff to CC: keep shipping like this; consider a CI lint banning bare `href="'+esc(` patterns
+  (safeUrl is the house rule) and a shared sanitize-utils import.
 
 ═══════════════════════════════════════════════════════════
 PART 4 — OPEN FRONT (unchanged doors, boss decisions)
