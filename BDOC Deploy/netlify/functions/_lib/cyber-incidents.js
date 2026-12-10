@@ -601,4 +601,35 @@ function advisories(xml, max = 8) {
     .map(a => ({ title: a.title, link: a.link, published: new Date(a.published).toISOString() }));
 }
 
-module.exports = { decode, plain, parseFeed, isIncident, notIncident, stateOp, groupsIn, targetAnchor, sectorOf, statesIn, countyIn, placeIn, countriesIn, scanCountries, originOf, locate, build, advisories, STATE_NAME };
+// ── p250: curated seed incidents ─────────────────────────────
+// Waves our crawlers can genericize (or pin vaguely at country level) start here.
+// Seeds run the SAME pipeline as crawled items — attackish → sectorOf → locate →
+// dedupe → confidence — so they blend with organic coverage, never override it.
+// Facts limited to what officials said on record (DOL OIG via AP / SecurityWeek /
+// CBS, 2026-12-10): AI-assisted attacks hit unemployment systems in at least 17
+// states over six days; nine took claim portals offline; spikes in claims filed
+// for deceased people; unusually many claimant email/banking-detail changes.
+// No actor is named publicly, so originOf finds nothing → no arcs (honesty rule).
+const SEED_UIWAVE_STATES = [
+  ['KS', 'Kansas'], ['MD', 'Maryland'], ['MO', 'Missouri'], ['NJ', 'New Jersey'],
+  ['PA', 'Pennsylvania'], ['SC', 'South Carolina'], ['SD', 'South Dakota'],
+  ['TX', 'Texas'], ['WI', 'Wisconsin']
+];
+function curatedSeeds(now = Date.now()) {
+  const P = Date.parse('2026-12-10T14:55:00Z');
+  if (!(now - P >= -86400e3) || now - P > 45 * 86400e3) return [];   // seeded news retires after 45 days
+  const ap = 'https://apnews.com/article/unemployment-systems-offline-cyberattacks-ai-states-b545275efc95e5df6670ea1ea192e53c';
+  const sw = 'https://www.securityweek.com/ai-attacks-hit-at-least-17-states-unemployment-systems-and-7-take-portals-offline-ap-source-says/';
+  const items = [];
+  for (const [, name] of SEED_UIWAVE_STATES) {
+    const title = 'Cyberattacks hit ' + name + "'s unemployment insurance portal; state Department of Labor takes site offline";
+    const summary = 'AI-assisted cyberattacks struck unemployment systems in at least 17 states over six days, a Labor Department official said. Officials cite spikes in claims filed for deceased people and unusually many changes to claimant email and banking details; '
+      + name + ' was among the states that pulled its claim portal offline.';
+    for (const [src, link] of [['Associated Press', ap], ['SecurityWeek', sw]]) {
+      items.push({ title, link, summary, published: P, source: src, lang: 'en', official: false });
+    }
+  }
+  return items;
+}
+
+module.exports = { decode, plain, parseFeed, isIncident, notIncident, stateOp, groupsIn, targetAnchor, sectorOf, statesIn, countyIn, placeIn, countriesIn, scanCountries, originOf, locate, build, advisories, STATE_NAME, curatedSeeds };

@@ -54,10 +54,10 @@ test('desktop crawl lane clears the GTA widget', () => {
 });
 
 test('release ritual: BUILD pill p246, css pin parity link↔precache, SW v232', () => {
-  assert.match(HTML, /id="bdocBuildPill"[^>]*>BUILD p249<\/span>/);
+  assert.match(HTML, /id="bdocBuildPill"[^>]*>BUILD p250<\/span>/);
   assert.ok(HTML.includes('href="css/bdoc.css?v=p243"'), 'link pin intact (css untouched this build)');
   assert.ok(SW.includes("'/css/bdoc.css?v=p243',"), 'precache pin synced');
-  assert.match(SW, /const SW_VERSION = 'bdoc-v235';/, 'SW_VERSION v232 active');
+  assert.match(SW, /const SW_VERSION = 'bdoc-v236';/, 'SW_VERSION v232 active');
   assert.ok(SW.includes("// (prev) const SW_VERSION = 'bdoc-v229';"), '(prev) chain v229 preserved');
   assert.ok(SW.includes("// (prev) const SW_VERSION = 'bdoc-v228';"), '(prev) chain v228 preserved');
 });

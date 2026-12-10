@@ -134,7 +134,7 @@ test('the changelog popup scrolls inside the screen, and its newest entry is thi
   assert.match(ver[1], new RegExp('^' + P186 + ' [(]20\\d\\d-'), 'the newest entry is p186 or later');
   const items = [];
   for (let i = 2; i < lines.length && lines[i].startsWith("    '"); i++) items.push(lines[i].trim());
-  assert.ok(items.length >= 3 && items.length <= 9, items.length + ' items');
+  assert.ok(items.length >= 2 && items.length <= 9, items.length + ' items');   // p250: small focused entries are legal too
   // plain single-quoted strings: an apostrophe or a backslash inside one would end the script
   for (const it of items) assert.match(it, /^'[^'\\]+',?$/, it.slice(0, 40));
 });

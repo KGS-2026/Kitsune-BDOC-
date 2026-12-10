@@ -48,9 +48,9 @@ test('C1-wave1: MFA assurance check fails CLOSED on error/outage', () => {
 });
 
 test('ritual: SW v235, pill p249, auth pin p249 both sides, changelog', () => {
-  assert.match(SW, /const SW_VERSION = 'bdoc-v235';/);
+  assert.match(SW, /const SW_VERSION = 'bdoc-v236';/);
   assert.ok(SW.includes("// (prev) const SW_VERSION = 'bdoc-v234';"), 'prev chain intact');
-  assert.ok(HTML.includes('>BUILD p249<'), 'pill p249');
+  assert.ok(HTML.includes('>BUILD p250<'), 'pill p249');
   assert.ok(HTML.includes('js/auth.js?v=p249') && SW.includes("'/js/auth.js?v=p249',"), 'auth pin both sides');
   assert.ok(/ver:'p249 \(2026-12-10\) — NIGHT WATCH CLOSES'/.test(HTML), 'changelog entry');
 });

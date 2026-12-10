@@ -112,6 +112,8 @@ async function collect({ now = Date.now(), fetchImpl = globalThis.fetch, feeds =
     status.gdelt = gd.why;
     mark('cyber-gkg', false, 0, gd.why);
   }
+  // p250: curated seed incidents ride the same pipeline (see _lib comment).
+  items.push(...lib.curatedSeeds(now));
   const okCount = Object.values(status).filter(v => v === 'ok').length;
   // Advisories: CISA first as before, then the newest official CERT notes, newest first.
   const certNotes = official.sort((a, b) => b.published - a.published).slice(0, 8)

@@ -188,7 +188,7 @@ test('collect: one feed down is reported by name and the rest still map', async 
   assert.deepEqual(out.incidents.map(x => x.place && x.place.name).sort(), ['Aliquippa', 'Seminole County']);
 });
 
-test('handler: GET only; all feeds down answers 502 with a short cache and no incidents', async () => {
+test('handler: GET only; all feeds down answers 502 with a short cache and only the curated seed wave', async () => {
   const r405 = await fn.handler({ httpMethod: 'POST' });
   assert.equal(r405.statusCode, 405);
   const realFetch = globalThis.fetch;
@@ -199,7 +199,13 @@ test('handler: GET only; all feeds down answers 502 with a short cache and no in
     assert.match(r.headers['Netlify-CDN-Cache-Control'], /s-maxage=60/);
     const body = JSON.parse(r.body);
     assert.equal(body.ok, false);
-    assert.deepEqual(body.incidents, []);
+    // p250: curated seeds survive a crawler outage by design (on-record facts, not crawl
+    // fabrications) — every incident must be one of the nine seeded UI-attack states.
+    assert.equal(body.incidents.length, 9);
+    for (const inc of body.incidents) {
+      assert.equal(inc.place.level, 'state');
+      assert.ok(/unemployment/i.test(inc.title), inc.title.slice(0, 40));
+    }
   } finally { globalThis.fetch = realFetch; }
 });
 
