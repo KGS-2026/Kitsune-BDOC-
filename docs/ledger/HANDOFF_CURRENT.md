@@ -10,6 +10,11 @@ _Established 2026-12-05 by Empire Sanitization Directive. Previous location: `BD
 
 
 
+### Hermes — p249/249.1 NIGHT WATCH + BRIEF (2026-12-10 ~07:0xZ, cb0d293+bcb19eb, prod p249 / SW v235, suite 1619/0)
+- Overnight directive executed: five quick-kills SHIPPED+prod-verified both-directions (ogimage img-SSRF+redirect:error, overpass 8KiB cap [400 big/200 small], ip2location->incidents tier, admin-key header-only, MFA fail-closed auth.js p249). p249.1 self-audit: GET-hydration cap parity; plausible shim/bundle compat VERIFIED (queue-drain,currentScript attrs).
+- Delegation fleet died on ANTHROPIC CREDIT WALL ~06:52 (need refill for AI-agent aux work; Hermes-inline audits ran at zero extra: A self-review clean+1 fix, B AI-vs-AI hardening sheet in brief, C CC-commit review REMARKABLY CLEAN incl. HMAC webhooks+DNS-rebind-resistant webhook SSRF depth; 2 LOW notes handed to CC).
+- MORNING BRIEF: BDOC Deploy/docs/SECURITY_NIGHTSHIFT_BRIEF_2026-12-11.md (Parts1-5 complete). Next-build queue: unified error vocab (oracle kill), GoTrue limits+Turnstile key, LRU rate-eviction, Infobox bridge p250, electron36+signing.
+
 ### Hermes — p248 NATION-STATE WAVE DEFENSES (2026-12-10 ~06:40Z) — SHIPPED (6807c08, prod p248 / SW v234, suite 1613/0)
 - Wave-2 nation-state emulation: 2 crews delivered (MitM + CredHarvest playbooks — saved subagent-summary-1-20261210_062548 + task-2.log); 2 crews (DoS/APT) declined attack-runbooks on principle, offered defender outputs — synthesis folded into CISO master plan instead (no re-spend). GOLD CONVERGENCE: the Plausible script slot (dead 404 vendor path AND only un-SRI 3rd-party script) = substitutable on hostile nets -> sb-token + AOI harvest.
 - SHIPPED p248: (1) plausible.js SELF-HOSTED from /js (2.8KB vendor bundle, analytics REVIVED — was silently dead, matches old 'records nothing' mystery; drift-check followup: pin hash in CI); (2) sitrep-engine.js all 5 feed-URL anchors -> safeUrl() scheme gate (GDELT article links no longer exotic-scheme-smugglable); (3) electron/server.js loopback Host guard middleware (DNS-rebind->127.0.0.1:9080 open-relay killed). Ritual: modules p244->p248 (12 pins), plausible.js added to STATIC_PRECACHE w/ ?v=p248, SW v234.
