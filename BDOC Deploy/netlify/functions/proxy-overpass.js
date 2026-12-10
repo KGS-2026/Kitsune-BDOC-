@@ -24,10 +24,14 @@ exports.handler = async (event) => {
   // p249 (XR-server-03 crew): RECON-tier cable layer = anonymous Overpass QL relay.
   // Cap query bytes so nobody farms expensive 900s queries through our egress
   // (mirror-ban / collateral DoS play). 8 KiB is far above any legit cable query.
+  // p249.1 (self-audit): cap now applies AFTER GET ?data= hydration too — the URL-param
+  // path used to sidestep the check. CloudFront caps request lines ~8KB in practice;
+  // belt and braces.
   if (body && body.length > 8192) return { statusCode: 400, headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ error: 'query too large' }) };
   // GET ?data=... (diagnostics / curl) is accepted too
   if (!body && event.queryStringParameters && event.queryStringParameters.data) {
     body = 'data=' + encodeURIComponent(event.queryStringParameters.data);
+    if (body.length > 8192) return { statusCode: 400, headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ error: 'query too large' }) };
   }
   if (!body) {
     return { statusCode: 400, headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, CORS), body: JSON.stringify({ error: 'POST an Overpass query as data=...' }) };
