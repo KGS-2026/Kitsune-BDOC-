@@ -10,6 +10,10 @@ _Established 2026-12-05 by Empire Sanitization Directive. Previous location: `BD
 
 
 
+### Hermes — p250 UNEMPLOYMENT-ATTACK TRACKER (2026-12-11, 4cc6c38, prod p250/SW v236, suite 1623/0)
+- Boss saw CNN bullet (17 states AI attacks, 9 portals offline, DOL OIG). Directive: intrusion anatomy + add to map w/ tracker. Anatomy (receipts: KELA underground census 10k+ portal creds, DOL-OIG audits, NASWA IDH, CA EDD $3.4M wig-selfie conviction): fullz commerce+infostealers, ID.me social-eng 'sauces', claim-hijack on bank/email change w/o BAV, ghost-claims via deceased-SSN w/ DMF crossmatch unused, no device fingerprinting, COBOL-age portals; AI collapses labor cost. Mapped to BDOC: MFA fail-closed done p249; bot-humidity/GoTrue limits queued; Stripe change-alert parity noted.
+- Map: netlify/functions/_lib/cyber-incidents.js curatedSeeds() (9 states x AP+SecurityWeek, ON-RECORD facts only, no actor named -> no arcs, 45-day aging) spliced into collect() -> same pipeline (attackish/sectorOf government/locate Census-state/dedupe -> multi-confidence). Prod-verified 200: 18 UI incidents, NJ merged w/ 3rd organic outlet. Feeds-down contract evolved (seeds survive outage). Tests: uiwave-seeds-p250 + evolved cyber-incidents/release-p186/nightwatch pins.
+
 ### Hermes — p249/249.1 NIGHT WATCH + BRIEF (2026-12-10 ~07:0xZ, cb0d293+bcb19eb, prod p249 / SW v235, suite 1619/0)
 - Overnight directive executed: five quick-kills SHIPPED+prod-verified both-directions (ogimage img-SSRF+redirect:error, overpass 8KiB cap [400 big/200 small], ip2location->incidents tier, admin-key header-only, MFA fail-closed auth.js p249). p249.1 self-audit: GET-hydration cap parity; plausible shim/bundle compat VERIFIED (queue-drain,currentScript attrs).
 - Delegation fleet died on ANTHROPIC CREDIT WALL ~06:52 (need refill for AI-agent aux work; Hermes-inline audits ran at zero extra: A self-review clean+1 fix, B AI-vs-AI hardening sheet in brief, C CC-commit review REMARKABLY CLEAN incl. HMAC webhooks+DNS-rebind-resistant webhook SSRF depth; 2 LOW notes handed to CC).
