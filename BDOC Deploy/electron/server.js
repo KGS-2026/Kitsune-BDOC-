@@ -90,6 +90,13 @@ function proxyHandler(apiUrlFn, cacheKeyFn, maxAgeMs = 600000, headers = {}) {
 // ── Build Express app ─────────────────────────────────────────────────────────
 function createServer() {
   const app = express();
+  // p248 MI-fix (crew-2): loopback Express had no Host validation — a DNS-rebound web page
+  // could reach 127.0.0.1:9080 cross-origin and abuse local proxies as open relay/SSRF pivot.
+  app.use(function hostGuard(req, res, next) {
+    const host = String(req.headers.host || '').split(':')[0].toLowerCase();
+    if (host !== 'localhost' && host !== '127.0.0.1') return res.status(403).json({ error: 'Forbidden' });
+    next();
+  });
   const STATIC_DIR = path.join(__dirname, '..');
 
   // ── Health check ─────────────────────────────────────────────────────────────

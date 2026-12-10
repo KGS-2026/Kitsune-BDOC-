@@ -56,9 +56,9 @@ test('XR-d04: desktop release actions SHA-pinned (contents:write surface)', () =
 });
 
 test('ritual: SW v233, pill p247, classified report on disk + changelog entry', () => {
-  assert.match(SW, /const SW_VERSION = 'bdoc-v233';/);
+  assert.match(SW, /const SW_VERSION = 'bdoc-v234';/);
   assert.ok(SW.includes("// (prev) const SW_VERSION = 'bdoc-v232';"), 'prev chain intact');
-  assert.ok(HTML.includes('>BUILD p247<'), 'pill p247');
+  assert.ok(HTML.includes('>BUILD p248<'), 'pill p247');
   assert.ok(/ver:'p247 \(2026-12-10\) — RED TEAM WAVE 1'/.test(HTML), 'changelog entry');
   assert.ok(REPORT.includes('P0-1') && REPORT.includes('security-audit.sql'), 'classified report filed in docs/');
 });

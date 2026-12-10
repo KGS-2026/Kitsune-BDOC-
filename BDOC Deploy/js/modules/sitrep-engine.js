@@ -202,7 +202,7 @@ window.generateSitrep = async function (target) {
           var dom = '';
           try { dom = new URL(ev.url).hostname.replace(/^www\./, ''); } catch (_) { dom = 'source'; }
           h += '<div style="border-top:1px solid #1e2436;padding-top:7px">' +
-               '<a href="' + esc(ev.url) + '" target="_blank" rel="noopener" ' +
+               '<a href="' + safeUrl(ev.url) + '" target="_blank" rel="noopener" ' +
                'style="display:block;font-size:9px;color:#58a6ff;text-decoration:none">↗ ' + esc(dom) + '</a></div>';
         }
         h += '<div style="font-size:7.5px;color:#4a5068;margin-top:6px;letter-spacing:1px">' +
@@ -245,7 +245,7 @@ window.generateSitrep = async function (target) {
       '<span style="font-size:9px;color:#8b949e">LAST ~4H · ' + evs.length + ' GEOCODED KINETIC EVENTS</span><br><br>';
     top2.forEach(function (ev) {
       h2 += '&bull; <b>' + codeName(ev.code, ev.root) + '</b> — ' + esc(ev.place) + ' <span style="color:#8b949e">(' + ev.m + ' mentions)</span>' +
-        (ev.url ? ' <a href="' + esc(ev.url) + '" target="_blank" rel="noopener" style="color:#00ddff">source</a>' : '') + '<br>';
+        (ev.url ? ' <a href="' + safeUrl(ev.url) + '" target="_blank" rel="noopener" style="color:#00ddff">source</a>' : '') + '<br>';
     });
     h2 += '<br><span style="font-size:8px;color:#4a5068">GDELT 2.0 Event DB. Full narrative SITREP unavailable — news API unreachable from this connection; retry in ~60s.</span>';
     msg('sy', h2 + plotNote);
@@ -317,15 +317,15 @@ window.generateSitrep = async function (target) {
     hitSites.slice(0, 10).forEach(function (s) {
       var sh = siteHits[s];
       html += '&bull; <b>' + esc(s) + '</b> <span style="color:#8b949e">(' + sh.mentions + ' rpts)</span>' +
-        (sh.sample ? ' — <a href="' + esc(sh.sample.url) + '" target="_blank" rel="noopener" style="color:#00ddff">source</a>' : '') + '<br>';
+        (sh.sample ? ' — <a href="' + safeUrl(sh.sample.url) + '" target="_blank" rel="noopener" style="color:#00ddff">source</a>' : '') + '<br>';
     });
     html += '<br>';
   }
 
   html += '<b style="color:#E8B339">CASUALTY CLAIMS (24H REPORTING — UNVERIFIED):</b><br>';
   if (kMax || iMax) {
-    if (kMax) html += '&bull; Highest killed figure: <b>' + kMax.toLocaleString() + '</b>' + (kSrc ? ' — <a href="' + esc(kSrc.url) + '" target="_blank" rel="noopener" style="color:#00ddff">' + esc(kSrc.domain || 'source') + '</a>' : '') + '<br>';
-    if (iMax) html += '&bull; Highest injured figure: <b>' + iMax.toLocaleString() + '</b>' + (iSrc ? ' — <a href="' + esc(iSrc.url) + '" target="_blank" rel="noopener" style="color:#00ddff">' + esc(iSrc.domain || 'source') + '</a>' : '') + '<br>';
+    if (kMax) html += '&bull; Highest killed figure: <b>' + kMax.toLocaleString() + '</b>' + (kSrc ? ' — <a href="' + safeUrl(kSrc.url) + '" target="_blank" rel="noopener" style="color:#00ddff">' + esc(kSrc.domain || 'source') + '</a>' : '') + '<br>';
+    if (iMax) html += '&bull; Highest injured figure: <b>' + iMax.toLocaleString() + '</b>' + (iSrc ? ' — <a href="' + safeUrl(iSrc.url) + '" target="_blank" rel="noopener" style="color:#00ddff">' + esc(iSrc.domain || 'source') + '</a>' : '') + '<br>';
     var others = casualties.filter(function (c) { return c !== kSrc && c !== iSrc; }).slice(0, 4);
     others.forEach(function (c) { html += '&bull; ' + c.n.toLocaleString() + ' ' + c.kind + ' — <span style="color:#8b949e">' + esc(c.title.slice(0, 80)) + '</span><br>'; });
   } else {

@@ -9,7 +9,8 @@
 // (prev) const SW_VERSION = 'bdoc-v230';  // p244: cloud veil tame — IR cloud sectors gamma/saturation-tuned, GOES pair 0.7->0.5, Meteosat 0.9->0.55, WxClouds fallback parity; geosat & co ?v=p244 ((prev) v229)
 // (prev) const SW_VERSION = 'bdoc-v231';  // p245: pick ladder everywhere — screenToLatLon rung-3 ellipsoid (battle/right-click/AOI converter), scale-legend pair + ISR hover ladder; bdoc-isr ?v=p245 ((prev) v230)
 // (prev) const SW_VERSION = 'bdoc-v232';  // p246: border swell — NE country/state hairlines get the countyBoost zoom ramp (three-tier height curve), basemap+cesium-init ?v=p246, stale p156-style dup pins swept ((prev) v231)
-const SW_VERSION = 'bdoc-v233';  // p247: red team wave 1 — enforced CSP phase-1 (object-src/base-uri/form-action/frame-ancestors), cf-radar-embeds 404, sanHTML strip-tags fallback, stripe generic error, desktop-release SHA pins ((prev) v232)
+// (prev) const SW_VERSION = 'bdoc-v233';  // p247: red team wave 1 — enforced CSP phase-1 (object-src/base-uri/form-action/frame-ancestors), cf-radar-embeds 404, sanHTML strip-tags fallback, stripe generic error, desktop-release SHA pins ((prev) v232)
+const SW_VERSION = 'bdoc-v234';  // p248: nation-state wave defenses — plausible self-hosted (dead-404 + unSRI fix), sitrep-engine safeUrl gates, electron server.js loopback Host guard ((prev) v233)
 
 
 // (prev) const SW_VERSION = 'bdoc-v214';  // p229: bug-hunt wave — imagery layer ownership renamed _bdocBase (map styles work, no more leaking stacks), honest AS OF ages, GPU tier 2 reachable, phones off 4x MSAA, offline strip sees stale/cache-only feeds, offline tier grace at cold start, 2FA hold enforced in every sign-in path, sitrep/news/outage GDELT calls proxy-first, DOC trends fast-empty; js/data.js ?v=p229, js/auth.js ?v=p229, js/cesium-init.js ?v=p229, js/bdoc-basemap.js ?v=p229, modules _version p229
@@ -138,6 +139,7 @@ const STATIC_PRECACHE = [
   '/js/auth.js?v=p230',
   '/js/bdoc-attribution.js?v=p225',
   '/js/bdoc-auth-fetch.js?v=p212',
+  '/js/plausible.js?v=p248',
   '/js/filters.js?v=p226',
   '/js/kitsune-ai.js?v=p217',
   '/js/bdoc-query.js?v=p217',
@@ -158,18 +160,18 @@ const STATIC_PRECACHE = [
   '/js/a11y.js?v=p119',
   '/js/mesh-globe-layer.js?v=p208',
   '/js/bdoc-plugin-renderer.js?v=p166',
-  '/js/modules/layers-military.js?v=p244',
-  '/js/modules/layers-conflict.js?v=p244',
-  '/js/modules/layers-infra.js?v=p244',
-  '/js/modules/layers-air.js?v=p244',
-  '/js/modules/layers-nuke.js?v=p244',
-  '/js/modules/nuke-sim.js?v=p244',
-  '/js/modules/layers-airfields.js?v=p244',
-  '/js/modules/net-builder.js?v=p244',
-  '/js/modules/mesh-world.js?v=p244',
-  '/js/modules/skybridge.js?v=p244',
-  '/js/modules/milsymbol-loader.js?v=p244',
-  '/js/modules/battle-symbols.js?v=p244',
+  '/js/modules/layers-military.js?v=p248',
+  '/js/modules/layers-conflict.js?v=p248',
+  '/js/modules/layers-infra.js?v=p248',
+  '/js/modules/layers-air.js?v=p248',
+  '/js/modules/layers-nuke.js?v=p248',
+  '/js/modules/nuke-sim.js?v=p248',
+  '/js/modules/layers-airfields.js?v=p248',
+  '/js/modules/net-builder.js?v=p248',
+  '/js/modules/mesh-world.js?v=p248',
+  '/js/modules/skybridge.js?v=p248',
+  '/js/modules/milsymbol-loader.js?v=p248',
+  '/js/modules/battle-symbols.js?v=p248',
   '/assets/fallout-shelters-us.kml?v=p31',
   '/usa_star.svg',
   '/usaf_wings.svg',

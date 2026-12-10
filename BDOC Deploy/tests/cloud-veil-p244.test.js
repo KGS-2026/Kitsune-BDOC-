@@ -36,11 +36,11 @@ test('WxClouds GIBS fallback tuned in index.html (parity)', () => {
   assert.ok(seg.includes('gamma=1.3;layer.saturation=0.85'), 'fallback carries the same tame');
 });
 
-test('ritual: geosat module repinned p244 + SW parity + pill/changelog', () => {
-  assert.match(HTML, /_version: 'p244'/);
-  const mods = (SW.match(/\/js\/modules\/[a-z-]+\.js\?v=p244/g) || []).length;
-  assert.ok(mods >= 12, 'module precaches at p244');
-  assert.ok(HTML.includes('>BUILD p247<'), 'pill advanced with the build');
+test('ritual: geosat module repinned + SW parity + pill/changelog (evolves per build)', () => {
+  assert.match(HTML, /_version: 'p248'/);
+  const mods = (SW.match(/\/js\/modules\/[a-z-]+\.js\?v=p248/g) || []).length;
+  assert.ok(mods >= 12, 'module precaches current');
+  assert.ok(HTML.includes('>BUILD p248<'), 'pill advanced with the build');
   assert.ok(/ver:'p244 \(2026-12-09\) — CLOUD VEIL TAME'/.test(HTML), 'changelog entry');
-  assert.ok(SW.includes("'bdoc-v233'"), 'SW advanced past v230');
+  assert.ok(SW.includes("'bdoc-v234'"), 'SW advanced past v230');
 });
