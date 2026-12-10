@@ -99,6 +99,7 @@ try{
       const on=_countyOn?(h<3.0e6):(h<2.2e6); /* p241 hysteresis */
       if(on!==_countyOn){_countyOn=on;window.BDOCBasemap.setCountiesShow(Cesium,V,on);}
       try{ if(window.BDOCBasemap.countyBoost){ const hh=V.camera.positionCartographic.height; window.BDOCBasemap.countyBoost(hh<4.0e5?2.6:1.0, hh<4.0e5?0.66:0.5); } }catch(_){}
+      try{ if(window.BDOCBasemap.borderBoost){ window.BDOCBasemap.borderBoost(V.camera.positionCartographic.height); } }catch(_){} /* p246 border swell */
     }catch(_){}
   });
 }catch(_ce){console.warn('[BDOC] county gate',_ce)}

@@ -451,8 +451,10 @@
             lines.add({ positions: Cesium.Cartesian3.fromDegreesArray(flat), width: width, material: Cesium.Material.fromType('Color', { color: color }) });
           }
         };
-        add(d.c || [], Cesium.Color.WHITE.withAlpha(0.88), 1.4);
-        add(d.s || [], Cesium.Color.WHITE.withAlpha(0.52), 1.1);
+        add(d.c || [], Cesium.Color.WHITE.withAlpha(_neWant.ca), _neWant.cw);
+        add(d.s || [], Cesium.Color.WHITE.withAlpha(_neWant.sa), _neWant.sw);
+        _neLines = lines; _neSplit = (d.c || []).length;
+        /* p246: seed created strokes from persisted zoom targets (lazy-load race guard, countyBoost pattern) */
         for (const l of d.l || []) {
           const far = clamp(4.0e7 / Math.pow(2, Math.max(0, l[3] - 2)), 3.0e6, 4.0e7);
           labels.add({
@@ -473,6 +475,27 @@
   // ── imagery-fix-p1: self-hosted vector supports ───────────────────────────
   // Land-fill polygons (vector-dark ground) + US county hairlines (lazy, zoom-gated).
   let _landFill = null, _counties = null, _countyLines = null, _countyWant = { w: 1.0, a: 0.5 };
+  // p246 BORDER SWELL: country/state hairlines were minted once (1.4px/.88, 1.1px/.52)
+  // and never re-styled — as the camera dives, geometry stretches while the stroke stays
+  // 1px, so borders "fade away" over bright satellite textures (user report, third time
+  // the p241 perceptual law bites a different organ). Three-tier zoom ramp per the GE
+  // reference: width interpolates log-ish with zoom, states sit below countries, capped ~3px.
+  let _neLines = null, _neSplit = 0, _neWant = { cw: 1.6, ca: 0.90, sw: 1.3, sa: 0.62 };
+  function borderBoost(height) {
+    const t = height < 3.0e5 ? { cw: 2.6, ca: 0.95, sw: 2.2, sa: 0.85 }
+            : height < 1.2e6 ? { cw: 2.0, ca: 0.92, sw: 1.6, sa: 0.75 }
+            :                  { cw: 1.6, ca: 0.90, sw: 1.3, sa: 0.62 };
+    if (t.cw === _neWant.cw && t.ca === _neWant.ca && t.sw === _neWant.sw && t.sa === _neWant.sa) return;
+    _neWant = t;   // persists across the lazy-load race
+    if (!_neLines) return;
+    try {
+      for (let i = 0; i < _neLines.length; i++) {
+        const l = _neLines.get(i), isC = i < _neSplit;
+        l.width = isC ? t.cw : t.sw;
+        try { l.material.uniforms.color = Cesium.Color.fromAlpha(l.material.uniforms.color, isC ? t.ca : t.sa); } catch (_) {}
+      }
+    } catch (_) {}
+  }
   function loadLandFill(Cesium, V) {
     if (_landFill) return _landFill;
     _landFill = fetch('/data/ne-land-fill.json?v=p233', { signal: AbortSignal.timeout(20000) })
@@ -632,7 +655,7 @@
     basePlan, miniMapUrl,
     // runtime
     ready, esriState, markEsriFailed, watchErrors, addBaseLayers, setCredit, toast,
-    createTerrainProvider, createHillshadeProvider, createBorders, createLabelsOverlay, createNightProvider, loadLandFill, loadCounties, setLandFillShow, setCountiesShow, countyBoost,
+    createTerrainProvider, createHillshadeProvider, createBorders, createLabelsOverlay, createNightProvider, loadLandFill, loadCounties, setLandFillShow, setCountiesShow, countyBoost, borderBoost,
     _state: state
   };
 });

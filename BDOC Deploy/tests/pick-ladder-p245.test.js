@@ -39,8 +39,8 @@ test('ISR hover telemetry carries the rung too', () => {
 test('ritual: isr pin p245 in HTML+SW, SW v231, pill p245, changelog', () => {
   assert.ok(HTML.includes('js/bdoc-isr.js?v=p245') && SW.includes("'/js/bdoc-isr.js?v=p245',"),
     'ISR pin synced both sides');
-  assert.match(SW, /const SW_VERSION = 'bdoc-v231';/, 'SW v231');
+  assert.match(SW, /const SW_VERSION = 'bdoc-v232';/, 'SW at current build');
   assert.ok(SW.includes("// (prev) const SW_VERSION = 'bdoc-v230';"), 'prev chain intact');
-  assert.ok(HTML.includes('>BUILD p245<'), 'pill p245');
+  assert.ok(HTML.includes('>BUILD p246<'), 'pill advanced');
   assert.ok(/ver:'p245 \(2026-12-09\) — PICK LADDER EVERYWHERE'/.test(HTML), 'changelog entry');
 });
