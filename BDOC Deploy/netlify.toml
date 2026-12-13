@@ -8,6 +8,12 @@
   # config from THIS file (inside the base dir), so the ignore rule MUST live here,
   # not in the root toml. Do not remove. (Root cause of stuck p36/p37, fixed 2026-06-12.)
   ignore = "exit 1"
+  # p232 DEPLOY GATE. Netlify publishes only when this command exits 0. It runs the
+  # same checks as GitHub CI (scripts/ci-validate.sh: syntax, test suite, invariants,
+  # secret scan) after Netlify installs the runtime packages. A failing check fails
+  # the build and the last good deploy stays live. The command runs from this folder
+  # (the base dir), hence "../scripts". Do not remove; there is no skip switch.
+  command = "bash ../scripts/netlify-gate.sh"
 
 [build.environment]
   NODE_VERSION = "18"
