@@ -668,7 +668,18 @@
       }
       apply();
     }
-    async function ensureNE() { if (!ne) ne = await loadNaturalEarth(Cesium, V); }
+    async function ensureNE() {
+      // p252: memoise the PROMISE, not the result — two racers (boot init + show-setter /
+      // useSource) both saw !ne across the await gap and could double-build borders
+      // (duplicate, doubled-width lines). One in-flight load now serves everyone; cleared
+      // on settle so a failed fetch can retry.
+      if (ne) return;
+      if (!ensureNE._p) ensureNE._p = loadNaturalEarth(Cesium, V)
+        .then(r => { ne = r; })
+        .catch(() => {})
+        .finally(() => { ensureNE._p = null; });
+      await ensureNE._p;
+    }
     return {
       get show() { return show; },
       set show(v) { show = !!v; if (show && mode === 'ne' && !ne) ensureNE().then(apply); apply(); },

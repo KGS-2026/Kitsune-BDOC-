@@ -96,10 +96,10 @@ test('limb labels, AIS legend, negated headlines', () => {
 });
 
 test('ritual: SW v237, pill p251, changelog, basemap + cesium-init pins p251 both sides', () => {
-  assert.match(SW, /const SW_VERSION = 'bdoc-v237';/);
+  assert.match(SW, /const SW_VERSION = 'bdoc-v238';/);
   assert.ok(SW.includes("// (prev) const SW_VERSION = 'bdoc-v236';"), 'prev chain intact');
-  assert.ok(HTML.includes('>BUILD p251<'));
+  assert.ok(HTML.includes('>BUILD p252<'));
   assert.ok(/ver:'p251 \(2026-12-10\) — SQUARE GONE, MAP LAYERS BACK'/.test(HTML));
   for (const f of ['bdoc-basemap.js', 'cesium-init.js'])
-    assert.ok(HTML.includes('js/' + f + '?v=p251') && SW.includes("'/js/" + f + "?v=p251',"), f + ' pinned both sides');
+    assert.ok(HTML.includes('js/' + f + '?v=p252') && SW.includes("'/js/" + f + "?v=p252',"), f + ' pinned both sides');
 });

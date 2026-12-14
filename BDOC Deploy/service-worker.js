@@ -13,7 +13,8 @@
 // (prev) const SW_VERSION = 'bdoc-v234';  // p248: nation-state wave defenses — plausible self-hosted (dead-404 + unSRI fix), sitrep-engine safeUrl gates, electron server.js loopback Host guard ((prev) v233)
 // (prev) const SW_VERSION = 'bdoc-v235';  // p249: night watch closes — ogimage img+redirect SSRF guard, overpass 8KiB cap, ip2location incidents-tier, admin-key header-only, MFA check fail-closed ((prev) v234)
 // (prev) const SW_VERSION = 'bdoc-v236';  // p250: UI-attack wave seeds into cyber-incidents (9 states, multi-source, Census centroids, 45-day aging) ((prev) v235)
-const SW_VERSION = 'bdoc-v237';  // p251: square gone (USGS world z0-8 + NA hi-res, no clip), entity-event leak fixed + watchdog, borders default ON/densified+lifted, hybrid/topo/streets repaired, limb labels; basemap+cesium-init ?v=p251 ((prev) v236)
+// (prev) const SW_VERSION = 'bdoc-v237';  // p251: square gone (USGS world z0-8 + NA hi-res, no clip), entity-event leak fixed + watchdog, borders default ON/densified+lifted, hybrid/topo/streets repaired, limb labels; basemap+cesium-init ?v=p251 ((prev) v236)
+const SW_VERSION = 'bdoc-v238';  // p252: UI bug wave — style icons single-source sync + persisted basemap boot-restore, ensureNE promise memo (no double borders), radar scrub painter-blind reset, ctx menu top-bar clamp/z; cesium-init+basemap ?v=p252 ((prev) v237)
 
 
 // (prev) const SW_VERSION = 'bdoc-v214';  // p229: bug-hunt wave — imagery layer ownership renamed _bdocBase (map styles work, no more leaking stacks), honest AS OF ages, GPU tier 2 reachable, phones off 4x MSAA, offline strip sees stale/cache-only feeds, offline tier grace at cold start, 2FA hold enforced in every sign-in path, sitrep/news/outage GDELT calls proxy-first, DOC trends fast-empty; js/data.js ?v=p229, js/auth.js ?v=p229, js/cesium-init.js ?v=p229, js/bdoc-basemap.js ?v=p229, modules _version p229
@@ -151,8 +152,8 @@ const STATIC_PRECACHE = [
   '/js/bdoc-analyst.js?v=p218',
   '/js/bdoc-alerts.js?v=p218',
   '/js/bdoc-atak.js?v=p186',
-  '/js/bdoc-basemap.js?v=p251',
-  '/js/cesium-init.js?v=p251',
+  '/js/bdoc-basemap.js?v=p252',
+  '/js/cesium-init.js?v=p252',
   '/data/borders-ne50m.json?v=p226',
   '/js/deeplink.js?v=p206c',
   // p186: loaded by a <script> tag in index.html but never listed here, so the durable offline cache

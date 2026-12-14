@@ -1234,16 +1234,23 @@ function _bmEsriFailed(){
   setBasemap(_currentBasemap,{quiet:true});
   try{if(_bordersLayer&&_bordersLayer.useSource)_bordersLayer.useSource(null)}catch(_){}
 }
+// p252: ONE source of truth for map-style UI — every affordance derives from this, and a
+// style change persists so boot restores it (the drawer no longer hardcodes 'satellite').
+function _syncBasemapUI(name){
+  document.querySelectorAll('.bm-btn[data-bm]').forEach(b=>b.classList.toggle('bm-active',b.dataset.bm===name));
+  try{localStorage.setItem('bdoc_basemap',name)}catch(_){}
+  try{window.dispatchEvent(new CustomEvent('bdoc:basemap',{detail:name}))}catch(_){}
+}
 function setBasemap(name,opt){
   if(!V||!BASEMAPS[name]||!window.BDOCBasemap)return;
   const BM=window.BDOCBasemap,quiet=!!(opt&&opt.quiet);
   const plan=BM.basePlan(name,BM.esriState());
+  // p252: sync UI FIRST — a null plan used to bail and strand the icons; the wipe was
+  // global .bm-btn (it also killed btnTerrain/btn3d states — they're .bm-btn sans data-bm).
+  _syncBasemapUI(name);
   if(!plan)return;
   const seq=++_basemapSeq;
   _currentBasemap=name;
-  document.querySelectorAll('.bm-btn').forEach(b=>b.classList.remove('bm-active'));
-  const activeBtn=document.querySelector(`.bm-btn[data-bm="${name}"]`);
-  if(activeBtn)activeBtn.classList.add('bm-active');
   // Build the new layers first and swap after, so the old map stays up while Esri's service
   // description loads. A newer click wins: stale builds remove their own layers.
   BM.addBaseLayers(Cesium,V,plan,_bmEsriFailed).then(res=>{
@@ -1330,6 +1337,12 @@ var toggle3DBuildings=async function toggle3DBuildings(){
   const btn=document.getElementById('btn3d');
   if(btn)btn.classList.remove('bm-active');
 };
+// p252: boot restores the last map style the user chose (setBasemap persists it). Quiet:
+// no toast, but the drawer buttons still resync through _syncBasemapUI.
+try{
+  const _savedBM=localStorage.getItem('bdoc_basemap');
+  if(_savedBM&&BASEMAPS[_savedBM]&&_savedBM!==_currentBasemap)setBasemap(_savedBM,{quiet:true});
+}catch(_){}
 // var-assigned async function expression (not `async function` declaration): legacy block-scope hoisting in try{} works for `function` decls but NOT for `async function` decls — so the inline onclick="toggle3DTerrain()" hits ReferenceError. var-binding hoists the name and lets the assignment land at try-block exec time.
 // p226: terrain is AWS Terrain Tiles (free, commercial use allowed with source credits), built by
 // js/bdoc-basemap.js. It used to be Cesium World Terrain through ion with the hard-coded token.

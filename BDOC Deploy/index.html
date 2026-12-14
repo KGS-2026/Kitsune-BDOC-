@@ -464,7 +464,7 @@ if('serviceWorker' in navigator){
 </div>
 <!-- TOPBAR -->
 <div class="tb">
-<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p251</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
+<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p252</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
 <!-- MENU BAR (Google Earth-style) -->
 <div class="menu-bar" id="menuBar">
 <div class="menu-item">
@@ -3309,6 +3309,12 @@ function bdocPlayScanner(feedUrl,name){
 }
 // Phase 5C (2026-05-04): Changelog popup wired to top-bar BUILD pill — deploy verification at a glance.
 const _BDOC_CHANGELOG=[
+  {ver:'p252 (2026-12-14) — UI BUG WAVE: STYLE ICONS, BORDERS, RADAR SCRUB, CTX MENU',items:[
+    'Drawer style buttons can no longer desync from the map: one sync point drives every button, terrain/3D glows survive style changes, and your last map style is remembered across reloads',
+    'Borders no longer risk doubled-up, over-thick lines when the borders loader races at boot (one shared in-flight build)',
+    'Radar time-scrub resets every stale frame painter — no more milky stacked radar when flipping frames fast',
+    'The right-click menu never parks under the top bar anymore (clamped below the HUD, raised layer)'
+  ]},
   {ver:'p251 (2026-12-10) — SQUARE GONE, MAP LAYERS BACK',items:[
     'THE SQUARE IS GONE: satellite, hybrid, topo, streets and terrain drew U.S. map tiles inside a hard box over a differently colored NASA globe. One source now covers the whole planet with sharper tiles over North America as you zoom, so there is no box, no seam and no checkerboard while tiles load',
     'Every layer drawn as points, lines or areas is visible again. Since the map-style rebuild, one stray switch paused drawing for anything added after boot: aircraft, ships, quakes, fires, alerts and cyber pins were loaded and counted but never drawn. Fixed, plus a watchdog that heals it if it ever recurs',
@@ -4878,11 +4884,12 @@ const WxRadar={
   },
   _showFrame(idx){
     if(idx<0||idx>=this.frames.length)return;
-    // Hide current
-    if(this.frames[this.current])this.frames[this.current].layer.alpha=0;
-    // Show new
+    const fr=this.frames[idx];
+    if(!fr||!fr.layer)return;
+    // p252 PAINTER-BLIND RESET: fast scrub/skip left stale frame painters lit (several
+    // alpha-stacked layers = milky map + heavy repaint flash). Exactly ONE stays lit.
+    try{for(let i=0;i<this.frames.length;i++){const f=this.frames[i];if(f.layer)f.layer.alpha=(f===fr)?this.opacity:0}}catch(_){}
     this.current=idx;
-    this.frames[this.current].layer.alpha=this.opacity;
     const slider=document.getElementById('wxSlider');
     if(slider)slider.value=idx;
     this._updateTimeLabel();
@@ -9695,6 +9702,13 @@ function showCtxMenu(x,y,lat,lon,entity){
   const mh=Math.min(ctxEl.offsetHeight,window.innerHeight-16);
   const mw=ctxEl.offsetWidth||230;
   let left=x+2,top=y+2;
+  try{ // p252: right-clicks near the top HUD parked the menu UNDER the fixed top bar (clickable, invisible). Clamp below it; height<=70 ancestor walk needs no hardcoded ids.
+    for(let _p=document.getElementById('ccMGRS');_p&&_p!==document.body;_p=_p.parentElement){
+      const _r=_p.getBoundingClientRect();
+      if(_r.height>0&&_r.height<=70&&_r.bottom<=90)top=Math.max(top,Math.ceil(_r.bottom)+6);
+    }
+    ctxEl.style.setProperty('z-index','900','important');
+  }catch(_){}
   if(left+mw>window.innerWidth-8)left=Math.max(8,x-mw-2);
   if(top+mh>window.innerHeight-8)top=Math.max(8,window.innerHeight-8-mh);
   ctxEl.style.setProperty('left',left+'px','important');ctxEl.style.setProperty('top',top+'px','important');// p238: !important beats whatever specificity fight parked the menu at -9999px (probe: inline 602px lost to a !important sheet rule; menu was 100% invisible on every platform)
@@ -14251,8 +14265,8 @@ WiresharkBridge.connect = async function() {
 </script>
 <!-- Cesium init MUST load AFTER inline shell so CFG and `let V` are defined -->
 <!-- p226: map sources (Esri with BDOC's key, else NASA GIBS + USGS; AWS terrain; Natural Earth borders). Loads before cesium-init, which reads window.BDOCBasemap. -->
-<script defer src="js/bdoc-basemap.js?v=p251"></script>
-<script defer src="js/cesium-init.js?v=p251"></script>
+<script defer src="js/bdoc-basemap.js?v=p252"></script>
+<script defer src="js/cesium-init.js?v=p252"></script>
 <script defer src="js/deeplink.js?v=p206c"></script>
 <!-- P119: Section 508 / WCAG 2.1 AA remediation pass. Runtime-labels the 40+ layer
      switches, panels, buttons and the live intel feed; adds h1, skip link, focus

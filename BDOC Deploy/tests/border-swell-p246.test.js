@@ -47,10 +47,10 @@ test('camera hook invokes borderBoost beside countyBoost; basemap exports it', (
 });
 
 test('ritual: pins p246 both files, SW v232, pill p246, changelog entry', () => {
-  assert.ok(HTML.includes('js/bdoc-basemap.js?v=p251') && SW.includes("'/js/bdoc-basemap.js?v=p251',"), 'basemap pin both sides');
-  assert.ok(HTML.includes('js/cesium-init.js?v=p251') && SW.includes("'/js/cesium-init.js?v=p251',"), 'cesium-init pin both sides');
-  assert.match(SW, /const SW_VERSION = 'bdoc-v236';/, 'SW v232');
-  assert.ok(HTML.includes('>BUILD p251<'), 'pill p246');
+  assert.ok(HTML.includes('js/bdoc-basemap.js?v=p252') && SW.includes("'/js/bdoc-basemap.js?v=p252',"), 'basemap pin both sides');
+  assert.ok(HTML.includes('js/cesium-init.js?v=p252') && SW.includes("'/js/cesium-init.js?v=p252',"), 'cesium-init pin both sides');
+  assert.match(SW, /const SW_VERSION = 'bdoc-v238';/, 'SW v232');
+  assert.ok(HTML.includes('>BUILD p252<'), 'pill p246');
   assert.ok(/ver:'p246 \(2026-12-09\) — BORDER SWELL'/.test(HTML), 'changelog entry');
   assert.ok(SW.includes("// (prev) const SW_VERSION = 'bdoc-v231';"), 'prev chain intact');
 });
