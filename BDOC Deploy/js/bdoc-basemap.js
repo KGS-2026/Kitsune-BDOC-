@@ -58,7 +58,7 @@
   // depthTestAgainstTerrain the ground hid the middle of every long segment, so surveyed borders
   // (Kansas-Oklahoma, Kentucky-Tennessee...) broke into dashes while dense river borders survived.
   // Split segments longer than ~15 km (sag <= 4.4 m) and lift lines 20 m: never under the ground.
-  const LINE_LIFT_M = 20, LINE_MAX_SEG_DEG = 0.135;
+  const LINE_LIFT_M = 40, LINE_MAX_SEG_DEG = 0.135;
   function liftLine(flat) {
     const out = [];
     for (let i = 0; i + 1 < flat.length; i += 2) {
@@ -492,7 +492,13 @@
         const lines = new Cesium.PolylineCollection(), labels = new Cesium.LabelCollection();
         const add = (arr, color, width) => {
           for (const flat of arr) {
-            lines.add({ positions: Cesium.Cartesian3.fromDegreesArrayHeights(liftLine(flat)), width: width, material: Cesium.Material.fromType('Color', { color: color }) });
+            const ln = lines.add({ positions: Cesium.Cartesian3.fromDegreesArrayHeights(liftLine(flat)), width: width, material: Cesium.Material.fromType('Color', { color: color }) });
+            // p253 GHOST-THROUGH-TERRAIN: heights are ABSOLUTE (above ellipsoid), so where 3D terrain
+            // rises past them (Appalachians/Rockies — terrain auto-arms at boot) the depth test buries
+            // whole state lines — "borders disappearing". Buried stretches now render faint instead of
+            // nothing. NOTE: 1.146 silently DROPS depthFailMaterial passed in the ctor — assignment
+            // after add() is the supported path (verified in-scene this build).
+            ln.depthFailMaterial = Cesium.Material.fromType('Color', { color: color.withAlpha(color.alpha * 0.35) });
           }
         };
         add(d.c || [], Cesium.Color.WHITE.withAlpha(_neWant.ca), _neWant.cw);
@@ -537,8 +543,10 @@
     try {
       for (let i = 0; i < _neLines.length; i++) {
         const l = _neLines.get(i), isC = i < _neSplit;
-        l.width = isC ? t.cw : t.sw;
-        try { l.material.uniforms.color = Cesium.Color.fromAlpha(l.material.uniforms.color, isC ? t.ca : t.sa); } catch (_) {}
+        // p253: NaN armor — a non-finite width would zero the primitive for the rest of the session
+        const w = isC ? t.cw : t.sw, a = isC ? t.ca : t.sa;
+        if (Number.isFinite(w)) l.width = w;
+        if (Number.isFinite(a)) { try { l.material.uniforms.color = Cesium.Color.fromAlpha(l.material.uniforms.color, a); } catch (_) {} }
       }
     } catch (_) {}
   }
@@ -580,7 +588,8 @@
       .then(d => {
         const lines = new Cesium.PolylineCollection();
         for (const flat of (d.d || [])) {
-          lines.add({ positions: Cesium.Cartesian3.fromDegreesArrayHeights(liftLine(flat)), width: 1.0, material: Cesium.Material.fromType('Color', { color: Cesium.Color.WHITE.withAlpha(0.50) }) });
+          const ln = lines.add({ positions: Cesium.Cartesian3.fromDegreesArrayHeights(liftLine(flat)), width: 1.0, material: Cesium.Material.fromType('Color', { color: Cesium.Color.WHITE.withAlpha(0.50) }) });
+          ln.depthFailMaterial = Cesium.Material.fromType('Color', { color: Cesium.Color.WHITE.withAlpha(0.18) }); // p253 ghost-through-terrain
         }
         lines.show = false;
         V.scene.primitives.add(lines);

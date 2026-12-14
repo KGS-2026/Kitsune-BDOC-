@@ -18,7 +18,7 @@ const CI = fs.readFileSync(path.join(ROOT, 'js', 'cesium-init.js'), 'utf8');
 
 test('no more mint-once static strokes: creation reads persisted zoom targets', () => {
   const at = BM.indexOf('const add = (arr, color, width) =>');
-  const body = BM.slice(at, at + 700);
+  const body = BM.slice(at, BM.indexOf('_neLines = lines; _neSplit') + 40); // p253: window widened past the ghost-material block, inclusive of the sentinel
   assert.ok(/_neWant\.ca\)/.test(body) && /_neWant\.cw\)/.test(body), 'country add reads _neWant');
   assert.ok(/_neWant\.sa\)/.test(body) && /_neWant\.sw\)/.test(body), 'state add reads _neWant');
   assert.ok(body.includes('_neLines = lines; _neSplit'), 'collection + split captured at load (race guard)');
@@ -47,10 +47,10 @@ test('camera hook invokes borderBoost beside countyBoost; basemap exports it', (
 });
 
 test('ritual: pins p246 both files, SW v232, pill p246, changelog entry', () => {
-  assert.ok(HTML.includes('js/bdoc-basemap.js?v=p252') && SW.includes("'/js/bdoc-basemap.js?v=p252',"), 'basemap pin both sides');
-  assert.ok(HTML.includes('js/cesium-init.js?v=p252') && SW.includes("'/js/cesium-init.js?v=p252',"), 'cesium-init pin both sides');
-  assert.match(SW, /const SW_VERSION = 'bdoc-v238';/, 'SW v232');
-  assert.ok(HTML.includes('>BUILD p252<'), 'pill p246');
+  assert.ok(HTML.includes('js/bdoc-basemap.js?v=p253') && SW.includes("'/js/bdoc-basemap.js?v=p253',"), 'basemap pin both sides');
+  assert.ok(HTML.includes('js/cesium-init.js?v=p253') && SW.includes("'/js/cesium-init.js?v=p253',"), 'cesium-init pin both sides');
+  assert.match(SW, /const SW_VERSION = 'bdoc-v239';/, 'SW v232');
+  assert.ok(HTML.includes('>BUILD p253<'), 'pill p246');
   assert.ok(/ver:'p246 \(2026-12-09\) — BORDER SWELL'/.test(HTML), 'changelog entry');
   assert.ok(SW.includes("// (prev) const SW_VERSION = 'bdoc-v231';"), 'prev chain intact');
 });

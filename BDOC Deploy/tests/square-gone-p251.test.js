@@ -40,7 +40,8 @@ test('hybrid: the retired USGSImageryTopo service is gone; hybrid forces the ref
   assert.ok(hy.layers.every(l => !l.url || !l.url.includes('USGSImageryTopo')));
   assert.ok(BM.basePlan('hybrid', { key: 'AAPTxxxxxxxxxxxxxxxxxxxx', styles: {} }).forceBorders, 'keyed hybrid without the labels style too');
   for (const name of ['topo', 'streets', 'terrain']) assert.strictEqual(BM.basePlan(name, null).isLight, true, name + ': light style = bloom off');
-  assert.ok(CI.includes('if(!quiet||plan.forceBorders)_bordersLayer.show=!!(layers.borders||plan.forceBorders);'));
+  assert.ok(CI.includes('_bordersLayer.show=!!layers.borders;'), 'p253 law: styles never gate borders off');
+  assert.ok(CI.includes('_bordersLayer.suppress(false)'), 'p253 law: suppression released on every style change');
 });
 
 test('borders: long chords densified to <=15 km and lifted 20 m (never under the curved ground)', () => {
@@ -96,10 +97,10 @@ test('limb labels, AIS legend, negated headlines', () => {
 });
 
 test('ritual: SW v237, pill p251, changelog, basemap + cesium-init pins p251 both sides', () => {
-  assert.match(SW, /const SW_VERSION = 'bdoc-v238';/);
+  assert.match(SW, /const SW_VERSION = 'bdoc-v239';/);
   assert.ok(SW.includes("// (prev) const SW_VERSION = 'bdoc-v236';"), 'prev chain intact');
-  assert.ok(HTML.includes('>BUILD p252<'));
+  assert.ok(HTML.includes('>BUILD p253<'));
   assert.ok(/ver:'p251 \(2026-12-10\) — SQUARE GONE, MAP LAYERS BACK'/.test(HTML));
   for (const f of ['bdoc-basemap.js', 'cesium-init.js'])
-    assert.ok(HTML.includes('js/' + f + '?v=p252') && SW.includes("'/js/" + f + "?v=p252',"), f + ' pinned both sides');
+    assert.ok(HTML.includes('js/' + f + '?v=p253') && SW.includes("'/js/" + f + "?v=p253',"), f + ' pinned both sides');
 });

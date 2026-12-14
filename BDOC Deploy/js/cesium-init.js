@@ -1276,9 +1276,12 @@ function setBasemap(name,opt){
     // A style that already carries place labels hides the separate borders layer (no double labels).
     try{
       if(_bordersLayer){
-        // p251: Hybrid always carries the reference lines; other styles follow the BORDERS toggle (ON by default since p251).
-        if(!quiet||plan.forceBorders)_bordersLayer.show=!!(layers.borders||plan.forceBorders);
-        if(_bordersLayer.suppress)_bordersLayer.suppress(!!plan.labels);
+        // p253: reference lines NEVER vanish by style — label-carrying plans no longer suppress
+        // the borders layer (a missing Ohio on Streets read as data loss); double place-names on
+        // label styles are the lesser evil vs. borders that come and go. Still flag-driven so the
+        // BORDERS chip stays the single off switch.
+        _bordersLayer.show=!!layers.borders;
+        if(_bordersLayer.suppress)_bordersLayer.suppress(false);
         // imagery-fix-p1: resolve the borders source on EVERY style change, not just failures
         const _es=BM.esriState&&BM.esriState();
         if(_bordersLayer.useSource)_bordersLayer.useSource((_es&&_es.key)?_es:null);
