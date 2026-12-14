@@ -11,17 +11,16 @@
   /root/bdoc-qa/redesign_refs_2026-12-10/ awaiting vision-credit refill (Venice 402).
 
 ## LAST 5 SESSION CHANGES (newest first)
-1. 2026-12-14: p253 BORDERS DO NOT BLINK — root cause: NE/county lines at ABSOLUTE ellipsoid
-   height (lift 20m) get depth-buried where 3D terrain (auto-armed at boot) rises past them;
-   fix: depth-fail ghost material on all 4429 lines (verified in-scene), styles never suppress
-   borders, lift 40m, NaN armor. 1.146 drops ctor depthFailMaterial — assignment path only.
-   suite 1633/0. duo pins p253, SW v239.
-2. 2026-12-14: p252 UI bug wave (5 fixes: bm-icon sync+persist/boot-restore, ensureNE race memo,
-   radar painter reset, ctx clamp+z, terrain-glow survival). suite 1629/0. Ritual pins p252/v238.
-3. 2026-12-11: ATLAS indexer polish (call-graph filter, fan-in dedupe) — hotspots honest (togLy #1).
-4. 2026-12-10: DATA_LICENCES.md full source audit (Travon list graded; TeleGeography=CC-NC; NewsAPI=$449).
-5. 2026-12-10: p251 shipped (USGS world layer + minTerrainLevel hi-res, suspend-leak fix + watchdog,
-   borders default-ON/liftLine, hybrid→ImageryOnly, bloom-off lights). suite 1630/0. commit bad7ac9.
+1. 2026-12-14: p254 CONSOLE SKIN V2 live — Astra batch security-audited (zero-net, tokenized),
+   tokens+skin css + opt-in console.js adapter (Source Health card reads #fdHealth text only,
+   data-kgs-console guard, destroy() rollback). Ritual v240. Real-app smoke: attached, sheet OK,
+   0 errors. suite 1636/0. commit 42f2950.
+2. 2026-12-14: p253 BORDERS DO NOT BLINK — depth-fail ghost material all 4429 lines (terrain-
+   burial fix), styles never suppress borders, lift 40m, NaN armor. suite 1633/0.
+3. 2026-12-14: p252 UI bug wave (bm-icon sync+persist, ensureNE race memo, radar painter reset,
+   ctx clamp+z). suite 1629/0.
+4. 2026-12-11: ATLAS indexer polish — hotspots honest (togLy #1).
+5. 2026-12-10: DATA_LICENCES.md source audit; p251 square-gone wave (USGS world layer, leak fix).
 
 ## KNOWN BUGS / TODOS (open, owner-tagged)
 - [CEO] Satellite imagery blur past z16 at some locations — USGS physical cap; Esri key decision PENDING CEO
