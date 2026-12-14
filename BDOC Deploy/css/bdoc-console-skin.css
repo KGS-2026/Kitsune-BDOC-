@@ -1,0 +1,355 @@
+/* KGS BDOC • opt-in adapter for the public p243 shell */
+body[data-kgs-console] {
+  --m: var(--bd-mono);
+  --bg: var(--bd-canvas);
+  --panel: var(--bd-panel);
+  --bg2: var(--bd-panel);
+  --kf: var(--bd-info);
+  --kf2: var(--bd-info);
+  --kfG: var(--bd-tint);
+  --bl: var(--bd-info);
+  --blG: var(--bd-tint);
+  --gn: var(--bd-good);
+  --rd: var(--bd-alert);
+  --t1: var(--bd-text);
+  --t2: var(--bd-text);
+  --t3: var(--bd-dim);
+  --bdr: var(--bd-border);
+  --bdr2: var(--bd-line);
+  --glass-fill: var(--bd-panel);
+  --glass-fill-raised: var(--bd-panel);
+  --glass-radius: var(--bd-radius);
+  --glass-shadow: none;
+  --hud-title-cyan: var(--bd-info);
+  --hud-sub: var(--bd-dim);
+  --kgs-foot: 62px;
+  --kgs-gutter: var(--bd-3);
+}
+body[data-kgs-console] :is(.tb,#lp,#rp,#cursorCoords,.fd,#bdocTicker,.float-box,#battle-ctx,#wxPlaybar,.cmdk) {
+  font-family: var(--bd-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--bd-text);
+  background: var(--bd-panel);
+  border-color: var(--bd-line);
+  box-shadow: none;
+  text-shadow: none;
+}
+body[data-kgs-console] :is(.tb,#lp,#rp,.kgs-card,.kgs-sheet) :focus-visible {
+  outline: var(--bd-active);
+  outline-offset: calc(-1 * var(--bd-edge));
+}
+@media(min-width:901px) {
+  body[data-kgs-console] {
+    --tbh: calc(var(--bd-top) + var(--bd-menu));
+    --lw: clamp(232px,19vw,304px);
+    --rw: clamp(268px,21vw,348px);
+  }
+  body[data-kgs-console] .tb {
+    height: var(--tbh);
+    display: grid;
+    grid-template-columns: max-content max-content 1fr auto auto max-content;
+    grid-template-rows: var(--bd-top) var(--bd-menu);
+    align-content: start;
+    align-items: center;
+    background: var(--bd-glass);
+    backdrop-filter: var(--bd-blur);
+    border-bottom: var(--bd-frame);
+  }
+  /* A legacy gap rule affects both axes. Pull row 2 up by the measured gap. */
+  body[data-kgs-console] .tb > .lg {grid-area:1/1/2/3;justify-self:start}
+  body[data-kgs-console] .tb > .st {grid-area:1/3;justify-self:end}
+  body[data-kgs-console] .tb > .ftb {grid-area:1/4}
+  body[data-kgs-console] .tb > .etb {grid-area:1/5}
+  body[data-kgs-console] .tb > .tb-r {grid-area:1/6;justify-self:end}
+  body[data-kgs-console] #menuBar {grid-area:2/1;margin:0}
+  body[data-kgs-console] #battleBtn {grid-area:2/2;justify-self:start}
+  body[data-kgs-console] .tb > .tb-c {
+    grid-area:2/3/3/-1;
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+    min-width:0;
+    gap:var(--bd-1);
+  }
+  body[data-kgs-console] .tb > :is(.tb-c,#battleBtn,#menuBar) {
+    position: relative;
+    top: calc(-1 * var(--kgs-gap,0px));
+  }
+  body[data-kgs-console] .tb-c > div:has(#searchBar) {
+    min-width:clamp(148px,20vw,300px);
+  }
+  body[data-kgs-console] #searchBar {box-sizing:border-box;height:var(--bd-row)}
+  body[data-kgs-console] #lp:not(.shut) {width:var(--lw)}
+  body[data-kgs-console] #gtaWidget {
+    bottom:var(--kgs-foot);
+    max-width:calc(var(--lw) - var(--bd-6));
+  }
+  body[data-kgs-console] #lp:has(~ #gtaWidget) .lp-b {padding-bottom:112px}
+}
+@media(min-width:901px) and (max-width:1199px) {
+  body[data-kgs-console] .tb > .tb-c {grid-column:2/-1;padding-left:144px}
+  body[data-kgs-console] .tb-c > div:has(#searchBar) {min-width:144px}
+  body[data-kgs-console] .tb > #battleBtn {z-index:var(--bd-z-tool)}
+}
+body[data-kgs-console] .tb .lg-i {
+  background:var(--bd-panel);
+  border:var(--bd-frame);
+  border-top:var(--bd-active);
+  border-radius:var(--bd-small);
+  color:var(--bd-info);
+}
+body[data-kgs-console] .tb .lg-t {
+  font:var(--bd-weight) var(--bd-body) var(--bd-mono);
+  letter-spacing:var(--bd-track);
+}
+body[data-kgs-console] #clk {color:var(--bd-info);font-size:var(--bd-value)}
+body[data-kgs-console] #menuBar .menu-btn {
+  font:var(--bd-label) var(--bd-mono);
+  letter-spacing:var(--bd-track);
+  text-transform:uppercase;
+  color:var(--bd-text);
+  background:none;
+}
+body[data-kgs-console] #menuBar .menu-btn:hover {
+  text-decoration:underline;
+  text-underline-offset:var(--bd-1);
+}
+body[data-kgs-console] :is(.lp-h,.rp-h,.lg-title,.bdoc-tab,.ly-tg,.bm-btn,.kgs-label) {
+  font:var(--bd-weight) var(--bd-label)/var(--bd-leading) var(--bd-mono);
+  text-transform:uppercase;
+  letter-spacing:var(--bd-track);
+}
+body[data-kgs-console] :is(.lp-h,.rp-h) {
+  border-bottom:var(--bd-frame);
+  border-left:var(--bd-active);
+  background:var(--bd-canvas);
+  color:var(--bd-text);
+}
+body[data-kgs-console] #lp .lg-title {
+  display:flex;
+  align-items:center;
+  gap:var(--bd-2);
+  color:var(--bd-dim);
+  background:var(--bd-panel);
+  border:0;
+  padding:var(--bd-2) 0;
+}
+body[data-kgs-console] #lp .lg-title::after {
+  content:"";
+  flex:1;
+  height:var(--bd-hair);
+  background:var(--bd-line);
+}
+body[data-kgs-console] #lp :is(.ly,.bm-btn,.bdoc-tab) {
+  color:var(--bd-text);
+  background:var(--bd-panel);
+  border-radius:var(--bd-small);
+  border-color:var(--bd-line);
+  min-height:var(--bd-row);
+  box-shadow:none;
+  opacity:1;
+}
+body[data-kgs-console] #lp :is(.ly,.bm-btn,.bdoc-tab):hover {background:var(--bd-border)}
+body[data-kgs-console] #lp :is(.ly.on,.ly[aria-checked=true],.preset-list .bm-btn.active,.bdoc-tab[aria-selected=true],.bdoc-tab.active) {
+  border-left:var(--bd-active);
+  background:var(--bd-tint);
+  color:var(--bd-info);
+}
+body[data-kgs-console] #lp .ly .ly-d {
+  width:var(--bd-thumb);
+  height:var(--bd-thumb);
+  border-radius:var(--bd-square);
+  flex:none;
+}
+body[data-kgs-console] #lp .ly .ly-n {
+  font:var(--bd-body)/var(--bd-leading) var(--bd-mono);
+  color:var(--bd-text);
+  text-transform:none;
+  overflow-wrap:anywhere;
+}
+body[data-kgs-console] #lp .ly .ly-tg {background:var(--bd-panel);color:var(--bd-dim)}
+body[data-kgs-console] #lp :is(#basemapSelector,#bdocTabs) {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:var(--bd-1);
+}
+body[data-kgs-console] #lp #basemapSelector .bm-btn {
+  width:100%;
+  padding:var(--bd-1) 0;
+  letter-spacing:normal;
+}
+body[data-kgs-console] #lp #basemapSelector .bm-active {
+  border-top:var(--bd-active);
+  color:var(--bd-info);
+}
+body[data-kgs-console] #lp .crisis-list .bm-btn {
+  text-transform:none;
+  font:var(--bd-body) var(--bd-mono);
+  letter-spacing:normal;
+  border-bottom:var(--bd-subtle);
+}
+body[data-kgs-console] #lp :is(.fdh-txt,.lym-strip,.fdh-strip) {
+  color:var(--bd-text);
+  white-space:normal;
+  line-height:var(--bd-leading);
+  overflow-wrap:anywhere;
+}
+body[data-kgs-console] #am .mg {
+  border-left:var(--bd-frame);
+  padding:var(--bd-2);
+  font:var(--bd-body)/var(--bd-leading) var(--bd-mono);
+  color:var(--bd-text);
+}
+body[data-kgs-console] #rp .ai-ib {border-top:var(--bd-frame)}
+body[data-kgs-console] #rp .ai-sb {
+  background:var(--bd-panel);
+  color:var(--bd-info);
+  border:var(--bd-frame);
+  border-radius:var(--bd-small);
+}
+body[data-kgs-console] :is(.alert-banner,#outageBanner) {
+  border-left:var(--bd-edge) solid var(--bd-alert);
+  background:var(--bd-panel);
+  color:var(--bd-text);
+}
+body[data-kgs-console] #cursorCoords {
+  color:var(--bd-text);
+  border:var(--bd-frame);
+  background:var(--bd-panel);
+}
+body[data-kgs-console] #bdocTicker {
+  border-top:var(--bd-frame);
+  background:var(--bd-canvas);
+}
+/* Independent instrument panel. Native dialog avoids z-index competition. */
+.kgs-card,.kgs-sheet {
+  box-sizing:border-box;
+  font:var(--bd-body)/var(--bd-leading) var(--bd-mono);
+  font-variant-numeric:tabular-nums;
+  background:var(--bd-panel);
+  color:var(--bd-text);
+  border:var(--bd-frame);
+  border-radius:var(--bd-radius);
+  padding:var(--bd-3);
+}
+.kgs-card {
+  display:block;
+  text-align:left;
+  margin:var(--bd-3);
+  width:calc(100% - var(--bd-6));
+  cursor:pointer;
+  flex:none;
+}
+.kgs-card:hover {border-color:var(--bd-info)}
+.kgs-card .kgs-label,.kgs-sheet .kgs-label {color:var(--bd-dim)}
+.kgs-flex {display:flex;align-items:center;justify-content:space-between;gap:var(--bd-2)}
+.kgs-card strong,.kgs-sheet strong {font-size:var(--bd-large);font-weight:var(--bd-weight)}
+.kgs-card [data-main] {margin-block:var(--bd-2)}
+.kgs-card [data-main] span,.kgs-sheet .kgs-accent {color:var(--bd-info)}
+.kgs-meter {display:flex;gap:var(--bd-edge);height:var(--bd-1)}
+.kgs-meter i {background:var(--kgs-status);flex:var(--kgs-count) 1 0}
+.kgs-sheet {
+  position:fixed;
+  margin:auto;
+  width:min(var(--bd-dialog),94vw);
+  max-height:88dvh;
+  overflow:auto;
+  padding:var(--bd-4);
+  box-shadow:var(--bd-shadow);
+}
+.kgs-sheet::backdrop {background:var(--bd-mask)}
+.kgs-sheet button {
+  background:var(--bd-panel);
+  color:var(--bd-text);
+  font:inherit;
+  border:var(--bd-frame);
+  padding:var(--bd-1) var(--bd-2);
+  cursor:pointer;
+}
+.kgs-sheet .kgs-diagram {display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:var(--bd-4);margin:var(--bd-4) 0}
+.kgs-sheet svg {width:100%;color:var(--bd-info)}
+.kgs-sheet .kgs-row {padding-block:var(--bd-2);border-bottom:var(--bd-frame)}
+.kgs-sheet .kgs-row::before {content:"";width:var(--bd-2);height:var(--bd-2);background:var(--kgs-status)}
+.kgs-row b {margin-left:auto}
+.kgs-sheet p {margin:0;color:var(--bd-dim)}
+.kgs-sheet[open] {animation:kgs-open var(--bd-time) var(--bd-ease)}
+@keyframes kgs-open {
+  from {opacity:0;transform:translateY(var(--bd-2))}
+  to {opacity:1;transform:translateY(0)}
+}
+@media(max-height:660px),(max-width:900px) {
+  .kgs-card {margin:var(--bd-1) auto;padding:var(--bd-2)}
+  .kgs-card [data-main] {margin:0}
+  .kgs-card strong {font-size:var(--bd-body)}
+  .kgs-meter {display:none}
+}
+@media(max-width:460px) {
+  .kgs-sheet .kgs-diagram {grid-template-columns:1fr}
+  .kgs-sheet svg {max-height:128px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .kgs-sheet[open] {animation:none}
+}
+body[data-kgs-console] #rp:is(.shut,.collapsed) .kgs-card {display:none}
+body[data-kgs-console] #rp #am {min-height:0;flex:1;overflow-y:auto}
+body[data-kgs-console] #rp .kgs-card {background:var(--bd-panel);color:var(--bd-text)}
+body[data-kgs-console] #rp .kgs-card:hover {border-color:var(--bd-info)}
+/* Native selection sheets keep their original handlers and content. */
+body[data-kgs-console] :is(#acReadout,#baseReadout) {
+  background:var(--bd-panel);
+  color:var(--bd-text);
+  border:var(--bd-frame);
+  border-radius:var(--bd-radius);
+  box-shadow:none;
+  font-family:var(--bd-mono);
+  font-variant-numeric:tabular-nums;
+  transition:opacity var(--bd-time) var(--bd-ease),transform var(--bd-time) var(--bd-ease);
+}
+@media(min-width:901px) {
+  body[data-kgs-console] :is(#acReadout,#baseReadout) {
+    top:calc(var(--tbh) + var(--bd-3) + var(--bnh,0px));
+    max-height:calc(100dvh - var(--tbh) - var(--kgs-foot) - var(--bd-6));
+    overflow:auto;
+  }
+}
+body[data-kgs-console] :is(#acReadout,#baseReadout) .acr-hdr {
+  border-left:var(--bd-active);
+  padding:var(--bd-3);
+}
+body[data-kgs-console] :is(#acReadout,#baseReadout) :is(.acr-cls,.acr-lbl,.acr-sub,.acr-tag,.acr-photo-cred) {
+  font-size:var(--bd-label);
+  letter-spacing:var(--bd-track);
+  text-transform:uppercase;
+  color:var(--bd-dim);
+  background:var(--bd-panel);
+}
+body[data-kgs-console] .acr-photo-cred {padding:var(--bd-1)}
+body[data-kgs-console] .acr-cell {background:var(--bd-panel)}
+body[data-kgs-console] .acr-val {color:var(--bd-text);font-size:var(--bd-body)}
+body[data-kgs-console] .acr-val-lg {color:var(--bd-info);font-size:var(--bd-value)}
+body[data-kgs-console] .acr-photo-spinner {
+  width:70%;
+  height:var(--bd-hit);
+  border:var(--bd-virtual);
+  border-radius:var(--bd-square);
+  animation:none;
+}
+body[data-kgs-console] #wxPlaybar input[type=range] {accent-color:var(--bd-info)}
+body[data-kgs-console] #wxPlaybar time {font-variant-numeric:tabular-nums}
+body[data-kgs-console] #wxPlaybar input::-webkit-slider-thumb {
+  appearance:none;
+  background:var(--bd-info);
+  border-radius:var(--bd-square);
+  width:var(--bd-thumb);
+  height:var(--bd-thumb);
+}
+body[data-kgs-console] #wxPlaybar input::-moz-range-thumb {
+  background:var(--bd-info);
+  border:0;
+  border-radius:var(--bd-square);
+  width:var(--bd-thumb);
+  height:var(--bd-thumb);
+}
+@media(prefers-reduced-motion:reduce) {
+  body[data-kgs-console] :is(#acReadout,#baseReadout) {transition:none}
+}

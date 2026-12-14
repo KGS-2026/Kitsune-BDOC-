@@ -17,9 +17,9 @@ const BM = fs.readFileSync(path.join(ROOT, 'js/bdoc-basemap.js'), 'utf8');
 const CI = fs.readFileSync(path.join(ROOT, 'js/cesium-init.js'), 'utf8');
 
 test('ritual: SW v239, pill p253, changelog entry, duo pins p253 both sides', () => {
-  assert.match(SW, /const SW_VERSION = 'bdoc-v239';/);
+  assert.match(SW, /const SW_VERSION = 'bdoc-v240';/);
   assert.ok(SW.includes("// (prev) const SW_VERSION = 'bdoc-v238';"), 'prev chain intact');
-  assert.ok(HTML.includes('>BUILD p253<'), 'pill p253');
+  assert.ok(HTML.includes('>BUILD p254<'), 'pill p253');
   for (const f of ['bdoc-basemap.js', 'cesium-init.js']) {
     assert.ok(HTML.includes('js/' + f + '?v=p253') && SW.includes("'/js/" + f + "?v=p253',"), f + ' pinned both sides');
   }

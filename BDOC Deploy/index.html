@@ -221,6 +221,9 @@ if('serviceWorker' in navigator){
 <link rel="stylesheet" href="css/bdoc-layer-meter.css?v=p206">
 <link rel="stylesheet" href="css/bdoc-feed-health.css?v=p227">
 <link rel="stylesheet" href="css/bdoc-lite.css?v=p216">
+<!-- p254: KGS console skin (Astra v2, security-audited) — loads LAST on purpose: additive chrome adapter -->
+<link rel="stylesheet" href="css/bdoc-console-tokens.css?v=p254">
+<link rel="stylesheet" href="css/bdoc-console-skin.css?v=p254">
 <!-- Phase 4A.1 (2026-05-04): preload heaviest blocking script so browser starts fetch in parallel with stylesheet/CSS parse -->
 <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/cesium/1.146.0/Cesium.js" as="script" integrity="sha384-1lWK5deN/B+lLaUw4lk6xKp/L19ii/98SZLk6K8YthDskgvc+GbdixLzbCnSS2Wn" crossorigin="anonymous">
 <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js" as="script" integrity="sha384-+VfUPEb0PdtChMwmBcBmykRMDd+v6D/oFmB3rZM/puCMDYcIvF968OimRh4KQY9a" crossorigin="anonymous">
@@ -464,7 +467,7 @@ if('serviceWorker' in navigator){
 </div>
 <!-- TOPBAR -->
 <div class="tb">
-<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p253</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
+<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p254</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
 <!-- MENU BAR (Google Earth-style) -->
 <div class="menu-bar" id="menuBar">
 <div class="menu-item">
@@ -3309,6 +3312,12 @@ function bdocPlayScanner(feedUrl,name){
 }
 // Phase 5C (2026-05-04): Changelog popup wired to top-bar BUILD pill — deploy verification at a glance.
 const _BDOC_CHANGELOG=[
+  {ver:'p254 (2026-12-14) — CONSOLE SKIN V2',items:[
+    'New console skin over the existing chrome: sharpened hairline panels, unified mono type, calm dark command-console palette (securities-audited, offline-capable, zero new third-party code)',
+    'SOURCE HEALTH card in the AI panel: mirrors the Feeds strip live/dim/down counts with an inspector dialog; reads the existing strip, never fetches anything',
+    'Top bar regroups identity and status rows at desk widths with the original mobile header untouched below 900px',
+    'Rollback switch: removing the three skin files returns the exact prior look (adapter detaches its own listeners cleanly)'
+  ]},
   {ver:'p253 (2026-12-14) — BORDERS DO NOT BLINK',items:[
     'State and county lines no longer vanish inside mountains: where 3D terrain rises past a line, the buried stretch now keeps drawing as a faint ghost instead of cutting out (the lines ride at a fixed height, and ridges used to swallow them whole)',
     'Changing map style can no longer hide the reference lines — Streets/Topo/Dark keep country, state and county lines at all times; the BORDERS switch in the layer drawer remains the single off switch',
@@ -14273,6 +14282,7 @@ WiresharkBridge.connect = async function() {
 <!-- p226: map sources (Esri with BDOC's key, else NASA GIBS + USGS; AWS terrain; Natural Earth borders). Loads before cesium-init, which reads window.BDOCBasemap. -->
 <script defer src="js/bdoc-basemap.js?v=p253"></script>
 <script defer src="js/cesium-init.js?v=p253"></script>
+<script defer src="js/bdoc-console.js?v=p254"></script>
 <script defer src="js/deeplink.js?v=p206c"></script>
 <!-- P119: Section 508 / WCAG 2.1 AA remediation pass. Runtime-labels the 40+ layer
      switches, panels, buttons and the live intel feed; adds h1, skip link, focus
