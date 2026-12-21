@@ -26,6 +26,10 @@ anything.
    ```bash
    git push origin HEAD:main
    ```
+   **p232 deploy gate:** Netlify's build runs `scripts/ci-validate.sh` first
+   (`scripts/netlify-gate.sh`). If any check fails, the deploy fails and the old
+   one stays live, so a push is not live until that Netlify deploy says
+   Published. Run `bash scripts/ci-validate.sh` before you push.
 
 2. **Two agents write here.** Hermes (droplet) + a Hermes cron job + you.
    `git fetch origin` and re-read files before writing. Check for sibling edits.

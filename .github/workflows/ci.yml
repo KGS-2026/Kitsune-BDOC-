@@ -1,8 +1,14 @@
 name: BDOC CI
 
-# Runs on every push and PR to validate the build BEFORE Netlify deploys.
-# This is the automated version of the manual bug-hunt: JS syntax, inline scripts,
-# CSS integrity, and JSON config sanity. A failed run blocks the merge.
+# Runs on every push and PR: the automated version of the manual bug-hunt (JS syntax,
+# inline scripts, CSS integrity, JSON config sanity, the test suite).
+#
+# p232: this run does NOT stop a deploy by itself; Netlify builds main on its own.
+# The deploy gate is Netlify's build command (scripts/netlify-gate.sh), which runs
+# the same scripts/ci-validate.sh, so a red `validate` here means Netlify blocked
+# the same commit. `validate` therefore mirrors Netlify's build: Node 18
+# (NODE_VERSION in BDOC Deploy/netlify.toml) and the runtime packages Netlify
+# installs (npm --omit=dev), without which the Stripe webhook tests cannot load.
 #
 # p200 (T200) added three jobs beside `validate`, each independent of the others:
 #   secret-scan  gitleaks over the commits this push / PR adds (pinned + checksummed)
@@ -29,17 +35,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
+      - name: Set up Node.js (the version Netlify builds with)
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '18'
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Run BDOC validation gate
+      - name: Install the runtime packages Netlify installs
+        working-directory: BDOC Deploy
+        run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
+      - name: Run BDOC validation gate (same script as the Netlify deploy gate)
         run: bash scripts/ci-validate.sh
 
   secret-scan:
