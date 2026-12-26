@@ -39,6 +39,11 @@ jobs:
         with:
           python-version: '3.11'
 
+      # The payment tests load stripe and supabase-js. Without this step they fail to load.
+      - name: Install function dependencies
+        working-directory: BDOC Deploy
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
       - name: Run BDOC validation gate
         run: bash scripts/ci-validate.sh
 
