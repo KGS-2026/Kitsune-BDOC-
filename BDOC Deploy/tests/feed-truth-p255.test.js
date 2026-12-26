@@ -25,6 +25,8 @@ test('an alert with no shape lands in the state it was issued for', () => {
   near(FT.placeAlert(alert('Heat Advisory', 'Fulton, GA; DeKalb, GA')), 32.7, -83.5);
   assert.equal(FT.areaCode({ areaDesc: 'Central West Virginia' }), 'WV');
   assert.equal(FT.areaCode({ areaDesc: 'Southwest Virginia' }), 'VA');
+  assert.equal(FT.areaCode({ areaDesc: 'St. Croix (U.S. Virgin Islands)' }), 'VI');
+  assert.equal(FT.areaCode({ areaDesc: 'Indianapolis' }), null, 'Indiana only as a whole word');
   assert.equal(FT.areaCode({ areaDesc: 'Coastal waters', geocode: { UGC: ['GMZ630'] } }), 'GM');
   assert.equal(FT.placeAlert(alert('x', 'Nowhere')), null);
   assert.equal(FT.placeAlert(alert('x', 'Cobb, GA')).approx, true);

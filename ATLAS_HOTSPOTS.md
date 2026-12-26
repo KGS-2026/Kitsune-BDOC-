@@ -1,7 +1,7 @@
 # ATLAS HOTSPOTS — top danger zones (most-connected / longest). Change with care + suite.
 | # | Function | File:Line | LOC | Fan-In | Fan-Out | Why dangerous |
 | - | - | - | - | - | - | - |
-| 1 | `indexOf()` | BDOC Deploy/netlify/functions/_lib/fusion.js:L120 | 13 | 98 | 12 | high blast radius: many callers/results depend on it |
+| 1 | `indexOf()` | BDOC Deploy/netlify/functions/_lib/fusion.js:L120 | 13 | 99 | 12 | high blast radius: many callers/results depend on it |
 | 2 | `togLy()` | BDOC Deploy/index.html:L0 | 2576 | 16 | 12 | every layer toggle routes here; wipes = layer loss |
 | 3 | `svgToDataUri()` | BDOC Deploy/index.html:L0 | 2436 | 6 | 12 | high blast radius: many callers/results depend on it |
 | 4 | `buildEntityPopup()` | BDOC Deploy/index.html:L0 | 8737 | 5 | 12 | high blast radius: many callers/results depend on it |

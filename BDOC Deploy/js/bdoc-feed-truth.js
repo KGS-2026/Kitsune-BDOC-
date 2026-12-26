@@ -45,6 +45,9 @@
   // Longest first, so "West Virginia" is tried before "Virginia".
   var BY_NAME = Object.keys(STATES).sort(function (a, b) { return STATES[b][0].length - STATES[a][0].length; });
 
+  // Letters only, one space around each word, so a name matches whole words and nothing else.
+  function words(t) { return ' ' + String(t).replace(/[^A-Za-z]+/g, ' ').trim() + ' '; }
+
   // Which state (or water body) an alert is for: the UGC zone code decides, then the
   // ", GA" suffix, and only then a state name in the text. "Washington, GA" is Georgia.
   function areaCode(props) {
@@ -57,9 +60,8 @@
     }
     var text = String(p.areaDesc || ''), re = /,\s*([A-Z]{2})(?=\s*(?:;|,|$))/g;
     while ((m = re.exec(text))) if (STATES[m[1]]) return m[1];
-    for (i = 0; i < BY_NAME.length; i++) {
-      if (new RegExp('(^|[^A-Za-z])' + STATES[BY_NAME[i]][0].replace(/\./g, '\\.') + '($|[^A-Za-z])').test(text)) return BY_NAME[i];
-    }
+    var plain = words(text);
+    for (i = 0; i < BY_NAME.length; i++) if (plain.indexOf(words(STATES[BY_NAME[i]][0])) >= 0) return BY_NAME[i];
     return null;
   }
 
