@@ -61,6 +61,8 @@ function configReport() {
   };
 }
 
+class NoRealtime { constructor() { throw new Error('realtime is not available in functions'); } }
+
 // Create an admin client or return null. Callers MUST handle null — that is the
 // whole point. Never let a missing env var become a thrown exception on a
 // payment webhook.
@@ -69,7 +71,11 @@ function adminClient() {
   if (!key) return null;
   try {
     const { createClient } = require('@supabase/supabase-js');
-    return createClient(supabaseUrl(), key, { auth: { persistSession: false } });
+    // p255: supabase-js builds its realtime client up front and throws when the runtime has no
+    // global WebSocket (Node below 22). That turned every paid checkout into a 500 here. These
+    // functions never open a realtime channel, so hand it a transport that only fails if used.
+    const realtime = typeof WebSocket === 'undefined' ? { transport: NoRealtime } : undefined;
+    return createClient(supabaseUrl(), key, { auth: { persistSession: false }, ...(realtime && { realtime }) });
   } catch (e) {
     console.error('[_supabase] createClient failed:', e && e.message);
     return null;

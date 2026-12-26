@@ -10,6 +10,14 @@ _Established 2026-12-05 by Empire Sanitization Directive. Previous location: `BD
 
 
 
+### Claude Code — p255 FEED TRUTH (2026-12-26, branch claude/project-thread-argufy, NOT merged, SW v241)
+- Found by running the app with mocked and dead feeds. New pure module `js/bdoc-feed-truth.js`, tests `feed-truth-p255`.
+- NWS alerts: placed by UGC zone code, not by the first state name in the text; MultiPolygon drawn; ranked worst first, limit 500 (was first 150 in feed order).
+- Dead feeds read UNKNOWN, not clear: GTA pill, service status, hurricanes, space weather, proxy-swpc, OutageWatch. A `+` after the GTA score means a feed is missing.
+- Fires sampled worldwide by strength; quake with null magnitude no longer aborts the layer; tsunami flag reworded; overtaken loads draw nothing; watch zones alert per zone.
+- `_supabase.js` adminClient() returned null without a global WebSocket (Node below 22; netlify.toml pins 18), which makes stripe-webhook answer 500. Fixed with a stub transport.
+- OPEN: checkout still opens a second subscription for an existing subscriber; push-subscribe trusts tier from the body; watch zones ask NWS for the center point only, not the circle.
+
 ### Hermes — p251 SQUARE GONE, MAP LAYERS BACK (2026-12-10, prod p251 / SW v237, suite 1630/0)
 - CEO bug PDF 18 (giant square + lines disappearing; nothing loading + dark has no lines; hybrid broken; topo broken/blown out). ROOT CAUSES, all probed: (1) SQUARE = p226 clipped USGS National Map to US_RECTS over NASA Blue Marble assuming USGS is US-only; USGS is GLOBAL z0-8 (Paris/Tokyo/mid-Pacific 200), hi-res NA z9-16. FIX: unclipped USGS world layer (max 8) + hi-res layer boxed [-170,14,-50,72] gated by ImageryLayer minimumTerrainLevel 8, same pyramid = no seam, NASA kept underneath. Measured prod p250 vs p251 build, same camera: topo edge delta 342/313/329 -> 2.0/1.7/5.1; satellite west 53.5 -> 9.6.
 - (2) ENTITY-EVENT LEAK since imagery-fix-p1 ee583bb: setLandFillShow called suspendEvents() with no resume on EVERY setBasemap -> every entity added after a style change never drawn (prod counter 1 then 2 per style change; p251 = 0). FIX: stray suspend removed, landfill + webcam batches balanced with finally, cesium-init 2.5 s watchdog heals any leak.

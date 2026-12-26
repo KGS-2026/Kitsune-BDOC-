@@ -513,8 +513,10 @@
     var results = await Promise.allSettled(STATUSPAGES.map(function (s) {
       return fetch(s.url, { signal: AbortSignal.timeout(8000) })
         .catch(function () { return fetch('/.netlify/functions/proxy-status?url=' + encodeURIComponent(s.url), { signal: AbortSignal.timeout(8000) }); })
-        .then(function (r) { return r.json(); })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
         .then(function (d) {
+          // p255: an error body is not a status. It used to read as "Slack degraded" and everyone else fine.
+          if (!d || !d.status || (s.kind !== 'slack' && !d.status.indicator)) throw new Error('no status');
           // p158f: Slack left Atlassian Statuspage (status.slack.com 301s; slack-status.com
           // has its own {status:'ok'|'active', active_incidents:[...]} shape).
           if (s.kind === 'slack') {
