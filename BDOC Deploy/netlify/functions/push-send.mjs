@@ -32,7 +32,9 @@ const HEADERS = {
   'Access-Control-Allow-Methods': 'POST,OPTIONS'
 };
 
-const TIER_RANK = { recon: 0, analyst: 1, operator: 2, enterprise: 3 };
+// Same order as _lib/guard.js. Until p255 operator and analyst were swapped here, so an
+// analyst-only push reached operators, and an operator push skipped analysts.
+const TIER_RANK = { recon: 0, operator: 1, analyst: 2, enterprise: 3 };
 
 const J = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: HEADERS });
 

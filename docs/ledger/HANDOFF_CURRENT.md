@@ -10,13 +10,20 @@ _Established 2026-12-05 by Empire Sanitization Directive. Previous location: `BD
 
 
 
+### Claude Code — p255 second half: WATCH ZONES, PUSH, SSRF (2026-12-27, same branch, NOT merged, SW v241)
+- Watch zones, zone pushes and p218 radius alerts asked NWS for the centre point only. Now `_lib/zone-weather.js` reads the national list once per run and matches the whole circle: polygon if the alert has one, else SAME county shape plus the forecast zone's shape (fetched once from NWS, kept in Blobs, 24 new per run). No shape = the county decides. New endpoint `zone-weather.mjs` for the page, which falls back to the old point query. `isUS` now includes Guam, CNMI, American Samoa and the western Aleutians.
+- `push-subscribe`: plan read from the Bearer token through guard.verifyUser (body.tier ignored; an auth outage keeps the stored plan); push hosts allowlisted, old bad records count as stale; roster = index + list(), and an unreadable index is never overwritten. `push-send` had operator and analyst swapped in TIER_RANK.
+- `_lib/public-fetch.js`: embed-check and proxy-ogimage check the address the socket connects to, on every hop. `isPrivateIp` now covers ::ffff:7f00:1, NAT64, 6to4, 192.0.0/24, 198.18/15 (also used by webhook alerts).
+- Header FEEDS number is feed-health ok + idle, not a fixed 35. One or two empty aircraft polls keep the planes, the third clears. Units setting saved. Perimeter names escaped. The overtaken-load guard covers the remaining 13 loaders.
+- Not checked live: NWS zone-shape fetch (api.weather.gov is blocked from the build container; tested with fakes, and a failure falls back to the county).
+- OPEN: checkout still opens a second subscription for an existing subscriber (needs plan switching on in the Stripe portal).
+
 ### Claude Code — p255 FEED TRUTH (2026-12-26, branch claude/project-thread-argufy, NOT merged, SW v241)
 - Found by running the app with mocked and dead feeds. New pure module `js/bdoc-feed-truth.js`, tests `feed-truth-p255`.
 - NWS alerts: placed by UGC zone code, not by the first state name in the text; MultiPolygon drawn; ranked worst first, limit 500 (was first 150 in feed order).
 - Dead feeds read UNKNOWN, not clear: GTA pill, service status, hurricanes, space weather, proxy-swpc, OutageWatch. A `+` after the GTA score means a feed is missing.
 - Fires sampled worldwide by strength; quake with null magnitude no longer aborts the layer; tsunami flag reworded; overtaken loads draw nothing; watch zones alert per zone.
 - `_supabase.js` adminClient() returned null without a global WebSocket (Node below 22; netlify.toml pins 18), which makes stripe-webhook answer 500. Fixed with a stub transport.
-- OPEN: checkout still opens a second subscription for an existing subscriber; push-subscribe trusts tier from the body; watch zones ask NWS for the center point only, not the circle.
 
 ### Hermes — p251 SQUARE GONE, MAP LAYERS BACK (2026-12-10, prod p251 / SW v237, suite 1630/0)
 - CEO bug PDF 18 (giant square + lines disappearing; nothing loading + dark has no lines; hybrid broken; topo broken/blown out). ROOT CAUSES, all probed: (1) SQUARE = p226 clipped USGS National Map to US_RECTS over NASA Blue Marble assuming USGS is US-only; USGS is GLOBAL z0-8 (Paris/Tokyo/mid-Pacific 200), hi-res NA z9-16. FIX: unclipped USGS world layer (max 8) + hi-res layer boxed [-170,14,-50,72] gated by ImageryLayer minimumTerrainLevel 8, same pyramid = no seam, NASA kept underneath. Measured prod p250 vs p251 build, same camera: topo edge delta 342/313/329 -> 2.0/1.7/5.1; satellite west 53.5 -> 9.6.

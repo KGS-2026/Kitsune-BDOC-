@@ -152,7 +152,20 @@
     } catch (_) {}
   }
 
+  // The server matches alerts to the whole circle (zone-weather.mjs). If it cannot
+  // answer, ask NWS directly about the centre point, which is better than nothing.
   async function sweepNWS(z) {
+    try {
+      var r = await fetch('/.netlify/functions/zone-weather?lat=' + z.lat.toFixed(4) + '&lon=' + z.lon.toFixed(4) + '&rad=' + Math.round(z.radKm), { signal: AbortSignal.timeout(25000) });
+      var a = r.ok ? await r.json() : null;
+      if (a && Array.isArray(a.features)) {
+        a.features.forEach(function (f) {
+          var sev = (f.severity === 'Extreme' || f.severity === 'Severe') ? 'crit' : 'warn';
+          alertHit(z, 'wz:nws:' + z.id + ':' + (f.key || f.id), 'WEATHER', (f.event || 'Weather alert'), (f.area || '').slice(0, 70), sev, z.lat, z.lon);
+        });
+        return;
+      }
+    } catch (_) {}
     try {
       var d = await fetchJson('https://api.weather.gov/alerts/active?point=' + z.lat.toFixed(4) + ',' + z.lon.toFixed(4));
       if (!d || !Array.isArray(d.features)) return;
@@ -254,6 +267,14 @@
     } catch (_) {}
   }
 
+  // Where NWS answers: same boxes as isUS in netlify/functions/_lib/zone-alerts.js.
+  function isUS(z) {
+    return (z.lat > 15 && z.lat < 72 && z.lon >= -180 && z.lon < -60) ||
+      (z.lat > 50 && z.lat < 54 && z.lon > 170) ||
+      (z.lat > 12 && z.lat < 21 && z.lon > 143 && z.lon < 147) ||
+      (z.lat > -15.5 && z.lat < -10 && z.lon > -172 && z.lon < -167);
+  }
+
   async function poll() {
     if (!WZ.zones.length) return;
     sweepKinetic();
@@ -261,8 +282,7 @@
     await sweepQuakes();
     for (var i = 0; i < WZ.zones.length; i++) {
       var z = WZ.zones[i];
-      // NWS only useful for CONUS/AK/HI/territories — cheap check, still harmless elsewhere (404s silently)
-      if (z.lat > 15 && z.lat < 72 && z.lon > -180 && z.lon < -60) await sweepNWS(z);
+      if (isUS(z)) await sweepNWS(z);
       await sweepFires(z);
     }
   }

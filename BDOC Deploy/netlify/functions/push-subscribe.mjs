@@ -13,7 +13,7 @@
 //
 // Endpoints:
 //   GET  /.netlify/functions/push-subscribe              -> { publicKey, count, stale, zoned, sendReady }
-//   POST /.netlify/functions/push-subscribe  {subscription, vapid?, tier?, label?, zones?, prefs?}
+//   POST /.netlify/functions/push-subscribe  {subscription, vapid?, label?, zones?, prefs?}
 //   POST /.netlify/functions/push-subscribe  {unsubscribe:true, endpoint}
 //
 // p165: `zones` are the device's watch zones (center + radius, max 10) and `prefs`
@@ -26,6 +26,7 @@ import zoneLib from './_lib/zone-alerts.js';
 // p228: per-IP limit. A dynamic import (esbuild bundles it) so tests that load this file from a
 // data: URL, where relative imports cannot resolve, still run; there it resolves to null.
 const _rlMod = import('./_lib/ratelimit.js').then(m => m.default || m).catch(() => null);
+const _guardMod = import('./_lib/guard.js').then(m => m.default || m).catch(() => null);
 
 export const STORE = 'bdoc-push';
 
@@ -53,14 +54,26 @@ export const VAPID_PUBLIC = SIGNING_PUBLIC || P140_PUBLIC;
 
 // A subscription is bound to the key that created it, and push services refuse
 // anything signed with another. It cannot receive again until the device
-// re-keys, which bdoc-push.js does silently on its next open.
-export const isStale = (rec) => (rec.vapid || P140_PUBLIC) !== VAPID_PUBLIC;
+// re-keys, which bdoc-push.js does silently on its next open. The same goes for a
+// record from before p255 whose address is not a push service: nothing is sent there.
+export const isStale = (rec) => (rec.vapid || P140_PUBLIC) !== VAPID_PUBLIC ||
+  !isPushAddress(rec.subscription && rec.subscription.endpoint);
+
+// The push services browsers use: Google (Chrome, Edge on Android, Opera, Samsung, Brave),
+// Mozilla, Microsoft (Edge on Windows) and Apple. The server POSTs to this address, so
+// anything else is someone pointing our sender at a host of their choice.
+const PUSH_HOST = /^(?:fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com|[a-z0-9-]+\.push\.apple\.com)$/;
+export function isPushAddress(endpoint) {
+  let u;
+  try { u = new URL(endpoint); } catch (_) { return false; }
+  return u.protocol === 'https:' && !u.port && !u.username && !u.password && PUSH_HOST.test(u.hostname);
+}
 
 const HEADERS = {
   'Content-Type': 'application/json',
   'Cache-Control': 'no-store',
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'content-type',
+  'Access-Control-Allow-Headers': 'content-type, authorization',
   'Access-Control-Allow-Methods': 'GET,POST,OPTIONS'
 };
 
@@ -88,14 +101,25 @@ const J = (obj, status = 200) => new Response(JSON.stringify(obj), { status, hea
 // miss anyone who armed push in the last minute, which is exactly the moment
 // someone arms it (they just saw a crisis banner). So the authoritative roster
 // is a single index blob read with get(): immediate, one round trip, no lag.
-// list() is kept only as a repair path for an index that got out of sync.
+//
+// p255: the index is one blob that every signup reads, changes and writes back, so two
+// signups at once could drop one of them for good, silently. Blobs has no conditional
+// write in this version. The records themselves cannot collide, so the roster is the
+// index plus whatever list() finds: a lost entry is back within about a minute. A
+// deleted key that lingers in list() reads back as null and every caller skips it.
 const INDEX_KEY = 'index.json';
 
+// Throws when the index cannot be read, so a writer never replaces it with a near-empty one.
+async function rawIndex(st) {
+  const idx = await st.get(INDEX_KEY, { type: 'json', consistency: 'strong' });
+  return (idx && Array.isArray(idx.keys)) ? idx.keys : [];
+}
+
 export async function readIndex(st) {
-  try {
-    const idx = await st.get(INDEX_KEY, { type: 'json', consistency: 'strong' });
-    return (idx && Array.isArray(idx.keys)) ? idx.keys : [];
-  } catch (_) { return []; }
+  const keys = new Set();
+  try { for (const k of await rawIndex(st)) keys.add(k); } catch (_) {}
+  try { for (const b of (await st.list({ prefix: 'sub_' })).blobs) keys.add(b.key); } catch (_) {}
+  return [...keys];
 }
 
 async function writeIndex(st, keys) {
@@ -104,14 +128,25 @@ async function writeIndex(st, keys) {
 }
 
 export async function indexAdd(st, key) {
-  const keys = await readIndex(st);
+  let keys;
+  try { keys = await rawIndex(st); } catch (_) { return; }
   if (!keys.includes(key)) { keys.push(key); await writeIndex(st, keys); }
 }
 
 export async function indexRemove(st, key) {
-  const keys = await readIndex(st);
+  let keys;
+  try { keys = await rawIndex(st); } catch (_) { return; }
   const next = keys.filter(k => k !== key);
   if (next.length !== keys.length) await writeIndex(st, next);
+}
+
+// The plan comes from the signed-in account, never from the request body, which anyone can
+// write. bdoc-auth-fetch.js already sends the token. Not signed in means the free plan.
+async function accountTier(req) {
+  const m = /^Bearer\s+(\S+)$/i.exec(req.headers.get('authorization') || '');
+  if (!m) return 'recon';
+  const who = await (await _guardMod).verifyUser(m[1]);
+  return who ? who.tier : 'recon';
 }
 
 export default async (req) => {
@@ -177,6 +212,7 @@ export default async (req) => {
     if (!s || !s.endpoint || !s.keys || !s.keys.p256dh || !s.keys.auth) {
       return J({ error: 'invalid subscription' }, 400);
     }
+    if (!isPushAddress(s.endpoint)) return J({ error: 'not a push service address' }, 400);
   }
 
   let st;
@@ -192,12 +228,20 @@ export default async (req) => {
   }
 
   const sub = body.subscription;
+  const k = keyFor(sub.endpoint);
+  let tier;
+  try { tier = await accountTier(req); }
+  catch (_) {
+    // The account service did not answer. Keep what this device had rather than
+    // quietly moving a paying user to the free list.
+    try { tier = ((await st.get(k, { type: 'json', consistency: 'strong' })) || {}).tier; } catch (_) {}
+  }
   const rec = {
     subscription: { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } },
     // Reported by the device, not assumed from VAPID_PUBLIC: a device still on
     // old code re-posts its old subscription on every boot.
     vapid: body.vapid ? String(body.vapid).slice(0, 100) : undefined,
-    tier: body.tier || 'recon',
+    tier: tier || 'recon',
     label: String(body.label || '').slice(0, 80),
     ua: (req.headers.get('user-agent') || '').slice(0, 160),
     created: new Date().toISOString()
@@ -208,7 +252,6 @@ export default async (req) => {
     rec.prefs = zoneLib.cleanPrefs(body.prefs);
   }
 
-  const k = keyFor(sub.endpoint);
   try { await st.setJSON(k, rec); }
   catch (e) { return J({ error: 'store write failed: ' + String(e && e.message).slice(0, 160) }, 503); }
   await indexAdd(st, k);

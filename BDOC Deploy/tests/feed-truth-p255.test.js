@@ -127,3 +127,46 @@ test('wiring: the page uses the helpers, and the release is stamped', () => {
   const wz = read('js/modules/watch-zones.js');
   for (const k of ['eq', 'nws', 'kin', 'out']) assert.ok(wz.includes("'wz:" + k + ":' + z.id"), 'each zone alerts on its own: ' + k);
 });
+
+// ── second pass ─────────────────────────────────────────────────────────────
+{
+  const { test } = require('node:test');
+  const assert = require('node:assert');
+  const fs = require('fs');
+  const path = require('path');
+  const vm = require('vm');
+  const root = path.join(__dirname, '..');
+  const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+  const HTML2 = read('index.html');
+
+  test('units are saved with the other coordinate settings and restored', () => {
+    const a = HTML2.indexOf("const BDOC_Settings={"), b = HTML2.indexOf('// BDOC PHASE 2 TURN 4', a);
+    const code = HTML2.slice(a, b) + ';globalThis.S=BDOC_Settings;globalThis.set=setCoordSetting;';
+    const mem = new Map(), els = { setUnits: {} };
+    const boot = () => {
+      const c = vm.createContext({ localStorage: { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) }, document: { getElementById: id => els[id] || null } });
+      vm.runInContext(code, c);
+      return c;
+    };
+    boot().set('units', 'nautical');
+    assert.equal(boot().S.units, 'nautical');
+    assert.equal(els.setUnits.value, 'nautical');
+    mem.set('bdoc_coord_settings', '{"units":"cubits"}');
+    assert.equal(boot().S.units, 'metric');
+  });
+
+  test('the header feed number comes from feed health, and is blank until it is known', () => {
+    const els = { srcN: {}, srcDot: {} };
+    const document = { getElementById: id => els[id] || null, querySelector: () => null, addEventListener() {}, readyState: 'loading' };
+    const window = {};
+    vm.runInNewContext(read('js/bdoc-feed-health.js'), { window, document, setInterval() {}, setTimeout });
+    const h = window.BDOCFeedHealth._test.header;
+    h(null);
+    assert.deepEqual([els.srcN.textContent, els.srcDot.className], ['--', 'dt']);
+    h({ counts: { ok: 20, idle: 5, stale: 1, down: 2, unknown: 3 } });
+    assert.deepEqual([els.srcN.textContent, els.srcDot.className], ['25', 'dt dt-y']);
+    h({ counts: { ok: 28, idle: 0, stale: 0, down: 0, unknown: 0 } });
+    assert.deepEqual([els.srcN.textContent, els.srcDot.className], ['28', 'dt dt-g']);
+    assert.ok(!/id="srcN">\d/.test(HTML2), 'no invented starting number');
+  });
+}

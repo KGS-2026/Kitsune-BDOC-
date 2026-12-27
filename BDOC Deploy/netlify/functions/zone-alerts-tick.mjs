@@ -6,8 +6,8 @@
 // Now a device that armed push sends its zones with its push subscription, and
 // this runs every 5 minutes:
 //   1. read the subscriber roster (push-subscribe.mjs) and keep devices with zones
-//   2. fetch each feed once: USGS quakes for everyone, NWS alerts per US zone,
-//      FIRMS fire detections per zone (through our own proxy, which holds the key)
+//   2. fetch each feed once: USGS quakes for everyone, the national NWS list
+//      matched to each zone's whole circle (_lib/zone-weather.js), FIRMS fire detections per zone (through our own proxy, which holds the key)
 //   3. push only what that device has not had yet (store key 'seen_<sub key>')
 //
 // The Sentinel's crisis broadcast (push-send.mjs) is separate and unchanged.
@@ -18,6 +18,7 @@
 import webpush from 'web-push';
 import { store, VAPID_PUBLIC, SIGNING_PUBLIC, isStale, readIndex, indexRemove } from './push-subscribe.mjs';
 import lib from './_lib/zone-alerts.js';
+import weather from './_lib/zone-weather.js';
 
 const USGS = 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson';
 const UA = 'KitsuneGlobal/BDOC (kgsbdoc.netlify.app)';
@@ -62,15 +63,9 @@ export async function run({ now = Date.now(), site = process.env.URL || 'https:/
   }
 
   // Two people watching the same town share one request per feed.
-  const nwsCache = new Map(), fireCache = new Map();
-  const nws = (z) => {
-    const id = z.lat.toFixed(2) + ',' + z.lon.toFixed(2);
-    if (!nwsCache.has(id)) {
-      nwsCache.set(id, getJson('https://api.weather.gov/alerts/active?point=' + z.lat.toFixed(4) + ',' + z.lon.toFixed(4), 6000)
-        .catch(e => { out.feedErrors.push('nws ' + e.message); return null; }));
-    }
-    return nwsCache.get(id);
-  };
+  const fireCache = new Map();
+  const wx = weather.create({ getJson: getJson, store: st, now, onError: m => out.feedErrors.push('nws ' + m) });
+  const nws = (z, prefs) => wx.forZone(z, p => lib.nwsWanted(p, prefs, now));
   const fires = (z) => {
     const area = lib.bbox(z).map(n => n.toFixed(3)).join(',');
     if (!fireCache.has(area)) {
@@ -88,7 +83,7 @@ export async function run({ now = Date.now(), site = process.env.URL || 'https:/
 
     const events = lib.quakeEvents(d.zones, d.prefs, quakes, now);
     for (const z of d.zones) {
-      if (d.prefs.weather && lib.isUS(z)) events.push(...lib.nwsEvents(z, d.prefs, await nws(z), now));
+      if (d.prefs.weather && lib.isUS(z)) events.push(...lib.nwsEvents(z, d.prefs, await nws(z, d.prefs), now));
       if (d.prefs.fire) { const f = lib.fireEvent(z, d.prefs, await fires(z)); if (f) events.push(f); }
     }
 

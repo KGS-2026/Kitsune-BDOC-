@@ -88,10 +88,13 @@ function isPrivateIp(ip) {
   if (IPV4.test(s)) {
     const [a, b] = s.split('.').map(Number);
     return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
+      (a === 192 && (b === 168 || b === 0)) || (a === 198 && (b === 18 || b === 19)) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
   }
-  if (s.startsWith('::ffff:')) return isPrivateIp(s.slice(7));
-  return s === '::' || s === '::1' || s.startsWith('fc') || s.startsWith('fd') || s.startsWith('fe80') || s.startsWith('ff');
+  if (s.startsWith('::ffff:') && IPV4.test(s.slice(7))) return isPrivateIp(s.slice(7));
+  // p255: public IPv6 is 2000::/3 and nothing else. That leaves out loopback, link-local,
+  // unique local, multicast, the 64:ff9b:: gateway and IPv4 written as ::ffff:7f00:1.
+  // 2002:: (6to4) carries an IPv4 address inside it, so it is refused as well.
+  return !/^[23][0-9a-f]{3}:/.test(s) || s.startsWith('2002:');
 }
 
 const EMAIL = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,24}$/;

@@ -30,7 +30,7 @@ const quake = (id, mag, lat, lon, ageMin) => ({
 });
 const nws = (id, severity, extra = {}) => ({
   id: 'https://api.weather.gov/alerts/' + id,
-  properties: { id, event: 'Tornado Warning', severity, status: 'Actual', messageType: 'Alert', headline: 'Tornado Warning issued', expires: new Date(NOW + 3600000).toISOString(), ...extra }
+  properties: { id, event: 'Tornado Warning', severity, status: 'Actual', messageType: 'Alert', headline: 'Tornado Warning issued', expires: new Date(NOW + 3600000).toISOString(), geocode: { SAME: ['006037'] }, ...extra }
 });
 const csv = (rows) => 'latitude,longitude,acq_date,acq_time,frp\n' + rows.map(([la, lo, frp]) => `${la},${lo},2026-11-05,1400,${frp}`).join('\n');
 
@@ -232,14 +232,15 @@ async function load(t, { env = {}, store = fakeStore(), webpush = fakeWebpush(),
   const tickSrc = TICK_SRC
     .replace("from 'web-push'", `from ${JSON.stringify(wp)}`)
     .replace("from './push-subscribe.mjs'", `from ${JSON.stringify(subUrl)}`)
-    .replace("from './_lib/zone-alerts.js'", `from ${JSON.stringify(libUrl)}`);
+    .replace("from './_lib/zone-alerts.js'", `from ${JSON.stringify(libUrl)}`)
+    .replace("from './_lib/zone-weather.js'", `from ${JSON.stringify(pathToFileURL(path.join(FN, '_lib', 'zone-weather.js')).href)}`);
   assert.ok(!/from '[.@w]/.test(tickSrc), 'imports changed, update this test');
   return { tick: await import(dataUrl(tickSrc)), sub: await import(subUrl), store, webpush, net };
 }
 
 test('a quake in a watch zone reaches the phone once, not every five minutes', async (t) => {
   const k = newKey();
-  const store = fakeStore({ s1: device('https://push/phone', k.pub, [HOME], SERIOUS) });
+  const store = fakeStore({ s1: device('https://fcm.googleapis.com/fcm/send/phone', k.pub, [HOME], SERIOUS) });
   const net = feeds({ quakes: [quake('ci123', 4.6, 34.06, -118.25, 30)] });
   const m = await load(t, { env: { VAPID_PRIVATE_KEY: k.priv }, store, net });
 
@@ -258,8 +259,8 @@ test('a quake in a watch zone reaches the phone once, not every five minutes', a
 test('feeds are fetched once per run and shared between people watching the same place', async (t) => {
   const k = newKey();
   const store = fakeStore({
-    a: device('https://push/a', k.pub, [HOME], SERIOUS),
-    b: device('https://push/b', k.pub, [HOME], SERIOUS)
+    a: device('https://fcm.googleapis.com/fcm/send/a', k.pub, [HOME], SERIOUS),
+    b: device('https://fcm.googleapis.com/fcm/send/b', k.pub, [HOME], SERIOUS)
   });
   const net = feeds({ weather: [nws('urn:w', 'Extreme')] });
   const m = await load(t, { env: { VAPID_PRIVATE_KEY: k.priv }, store, net });
@@ -273,7 +274,7 @@ test('feeds are fetched once per run and shared between people watching the same
 
 test('no zones, no work: devices without zones cost zero feed requests', async (t) => {
   const k = newKey();
-  const store = fakeStore({ a: device('https://push/a', k.pub) });
+  const store = fakeStore({ a: device('https://fcm.googleapis.com/fcm/send/a', k.pub) });
   const net = feeds();
   const m = await load(t, { env: { VAPID_PRIVATE_KEY: k.priv }, store, net });
   const out = await m.tick.run({ now: NOW });
@@ -282,7 +283,7 @@ test('no zones, no work: devices without zones cost zero feed requests', async (
 
 test('NWS is asked only about US zones', async (t) => {
   const k = newKey();
-  const store = fakeStore({ a: device('https://push/a', k.pub, [KYIV], SERIOUS) });
+  const store = fakeStore({ a: device('https://fcm.googleapis.com/fcm/send/a', k.pub, [KYIV], SERIOUS) });
   const net = feeds();
   const m = await load(t, { env: { VAPID_PRIVATE_KEY: k.priv }, store, net });
   await m.tick.run({ now: NOW });
@@ -291,7 +292,7 @@ test('NWS is asked only about US zones', async (t) => {
 
 test('a device on a retired key and a server with no key are both left alone', async (t) => {
   const k = newKey(), old = newKey();
-  const store = fakeStore({ a: device('https://push/a', old.pub, [HOME], SERIOUS) });
+  const store = fakeStore({ a: device('https://fcm.googleapis.com/fcm/send/a', old.pub, [HOME], SERIOUS) });
   const net = feeds({ quakes: [quake('q', 5, 34.05, -118.24, 5)] });
   let m = await load(t, { env: { VAPID_PRIVATE_KEY: k.priv }, store, net });
   assert.equal((await m.tick.run({ now: NOW })).devices, 0);
@@ -302,8 +303,8 @@ test('a device on a retired key and a server with no key are both left alone', a
 
 test('an expired push address (410) is removed with its zones and history', async (t) => {
   const k = newKey();
-  const store = fakeStore({ a: device('https://push/a', k.pub, [HOME], SERIOUS), b: device('https://push/b', k.pub, [HOME], SERIOUS) });
-  const webpush = fakeWebpush((ep) => ep === 'https://push/a' ? 410 : 0);
+  const store = fakeStore({ a: device('https://fcm.googleapis.com/fcm/send/a', k.pub, [HOME], SERIOUS), b: device('https://fcm.googleapis.com/fcm/send/b', k.pub, [HOME], SERIOUS) });
+  const webpush = fakeWebpush((ep) => ep === 'https://fcm.googleapis.com/fcm/send/a' ? 410 : 0);
   const net = feeds({ quakes: [quake('q', 5, 34.05, -118.24, 5)] });
   const m = await load(t, { env: { VAPID_PRIVATE_KEY: k.priv }, store, webpush, net });
   const out = await m.tick.run({ now: NOW });
@@ -315,7 +316,7 @@ test('an expired push address (410) is removed with its zones and history', asyn
 
 test('a temporary push failure is retried on the next run instead of lost', async (t) => {
   const k = newKey();
-  const store = fakeStore({ a: device('https://push/a', k.pub, [HOME], SERIOUS) });
+  const store = fakeStore({ a: device('https://fcm.googleapis.com/fcm/send/a', k.pub, [HOME], SERIOUS) });
   let fail = true;
   const webpush = fakeWebpush(() => fail ? 500 : 0);
   const net = feeds({ quakes: [quake('q', 5, 34.05, -118.24, 5)] });
@@ -329,7 +330,7 @@ test('a temporary push failure is retried on the next run instead of lost', asyn
 
 test('a broken feed costs that feed only', async (t) => {
   const k = newKey();
-  const store = fakeStore({ a: device('https://push/a', k.pub, [HOME], SERIOUS) });
+  const store = fakeStore({ a: device('https://fcm.googleapis.com/fcm/send/a', k.pub, [HOME], SERIOUS) });
   const base = feeds({ weather: [nws('urn:w', 'Severe')] });
   const net = { calls: base.calls, fetch: async (u) => { if (u.includes('usgs')) { base.calls.push(u); return { ok: false, status: 503 }; } return base.fetch(u); } };
   const m = await load(t, { env: { VAPID_PRIVATE_KEY: k.priv }, store, net });
@@ -347,7 +348,7 @@ test('subscribe stores cleaned zones and choices; unsubscribe deletes them with 
   const post = (body) => m.sub.default(new Request('https://kgsbdoc.netlify.app/.netlify/functions/push-subscribe', {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body)
   }));
-  const endpoint = 'https://push/x';
+  const endpoint = 'https://fcm.googleapis.com/fcm/send/x';
   const r = await (await post({
     subscription: { endpoint, keys: { p256dh: 'p', auth: 'a' } }, vapid: k.pub,
     zones: [HOME, { lat: 999, lon: 0 }], prefs: { level: 'all', fire: false }
@@ -371,7 +372,7 @@ test('a device that removes its last zone stops being watched', async (t) => {
   const m = await load(t, { env: { VAPID_PRIVATE_KEY: k.priv }, store });
   const post = (zones) => m.sub.default(new Request('https://kgsbdoc.netlify.app/.netlify/functions/push-subscribe', {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ subscription: { endpoint: 'https://push/y', keys: { p256dh: 'p', auth: 'a' } }, vapid: k.pub, zones })
+    body: JSON.stringify({ subscription: { endpoint: 'https://fcm.googleapis.com/fcm/send/y', keys: { p256dh: 'p', auth: 'a' } }, vapid: k.pub, zones })
   }));
   const { key } = await (await post([HOME])).json();
   assert.equal(store.json(key).zones.length, 1);

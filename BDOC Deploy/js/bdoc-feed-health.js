@@ -77,7 +77,17 @@
     return root;
   }
 
+  // Header chip: sources whose last pull worked, out of the ones anybody has pulled.
+  // It used to start at a made-up 35 and add one per layer opened, working or not.
+  function header(d) {
+    var n = document.getElementById('srcN'), dot = document.getElementById('srcDot');
+    var c = d && d.counts;
+    if (n) n.textContent = c ? String((c.ok || 0) + (c.idle || 0)) : '--';
+    if (dot) dot.className = 'dt' + (c && level(c) !== 'unknown' ? (c.down || c.stale ? ' dt-y' : ' dt-g') : '');
+  }
+
   function render() {
+    header(last);
     var r = mount();
     if (!r) return;
     var d = last;
@@ -124,7 +134,7 @@
     document.addEventListener('visibilitychange', function () { if (!document.hidden) pull(); });
   }
 
-  window.BDOCFeedHealth = { pull: pull, render: render, _test: { ago: ago, level: level, summary: summary } };
+  window.BDOCFeedHealth = { pull: pull, render: render, _test: { header: header, ago: ago, level: level, summary: summary } };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();

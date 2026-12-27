@@ -69,7 +69,7 @@ const rec = (endpoint, vapid, tier = 'recon') => ({
 
 // Every load gets a fresh module, because the signing key is read at import.
 let loads = 0;
-async function load(t, env, { store = fakeStore(), webpush = fakeWebpush(), p140 = P140 } = {}) {
+async function load(t, env, { store = fakeStore(), webpush = fakeWebpush(), p140 = P140, guard } = {}) {
   const keys = ['VAPID_PRIVATE_KEY', 'PUSH_SEND_KEY'];
   const saved = Object.fromEntries(keys.map(k => [k, process.env[k]]));
   for (const k of keys) { if (k in env) process.env[k] = env[k]; else delete process.env[k]; }
@@ -86,6 +86,7 @@ async function load(t, env, { store = fakeStore(), webpush = fakeWebpush(), p140
   const sub = SUBSCRIBE_SRC
     .replace("from '@netlify/blobs'", `from ${JSON.stringify(blobs)}`)
     .replace("from './_lib/zone-alerts.js'", `from ${JSON.stringify(require('url').pathToFileURL(path.join(FN, '_lib', 'zone-alerts.js')).href)}`)
+    .replace("import('./_lib/guard.js')", guard || "import('./_lib/guard.js')")
     .replace(P140, p140) + `\n// load ${++loads}`;
   const subUrl = dataUrl(sub);
   const send = SEND_SRC
@@ -136,20 +137,20 @@ test('with no key set, browsers can still arm against the p140 key', async (t) =
 
 test('count is reach: a subscription on a retired key is reported apart', async (t) => {
   const k = newKey();
-  const store = fakeStore({ a: rec('https://push/old'), b: rec('https://push/new', k.pub) });
+  const store = fakeStore({ a: rec('https://fcm.googleapis.com/fcm/send/old'), b: rec('https://fcm.googleapis.com/fcm/send/new', k.pub) });
   const status = await getStatus(await load(t, { VAPID_PRIVATE_KEY: k.priv, PUSH_SEND_KEY: GATE }, { store }));
   assert.deepEqual([status.count, status.stale], [1, 1]);
 });
 
 test('before activation the existing subscriber still counts', async (t) => {
-  const store = fakeStore({ a: rec('https://push/old') });
+  const store = fakeStore({ a: rec('https://fcm.googleapis.com/fcm/send/old') });
   const status = await getStatus(await load(t, {}, { store }));
   assert.deepEqual([status.count, status.stale], [1, 0]);
 });
 
 test('restoring the p140 private key keeps every old subscription live', async (t) => {
   const k = newKey();
-  const store = fakeStore({ a: rec('https://push/old') });
+  const store = fakeStore({ a: rec('https://fcm.googleapis.com/fcm/send/old') });
   const mod = await load(t, { VAPID_PRIVATE_KEY: k.priv, PUSH_SEND_KEY: GATE }, { store, p140: k.pub });
   assert.deepEqual([(await getStatus(mod)).count, (await getStatus(mod)).stale], [1, 0]);
   const out = await (await postSend(mod, { title: 't' })).json();
@@ -163,8 +164,8 @@ test('a device reports its own key, and old code that reports none is treated as
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body)
   }));
   const keys = { p256dh: 'p', auth: 'a' };
-  await post({ subscription: { endpoint: 'https://push/old', keys } });
-  await post({ subscription: { endpoint: 'https://push/new', keys }, vapid: k.pub });
+  await post({ subscription: { endpoint: 'https://fcm.googleapis.com/fcm/send/old', keys } });
+  await post({ subscription: { endpoint: 'https://fcm.googleapis.com/fcm/send/new', keys }, vapid: k.pub });
   const status = await getStatus(mod);
   assert.deepEqual([status.count, status.stale], [1, 1]);
 });
@@ -184,13 +185,13 @@ test('push-send is 503 for a missing or malformed private key', async (t) => {
 
 test('a dry run signs and builds every request, sends nothing and changes nothing', async (t) => {
   const k = newKey();
-  const store = fakeStore({ a: rec('https://push/old'), b: rec('https://push/new', k.pub) });
+  const store = fakeStore({ a: rec('https://fcm.googleapis.com/fcm/send/old'), b: rec('https://fcm.googleapis.com/fcm/send/new', k.pub) });
   const before = JSON.stringify([...store.m]);
   const mod = await load(t, { VAPID_PRIVATE_KEY: k.priv, PUSH_SEND_KEY: GATE }, { store });
   const out = await (await postSend(mod, { title: 't', dryRun: true })).json();
   assert.deepEqual([out.ok, out.dryRun, out.signed, out.stale, out.sent], [true, true, 1, 1, 0]);
   assert.equal(mod.webpush.calls.signed, 1);
-  assert.deepEqual(mod.webpush.calls.built, ['https://push/new']);
+  assert.deepEqual(mod.webpush.calls.built, ['https://fcm.googleapis.com/fcm/send/new']);
   assert.deepEqual(mod.webpush.calls.sent, []);
   assert.equal(JSON.stringify([...store.m]), before);
 });
@@ -214,7 +215,7 @@ test('a dry run fails loudly when signing throws', async (t) => {
 
 test('a dry run shows a stored subscription that cannot be encrypted for', async (t) => {
   const k = newKey();
-  const junk = rec('https://push/junk', k.pub);
+  const junk = rec('https://fcm.googleapis.com/fcm/send/junk', k.pub);
   junk.subscription.keys.p256dh = '';
   const store = fakeStore({ j: junk });
   const out = await (await postSend(await load(t, { VAPID_PRIVATE_KEY: k.priv, PUSH_SEND_KEY: GATE }, { store }), { title: 't', dryRun: true })).json();
@@ -224,17 +225,17 @@ test('a dry run shows a stored subscription that cannot be encrypted for', async
 
 test('a real send reaches current subscribers and skips a retired one without trying it', async (t) => {
   const k = newKey();
-  const store = fakeStore({ a: rec('https://push/old'), b: rec('https://push/new', k.pub) });
+  const store = fakeStore({ a: rec('https://fcm.googleapis.com/fcm/send/old'), b: rec('https://fcm.googleapis.com/fcm/send/new', k.pub) });
   const mod = await load(t, { VAPID_PRIVATE_KEY: k.priv, PUSH_SEND_KEY: GATE }, { store });
   const out = await (await postSend(mod, { title: 't' })).json();
   assert.deepEqual([out.sent, out.stale, out.failed, out.pruned], [1, 1, 0, 0]);
-  assert.deepEqual(mod.webpush.calls.sent, ['https://push/new']);
+  assert.deepEqual(mod.webpush.calls.sent, ['https://fcm.googleapis.com/fcm/send/new']);
 });
 
 test('a key mismatch never deletes anyone: one wrong env value must not wipe the roster', async (t) => {
   const right = newKey();
   const wrong = newKey();
-  const store = fakeStore({ a: rec('https://push/a', right.pub), b: rec('https://push/b', right.pub) });
+  const store = fakeStore({ a: rec('https://fcm.googleapis.com/fcm/send/a', right.pub), b: rec('https://fcm.googleapis.com/fcm/send/b', right.pub) });
   const out = await (await postSend(await load(t, { VAPID_PRIVATE_KEY: wrong.priv, PUSH_SEND_KEY: GATE }, { store }), { title: 't' })).json();
   assert.deepEqual([out.sent, out.stale, out.pruned], [0, 2, 0]);
   assert.deepEqual(store.roster(), ['a', 'b']);
@@ -244,10 +245,10 @@ test('a key mismatch never deletes anyone: one wrong env value must not wipe the
 test('404 and 410 prune; 401 and 403 must not, or one bad deploy wipes every subscriber', async (t) => {
   const k = newKey();
   const store = fakeStore({
-    gone: rec('https://push/410', k.pub),
-    missing: rec('https://push/404', k.pub),
-    denied: rec('https://push/403', k.pub),
-    unauth: rec('https://push/401', k.pub)
+    gone: rec('https://fcm.googleapis.com/fcm/send/410', k.pub),
+    missing: rec('https://fcm.googleapis.com/fcm/send/404', k.pub),
+    denied: rec('https://fcm.googleapis.com/fcm/send/403', k.pub),
+    unauth: rec('https://fcm.googleapis.com/fcm/send/401', k.pub)
   });
   const webpush = fakeWebpush(url => Number(url.slice(-3)));
   const out = await (await postSend(await load(t, { VAPID_PRIVATE_KEY: k.priv, PUSH_SEND_KEY: GATE }, { store, webpush }), { title: 't' })).json();
@@ -260,7 +261,7 @@ test('404 and 410 prune; 401 and 403 must not, or one bad deploy wipes every sub
 
 const toBuffer = (b64) => Uint8Array.from(Buffer.from(b64, 'base64url')).buffer;
 
-function device({ existingKey, endpoint = 'https://push/old', serverKey, withOptions = true }) {
+function device({ existingKey, endpoint = 'https://fcm.googleapis.com/fcm/send/old', serverKey, withOptions = true }) {
   const log = [];
   const pm = {
     current: null,
@@ -271,7 +272,7 @@ function device({ existingKey, endpoint = 'https://push/old', serverKey, withOpt
       if (pm.current) throw new Error('InvalidStateError');
       if (pm.failSubscribe) throw new Error('push service unreachable');
       log.push({ subscribe: Buffer.from(o.applicationServerKey).toString('base64url') });
-      pm.current = makeSub('https://push/fresh', Buffer.from(o.applicationServerKey).toString('base64url'));
+      pm.current = makeSub('https://fcm.googleapis.com/fcm/send/fresh', Buffer.from(o.applicationServerKey).toString('base64url'));
       return pm.current;
     }
   };
@@ -320,7 +321,7 @@ test('same key: the subscription is kept and its key is reported', async () => {
   const d = device({ existingKey: k.pub, serverKey: k.pub });
   await d.api._resume();
   assert.deepEqual(flat(d.log), [{
-    register: { subscription: { endpoint: 'https://push/old', keys: { p256dh: 'p', auth: 'a' } }, vapid: k.pub, ...NO_ZONES }
+    register: { subscription: { endpoint: 'https://fcm.googleapis.com/fcm/send/old', keys: { p256dh: 'p', auth: 'a' } }, vapid: k.pub, ...NO_ZONES }
   }]);
 });
 
@@ -342,10 +343,10 @@ test('key changed: the device swaps silently, in the only order a browser allows
   const d = device({ existingKey: P140, serverKey: k.pub });
   await d.api._resume();
   assert.deepEqual(flat(d.log), [
-    { unsubscribeDevice: 'https://push/old' },
-    { unsubscribeServer: 'https://push/old' },
+    { unsubscribeDevice: 'https://fcm.googleapis.com/fcm/send/old' },
+    { unsubscribeServer: 'https://fcm.googleapis.com/fcm/send/old' },
     { subscribe: k.pub },
-    { register: { subscription: { endpoint: 'https://push/fresh', keys: { p256dh: 'p', auth: 'a' } }, vapid: k.pub, ...NO_ZONES } }
+    { register: { subscription: { endpoint: 'https://fcm.googleapis.com/fcm/send/fresh', keys: { p256dh: 'p', auth: 'a' } }, vapid: k.pub, ...NO_ZONES } }
   ]);
 });
 
@@ -359,7 +360,7 @@ test('a failed swap leaves the device armed, and the next boot finishes it', asy
 
   d.pm.failSubscribe = false;
   await d.api._resume();
-  assert.equal(d.pm.current.endpoint, 'https://push/fresh');
+  assert.equal(d.pm.current.endpoint, 'https://fcm.googleapis.com/fcm/send/fresh');
   assert.equal(flat(d.log).at(-1).register.vapid, k.pub);
 });
 
@@ -393,8 +394,8 @@ async function fireEndpointChange(nu) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'service-worker.js'), 'utf8'), sandbox);
   let done;
   handlers.pushsubscriptionchange({
-    oldSubscription: { endpoint: 'https://push/old' },
-    newSubscription: { endpoint: 'https://push/rotated', ...nu, toJSON: () => ({ endpoint: 'https://push/rotated' }) },
+    oldSubscription: { endpoint: 'https://fcm.googleapis.com/fcm/send/old' },
+    newSubscription: { endpoint: 'https://fcm.googleapis.com/fcm/send/rotated', ...nu, toJSON: () => ({ endpoint: 'https://fcm.googleapis.com/fcm/send/rotated' }) },
     waitUntil(p) { done = p; }
   });
   await done;
@@ -405,14 +406,14 @@ test('a browser-initiated endpoint change reports the key, or the server would c
   const k = newKey();
   const posts = await fireEndpointChange({ options: { applicationServerKey: toBuffer(k.pub) } });
   assert.deepEqual(posts, [
-    { unsubscribe: true, endpoint: 'https://push/old' },
-    { subscription: { endpoint: 'https://push/rotated' }, vapid: k.pub }
+    { unsubscribe: true, endpoint: 'https://fcm.googleapis.com/fcm/send/old' },
+    { subscription: { endpoint: 'https://fcm.googleapis.com/fcm/send/rotated' }, vapid: k.pub }
   ]);
 });
 
 test('an endpoint change on a browser that hides the key reports none', async () => {
   const posts = await fireEndpointChange({});
-  assert.deepEqual(posts[1], { subscription: { endpoint: 'https://push/rotated' } });
+  assert.deepEqual(posts[1], { subscription: { endpoint: 'https://fcm.googleapis.com/fcm/send/rotated' } });
 });
 
 test('the page and the service worker ask for the same bdoc-push.js', () => {
@@ -431,4 +432,87 @@ test('p165: no script replaces BDOC.DeepLink, so restore() survives for alert ta
   assert.doesNotMatch(html, /BDOC\.DeepLink\s*=\s*\{/, 'index.html must add to BDOC.DeepLink, not replace it');
   assert.match(fs.readFileSync(path.join(ROOT, 'js', 'deeplink.js'), 'utf8'), /restore: restore/);
   assert.match(CLIENT_SRC, /BDOC\.DeepLink\.restore\(\)/);
+});
+
+// ── p255: who gets which plan, lost signups, and where the server will POST ─
+
+const FCM = 'https://fcm.googleapis.com/fcm/send/';
+const signup = (mod, body, headers = {}) => mod.subscribe.default(new Request(URL_SUB, {
+  method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body)
+}));
+const subOf = (id) => ({ endpoint: FCM + id, keys: { p256dh: 'p', auth: 'a' } });
+
+// The module is loaded from a data: URL, where ./_lib/guard.js cannot resolve, so the
+// test hands it a guard.
+async function loadWithGuard(t, env, opts, verifyUser) {
+  globalThis.__pushGuard = { verifyUser };
+  t.after(() => { delete globalThis.__pushGuard; });
+  return load(t, env, { ...opts, guard: 'Promise.resolve(globalThis.__pushGuard)' });
+}
+
+test('the plan comes from the signed-in account, never from the request body', async (t) => {
+  const store = fakeStore();
+  const m = await loadWithGuard(t, {}, { store }, async (tok) => tok === 'good' ? { tier: 'analyst' } : null);
+  const tierOf = async (id, headers) => {
+    const { key } = await (await signup(m, { subscription: subOf(id), tier: 'enterprise' }, headers)).json();
+    return JSON.parse(store.m.get(key)).tier;
+  };
+  assert.equal(await tierOf('a'), 'recon', 'not signed in');
+  assert.equal(await tierOf('b', { authorization: 'Bearer good' }), 'analyst');
+  assert.equal(await tierOf('c', { authorization: 'Bearer forged' }), 'recon');
+});
+
+test('an account service outage keeps the plan the device had', async (t) => {
+  const store = fakeStore();
+  let up = true;
+  const m = await loadWithGuard(t, {}, { store }, async () => { if (!up) throw new Error('timeout'); return { tier: 'operator' }; });
+  const h = { authorization: 'Bearer good' };
+  const { key } = await (await signup(m, { subscription: subOf('a') }, h)).json();
+  up = false;
+  await signup(m, { subscription: subOf('a') }, h);
+  assert.equal(JSON.parse(store.m.get(key)).tier, 'operator');
+  const fresh = await (await signup(m, { subscription: subOf('b') }, h)).json();
+  assert.equal(JSON.parse(store.m.get(fresh.key)).tier, 'recon');
+});
+
+test('plan order matches the paywall: Analyst is above Operator', async (t) => {
+  const k = newKey();
+  const store = fakeStore(Object.fromEntries(['recon', 'operator', 'analyst', 'enterprise'].map(x => [x, rec(FCM + x, k.pub, x)])));
+  const mod = await load(t, { VAPID_PRIVATE_KEY: k.priv, PUSH_SEND_KEY: GATE }, { store });
+  await postSend(mod, { title: 't', minTier: 'analyst' });
+  assert.deepEqual(mod.webpush.calls.sent, [FCM + 'analyst', FCM + 'enterprise']);
+});
+
+test('a signup lost from the index in a race still gets its alerts', async (t) => {
+  const k = newKey();
+  const store = fakeStore({ sub_a: rec(FCM + 'a', k.pub), sub_b: rec(FCM + 'b', k.pub) });
+  store.m.set('index.json', JSON.stringify({ keys: ['sub_a'] }));   // b's write was overwritten
+  store.list = async ({ prefix }) => ({ blobs: [...store.m.keys(), 'sub_deleted'].filter(x => x.startsWith(prefix)).map(key => ({ key })) });
+  const mod = await load(t, { VAPID_PRIVATE_KEY: k.priv, PUSH_SEND_KEY: GATE }, { store });
+  const out = await (await postSend(mod, { title: 't' })).json();
+  assert.deepEqual([out.sent, out.failed], [2, 0]);
+});
+
+test('an index that cannot be read is never overwritten with a short one', async (t) => {
+  const store = fakeStore({ sub_a: rec(FCM + 'a'), sub_b: rec(FCM + 'b') });
+  const get = store.get;
+  store.get = async (key) => { if (key === 'index.json') throw new Error('blobs 500'); return get(key); };
+  const m = await load(t, {}, { store });
+  assert.equal((await signup(m, { subscription: subOf('c') })).status, 200);
+  assert.deepEqual(store.roster(), ['sub_a', 'sub_b']);
+});
+
+test('only real push services are accepted as an address, and old bad records are never sent to', async (t) => {
+  const k = newKey();
+  const store = fakeStore({ bad: rec('https://evil.example.org/x', k.pub) });
+  const m = await load(t, { VAPID_PRIVATE_KEY: k.priv, PUSH_SEND_KEY: GATE }, { store });
+  for (const ok of [FCM + 'x', 'https://updates.push.services.mozilla.com/wpush/v2/x', 'https://wns2-bl2p.notify.windows.com/w/?token=x', 'https://web.push.apple.com/x']) {
+    assert.ok(m.subscribe.isPushAddress(ok), ok);
+  }
+  for (const no of ['http://fcm.googleapis.com/x', 'https://fcm.googleapis.com.evil.org/x', 'https://fcm.googleapis.com:8443/x', 'https://u:p@fcm.googleapis.com/x', 'https://169.254.169.254/x', 'nope']) {
+    assert.ok(!m.subscribe.isPushAddress(no), no);
+    assert.equal((await signup(m, { subscription: { ...subOf('x'), endpoint: no } })).status, 400, no);
+  }
+  const out = await (await postSend(m, { title: 't' })).json();
+  assert.deepEqual([out.sent, m.webpush.calls.sent.length], [0, 0]);
 });

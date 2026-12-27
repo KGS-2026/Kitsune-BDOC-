@@ -13,7 +13,9 @@
 ## LAST 5 SESSION CHANGES (newest first)
 1. 2026-12-26: p255 FEED TRUTH on branch claude/project-thread-argufy, not merged (SW v241):
    js/bdoc-feed-truth.js, dead feeds read UNKNOWN, NWS alert placement and ranking, fires worldwide,
-   adminClient() without WebSocket. Details in docs/ledger/HANDOFF_CURRENT.md.
+   adminClient() without WebSocket. 2026-12-27, same branch: watch zones match the whole circle
+   (_lib/zone-weather.js, zone-weather.mjs), push plan from the account, _lib/public-fetch.js SSRF
+   guard. Details in docs/ledger/HANDOFF_CURRENT.md.
 2. 2026-12-14: p254 CONSOLE SKIN V2 live — Astra batch security-audited (zero-net, tokenized),
    tokens+skin css + opt-in console.js adapter (Source Health card reads #fdHealth text only,
    data-kgs-console guard, destroy() rollback). Ritual v240. Real-app smoke: attached, sheet OK,

@@ -2,7 +2,7 @@
 // Slack, webhooks, Signal and SMS. radius-alerts-tick.mjs runs it every 5 minutes.
 //
 //   1. read the roster (alert-io.js) and keep subscriptions with an active route
-//   2. fetch each feed once for everyone: USGS quakes, NWS per US zone, FIRMS per zone
+//   2. fetch each feed once for everyone: USGS quakes, the national NWS list, FIRMS per zone
 //      (p165's feeds and decisions, reused from zone-alerts.js), adsb.lol emergency
 //      squawks, and today's GDELT incident clusters from BDOC's own store
 //   3. drop what a zone's BQL filter rejects, drop what this subscription already got,
@@ -14,6 +14,7 @@
 'use strict';
 
 const zl = require('./zone-alerts.js');
+const weather = require('./zone-weather.js');
 const rx = require('./radius-events.js');
 const ch = require('./alert-channels.js');
 const subs = require('./alert-subs.js');
@@ -85,15 +86,9 @@ async function run(deps) {
     try { incidents = (await deps.incidents.get('day-' + day, { type: 'json' })) || []; } catch (e) { out.feedErrors.push('incidents ' + e.message); }
   }
 
-  const nwsCache = new Map(), fireCache = new Map();
-  const nws = (z) => {
-    const id = z.lat.toFixed(2) + ',' + z.lon.toFixed(2);
-    if (!nwsCache.has(id)) {
-      nwsCache.set(id, getJson(fetch, 'https://api.weather.gov/alerts/active?point=' + z.lat.toFixed(4) + ',' + z.lon.toFixed(4), 6000)
-        .catch(e => { out.feedErrors.push('nws ' + e.message); return null; }));
-    }
-    return nwsCache.get(id);
-  };
+  const fireCache = new Map();
+  const wx = weather.create({ getJson: (url, ms) => getJson(fetch, url, ms), store: st, now, onError: m => out.feedErrors.push('nws ' + m) });
+  const nws = (z, prefs) => wx.forZone(z, p => zl.nwsWanted(p, prefs, now));
   const fires = (z) => {
     const area = zl.bbox(z).map(n => n.toFixed(3)).join(',');
     if (!fireCache.has(area)) {
@@ -113,7 +108,7 @@ async function run(deps) {
 
     let events = zl.quakeEvents(zones, prefs, quakes, now).map(e => Object.assign(e, { zoneId: rx.quakeZone(e, zones) }));
     for (const z of zones) {
-      if (prefs.weather && zl.isUS(z)) events.push(...rx.tagZone(zl.nwsEvents(z, prefs, await nws(z), now), z.id));
+      if (prefs.weather && zl.isUS(z)) events.push(...rx.tagZone(zl.nwsEvents(z, prefs, await nws(z, prefs), now), z.id));
       if (prefs.fire) { const f = zl.fireEvent(z, prefs, await fires(z)); if (f) events.push(...rx.tagZone([f], z.id)); }
     }
     events.push(...rx.squawkEvents(zones, prefs, squawks, now));

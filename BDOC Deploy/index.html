@@ -219,7 +219,7 @@ if('serviceWorker' in navigator){
 <link rel="stylesheet" href="css/bdoc-p159.css?v=p159">
 <link rel="stylesheet" href="css/bdoc-p159d.css?v=p159d">
 <link rel="stylesheet" href="css/bdoc-layer-meter.css?v=p206">
-<link rel="stylesheet" href="css/bdoc-feed-health.css?v=p227">
+<link rel="stylesheet" href="css/bdoc-feed-health.css?v=p255">
 <link rel="stylesheet" href="css/bdoc-lite.css?v=p216">
 <!-- p254: KGS console skin (Astra v2, security-audited) — loads LAST on purpose: additive chrome adapter -->
 <link rel="stylesheet" href="css/bdoc-console-tokens.css?v=p254">
@@ -590,7 +590,7 @@ if('serviceWorker' in navigator){
 </div>
 <div class="tb-r">
 <div class="st"><div class="dt dt-g bk" id="liveDot"></div><span id="liveTxt">LIVE</span></div>
-<div class="st"><div class="dt dt-g"></div><span id="srcN">35</span> FEEDS</div>
+<div class="st"><div class="dt" id="srcDot" title="Data sources whose last pull worked. The FEEDS strip above the layer list shows each one."></div><span id="srcN">--</span> FEEDS</div>
 <div class="st" id="clk">00:00:00Z</div>
 <span id="userBadge" style="font-size:10px;font-family:var(--m);letter-spacing:.5px;cursor:pointer" onclick="BDOC_Auth.user?BDOC_Auth.showAccountMenu():BDOC_Auth.showModal()"></span>
 <!-- Phase 15f (2026-05-13): LOGIN moved to far-right corner, solid background, isolated from other status pills -->
@@ -901,7 +901,7 @@ if('serviceWorker' in navigator){
 </div>
 <div class="set-section">
 <div class="set-section-title">Units of Measurement</div>
-<div class="set-row"><label>Units</label><select id="setUnits" onchange="BDOC_Settings.units=this.value">
+<div class="set-row"><label>Units</label><select id="setUnits" onchange="setCoordSetting('units',this.value)">
 <option value="metric">Meters, Kilometers</option>
 <option value="imperial">Feet, Miles</option>
 <option value="nautical">Nautical Miles, Feet</option>
@@ -3319,7 +3319,9 @@ const _BDOC_CHANGELOG=[
     'A dead feed now says unknown instead of all clear: global threat level, service status, hurricanes and space weather',
     'Fires show the strongest detections across the whole planet, and the counter shows the real total',
     'The USGS tsunami flag on a quake is no longer worded as an issued warning',
-    'Switching a layer off and on quickly no longer draws it twice'
+    'Switching a layer off and on quickly no longer draws it twice',
+    'Watch zones hear about weather alerts anywhere in the circle, not only at its center, on screen, by push, and by Telegram, email or text. Guam, the Northern Marianas and American Samoa now work',
+    'One missed poll no longer clears every aircraft, the FEEDS number in the header counts sources that really answered, and your units choice is remembered'
   ]},
   {ver:'p254 (2026-12-14) — CONSOLE SKIN V2',items:[
     'New console skin over the existing chrome: sharpened hairline panels, unified mono type, calm dark command-console palette (securities-audited, offline-capable, zero new third-party code)',
@@ -3915,7 +3917,7 @@ function bdocApplyPreset(name){
 // ═══════════════════════════════════════════
 // SECTION 6: CORE GLOBALS
 // ═══════════════════════════════════════════
-var V,srcN=35,lpOpen=true,rpOpen=true; // Phase 25: srcN baseline=35 (armed server-side feed proxies) — "LIVE 0 FEEDS" on first paint was the #1 credibility killer in persona testing; layer loads increment from here. Phase 22: var not let — external modules (bdoc-atak.js) check window.V which requires V on global object
+var V,srcN=0,lpOpen=true,rpOpen=true; // srcN counts layer loads this session (p255: no longer shown as the feed count). Phase 22: var not let — external modules (bdoc-atak.js) check window.V which requires V on global object
 const milAC=[],allAC=[],feed=[];
 // Phase 8C (2026-05-05): every layer defaults to OFF — clean canvas on first load
 // Phase 22: added internet/landings/chokepoints here so markLockedLayers() can zero them on logout
@@ -3965,7 +3967,8 @@ function _bdocGuardDenied(r){return !!r&&(r.status===401||r.status===402||r.stat
 function _richSafe(x,rich){x=String(x==null?'':x);if(typeof DOMPurify!=='undefined'&&DOMPurify.sanitize)return DOMPurify.sanitize(x,{ALLOWED_TAGS:rich?['b','i','em','strong','br','span','code','small','div','p','pre','table','thead','tbody','tr','td','th','a','ul','ol','li','hr','sup','sub','u']:['b','i','em','strong','br','span','code','small'],ALLOWED_ATTR:['style','title','href','target','rel','colspan']});return x.replace(/<[^>]*>/g,'')}
 function af(c,x){x=_richSafe(x,false);feed.push({c,x});if(feed.length>100)feed.shift();if(!_rfPending){_rfPending=true;requestAnimationFrame(()=>{rf();_rfPending=false})}}
 function rf(){const e=document.getElementById('fdEl');if(!e)return;const h=feed.map(f=>`<div class="fd-i"><div class="fd-d" style="background:${f.c}"></div>${f.x}</div>`).join('');e.innerHTML=h+h}
-function us(n){srcN+=n;const _s=document.getElementById('srcN');if(_s)_s.textContent=srcN}
+// Layer loads this session. The header's FEEDS number is not this: bdoc-feed-health.js writes it.
+function us(n){srcN+=n}
 // p207: header clock shows server-corrected UTC; amber + tooltip when the device clock is off.
 setInterval(()=>{const _c=document.getElementById('clk');if(!_c)return;const off=window.BDOC_CLOCK_OFF_MS||0;_c.textContent=new Date(typeof BDOC_now==='function'?BDOC_now():Date.now()).toISOString().slice(11,19)+'Z'+(off?' ⚠':'');if(off){_c.style.setProperty('color','var(--yl)','important');_c.title='Corrected to server time. This device clock is '+Math.round(Math.abs(off)/60000)+' min '+(off>0?'ahead':'behind')+'.'}else{_c.style.removeProperty('color');_c.title='UTC'}},1000);
 // ═══════════════════════════════════════════
@@ -4471,6 +4474,7 @@ async function loadFires(){
 // ═══ FIRE PERIMETERS (NIFC) — Smoke/Spread Outlines ═══
 let firePerimEnts=[];
 async function loadFirePerimeters(){
+  const live=FeedTruth.begin('fireperimeters');
   if(!V)return;
   firePerimEnts.forEach(e=>V.entities.remove(e));firePerimEnts=[];
   try{
@@ -4487,7 +4491,7 @@ async function loadFirePerimeters(){
         outFields:'poly_IncidentName,poly_GISAcres,attr_PercentContained,poly_DateCurrent',
         precision:4,maxOffset:0.001,count:500,pages:1,cacheKey:'wfigs',ttl:3600*1000
       });
-    if(!data||!data.features)return;
+    if(!live()||!data||!data.features)return;
     let perimCount=0;
     data.features.forEach(f=>{
       if(!f.geometry||!f.geometry.coordinates)return;
@@ -4522,7 +4526,7 @@ async function loadFirePerimeters(){
           description:`<div style="font-family:'JetBrains Mono',monospace;font-size:11px;max-width:400px;background:#0a0e14;padding:14px;border-radius:2px;border:1px solid #ff660022;color:#c8ccd6">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #1e2436">
               <div>
-                <div style="color:#ff6600;font-size:14px;font-weight:700;letter-spacing:1px">\u{1F525} ${name}</div>
+                <div style="color:#ff6600;font-size:14px;font-weight:700;letter-spacing:1px">\u{1F525} ${esc(name)}</div>
                 <div style="color:#4a5068;font-size:9px;margin-top:2px;letter-spacing:1.5px">FIRE PERIMETER \u2014 NIFC</div>
               </div>
               <div style="padding:3px 8px;background:${contained>=90?'rgba(0,170,68,0.1)':contained>=50?'rgba(255,136,0,0.1)':'rgba(255,36,66,0.1)'};border:1px solid ${contained>=90?'rgba(0,170,68,0.3)':contained>=50?'rgba(255,136,0,0.3)':'rgba(255,36,66,0.3)'};border-radius:2px;font-size:9px;color:${contained>=90?'#00aa44':contained>=50?'#E8B339':'#DA3633'};letter-spacing:1px;font-weight:600">${contained>=90?'CONTAINED':contained>=50?'ACTIVE':'SPREADING'}</div>
@@ -5682,6 +5686,7 @@ async function loadVesselMetadata(){
   }catch(e){console.warn('[Vessels] Metadata fetch failed:',e)}
 }
 async function loadVessels(){
+  const live=FeedTruth.begin('vessels',()=>layers.vessels);
   if(!V)return;
   vesselEnts.forEach(e=>V.entities.remove(e));vesselEnts=[];
   try{
@@ -5700,7 +5705,7 @@ async function loadVessels(){
     if(!res||!res.ok)throw new Error('AIS data unavailable');
     let count=0,tankers=0,cargo=0,passenger=0;
     if(res&&res.ok){
-      const data=await res.json();
+      const data=await res.json();if(!live())return;
       const vessels=(data.features||[]).slice(0,2000); // Cap at 2000 for perf
       vessels.forEach(v=>{
         const coords=v.geometry?.coordinates;
@@ -5988,6 +5993,7 @@ function disconnectAISstream(){
 // environment" and the cheapest plan that covers a paid product is $449/mo. GDELT is free for
 // commercial use with citation and was already the fallback, so it is now the only source.
 async function loadHeadlines(){
+  const live=FeedTruth.begin('headlines',()=>layers.headlines);
   if(!V)return;
   headlineEnts.forEach(e=>V.entities.remove(e));headlineEnts=[];
   {
@@ -5995,7 +6001,7 @@ async function loadHeadlines(){
     try{
       const gr=await fetch('/.netlify/functions/proxy-gdelt?query=war+OR+attack+OR+military+OR+disaster+OR+earthquake+OR+missile&timespan=24h&maxpoints=120',{signal:AbortSignal.timeout(15000)});
       if(!gr.ok)throw new Error('GDELT '+gr.status);
-      const gd=await gr.json();
+      const gd=await gr.json();if(!live())return;
       if(!gd.features||!gd.features.length){af('var(--yl)','Headlines: no events in GDELT 24h window');return;}
       const col='#9BA1A8';
       let count=0;
@@ -6022,6 +6028,7 @@ async function loadHeadlines(){
       document.getElementById('headlineV').textContent=count;
       af('var(--pr)',`Headlines: ${count} GDELT events`);
     }catch(fe){
+      if(!live())return;
       af('var(--yl)','Headlines: GDELT did not answer — try again shortly');
       console.error('[Headlines fallback]',fe);
     }
@@ -6554,6 +6561,7 @@ async function bdocFetchGridEIA(){
   return nodes;
 }
 async function loadPowerOutages(){
+  const live=FeedTruth.begin('outages',()=>layers.outages);
   if(!V)return;
   outageEnts.forEach(e=>V.entities.remove(e));outageEnts=[];
   let loaded=false;
@@ -6565,6 +6573,7 @@ async function loadPowerOutages(){
       const res=await fetch('/.netlify/functions/proxy-outages',{signal:AbortSignal.timeout(10000)}).catch(()=>null);
       if(res&&res.ok)data=await res.json();
     }
+    if(!live())return;
     if(data&&data.length){
       // NEW SHAPE (2026-07): EIA-930 grid nodes {_grid:true,id,name,lat,lon,demandMW,forecastMW,stressPct,sizeMW,asOf}
       // PowerOutage.us died upstream — layer now shows live grid demand + stress per balancing authority.
@@ -6638,6 +6647,7 @@ async function loadPowerOutages(){
   }catch(e){console.warn('[Outage] PowerOutage.us attempt:',e.message)}
   // Attempt 2: If PowerOutage.us failed (CORS block), show curated major utility outage map links
   // These are the real outage maps from the utilities themselves (KUBRA Storm Center + custom platforms)
+  if(!live())return;
   if(!loaded){
     const utilityMaps=[
       {name:'National Grid',lat:42.65,lon:-73.75,url:'https://outagemap.nationalgridus.com',platform:'KUBRA Storm Center',region:'Northeast US (NY, MA, RI)'},
@@ -6778,6 +6788,7 @@ async function loadDowndetector(){
 let webcamEnts=[];
 window._camIndex=null;
 async function loadWebcams(){
+  const live=FeedTruth.begin('webcams',()=>layers.webcams);
   if(!V)return;
   webcamEnts.forEach(e=>V.entities.remove(e));webcamEnts=[];
   let fc=window._camIndex;
@@ -6789,6 +6800,7 @@ async function loadWebcams(){
       window._camIndex=fc;
     }catch(e){af('var(--rd)','Webcams: camera index unavailable ('+(e.message||'fetch')+')');return;}
   }
+  if(!live())return;
   const ico='data:image/svg+xml;base64,'+btoa(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="8" fill="#0a2a2a" stroke="#00ccaa" stroke-width="1.5"/><circle cx="10" cy="10" r="3" fill="#00ccaa" opacity="0.8"/><path d="M5 7 L10 10 L5 13Z" fill="#00ccaa" opacity="0.6"/></svg>`);
   const icoV='data:image/svg+xml;base64,'+btoa(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="8" fill="#0a2a2a" stroke="#00ccaa" stroke-width="1.5"/><path d="M6 6 L14 10 L6 14Z" fill="#00ccaa"/></svg>`);
   let nVid=0;
@@ -7013,6 +7025,7 @@ function _ensureDeflockListener(){
   });
 }
 async function loadDeflock(){
+  const live=FeedTruth.begin('deflock',()=>layers.deflock);
   _ensureDeflockListener();
   if(!V)return;
   if(V)deflockEnts.forEach(e=>{try{V.entities.remove(e)}catch(x){}});deflockEnts=[];
@@ -7035,7 +7048,7 @@ async function loadDeflock(){
       af('var(--rd)','DeFlock: Overpass API returned HTTP '+(res?res.status:'timeout'));
       return;
     }
-    const data=await res.json();
+    const data=await res.json();if(!live())return;
     if(!data.elements||data.elements.length===0){
       af('var(--yl)',`DeFlock: no surveillance devices found in this area — try zooming to a US city`);
       return;
@@ -7211,6 +7224,7 @@ function _ensureCellListener(){
   });
 }
 async function loadCellTowers(){
+  const live=FeedTruth.begin('celltowers',()=>layers.celltowers);
   _ensureCellListener();
   if(!V)return;
   if(V)cellTowerEnts.forEach(e=>{try{V.entities.remove(e)}catch(x){}});cellTowerEnts=[];
@@ -7228,6 +7242,7 @@ async function loadCellTowers(){
     if(!res||!res.ok)throw new Error('Overpass API HTTP '+(res?res.status:'unreachable'));
     data=await res.json();
   }catch(e){af('var(--rd)','Cell Towers: Overpass API error \u2014 '+esc(e.message));return}
+  if(!live())return;
   if(!data||!data.elements||data.elements.length===0){af('var(--yl)','Cell Towers: no towers found in this area');return}
   let lteCount=0,umtsCount=0,gsmCount=0,nrCount=0;
   const _carrierBreakdown={};
@@ -7677,9 +7692,9 @@ function flyToSearch(lat,lon,name,r){
 // ═══════════════════════════════════════════
 const BDOC_Settings={coordFormat:'dms',units:'metric',mgrsDigits:8};
 // P156g: remember coordinate format + MGRS precision (both reset on every load before)
-try{const _cs=JSON.parse(localStorage.getItem('bdoc_coord_settings')||'null');if(_cs){if(['dms','dm','dd','mgrs'].includes(_cs.coordFormat))BDOC_Settings.coordFormat=_cs.coordFormat;if([6,8,10].includes(_cs.mgrsDigits))BDOC_Settings.mgrsDigits=_cs.mgrsDigits}}catch(_){}
-function setCoordSetting(k,v){BDOC_Settings[k]=v;try{localStorage.setItem('bdoc_coord_settings',JSON.stringify({coordFormat:BDOC_Settings.coordFormat,mgrsDigits:BDOC_Settings.mgrsDigits}))}catch(_){}}
-try{const _f=document.getElementById('setCoordFmt');if(_f)_f.value=BDOC_Settings.coordFormat;const _p=document.getElementById('setMgrsDigits');if(_p)_p.value=String(BDOC_Settings.mgrsDigits)}catch(_){}
+try{const _cs=JSON.parse(localStorage.getItem('bdoc_coord_settings')||'null');if(_cs){if(['dms','dm','dd','mgrs'].includes(_cs.coordFormat))BDOC_Settings.coordFormat=_cs.coordFormat;if([6,8,10].includes(_cs.mgrsDigits))BDOC_Settings.mgrsDigits=_cs.mgrsDigits;if(['metric','imperial','nautical'].includes(_cs.units))BDOC_Settings.units=_cs.units}}catch(_){}
+function setCoordSetting(k,v){BDOC_Settings[k]=v;try{localStorage.setItem('bdoc_coord_settings',JSON.stringify({coordFormat:BDOC_Settings.coordFormat,mgrsDigits:BDOC_Settings.mgrsDigits,units:BDOC_Settings.units}))}catch(_){}}
+try{const _f=document.getElementById('setCoordFmt');if(_f)_f.value=BDOC_Settings.coordFormat;const _p=document.getElementById('setMgrsDigits');if(_p)_p.value=String(BDOC_Settings.mgrsDigits);const _u=document.getElementById('setUnits');if(_u)_u.value=BDOC_Settings.units}catch(_){}
 // BDOC PHASE 2 TURN 4: toDMS / toDM / formatCoord / formatElev extracted to js/converters.js (2026-04-22)
 // Cursor tracking — update coordinate display on mouse move
 // NOTE: was an IIFE; converted to named function 2026-05-03 because cesium-init.js
@@ -10779,13 +10794,14 @@ document.addEventListener('DOMContentLoaded',()=>{
 // Phase 20a (2026-05-15)
 // ═══════════════════════════════════════════
 async function loadIOCLayer(){
+  const live=FeedTruth.begin('ioc',()=>layers.ioc);
   if(!V)return;
   iocEnts.forEach(function(e){try{V.entities.remove(e)}catch(_){}});
   iocEnts=[];
   try{
     const r=await fetch('/.netlify/functions/proxy-cyber',{signal:AbortSignal.timeout(14000)});
     if(!r.ok)throw new Error('proxy-cyber '+r.status);
-    const payload=await r.json();
+    const payload=await r.json();if(!live())return;
     const features=payload.features||[];
     if(!features.length){
       BDOC.layerLoadFx.done('ioc',false);
@@ -11856,6 +11872,7 @@ async function loadTsunamis(){
 
 // ═══ VOLCANOES (GDACS / Smithsonian GVP) ═══
 async function loadVolcanoes(){
+  const live=FeedTruth.begin('volcanoes',()=>layers.volcanoes);
   volcanoEnts.forEach(e=>V.entities.remove(e));volcanoEnts=[];
   // p87 (2026-07-21): GDACS VO feed returns ZERO features globally (upstream ignores the
   // eventtype param and its mixed bag contains no real VO events) — the layer was dead.
@@ -11866,7 +11883,7 @@ async function loadVolcanoes(){
     if(!window.ARCGIS)await BDOC.LazyLoader.load('layers-arcgis');
     const fc=await ARCGIS.fetchGeoJSON('https://services9.arcgis.com/RHVPKKiFTONKtxq3/arcgis/rest/services/Monitored_Global_USGS_Volcanos/FeatureServer/0',{
       where:'1=1',outFields:'Volcano_Name,Alert_Level,Color_Code,Region,Threat,Link,Elevation,Alert_Date',precision:3,count:500,pages:1,cacheKey:'usgsvolc',ttl:3600*1000});
-    if(!layers.volcanoes)return; // user disarmed mid-fetch
+    if(!live())return; // user disarmed mid-fetch, or a newer load is running
     if(!fc.features||!fc.features.length)throw new Error('USGS volcano feed empty');
     const codeColors={'RED':'#FF0000','ORANGE':'#FF8C00','YELLOW':'#E8B339','GREEN':'#3FB950'};
     let elevated=0;
@@ -11908,7 +11925,7 @@ async function loadVolcanoes(){
       res=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'Accept':'application/json'}}).catch(()=>null);
     }
     if(!res||!res.ok)throw new Error('GDACS '+(res?res.status:'CORS-blocked'));
-    const geo=await res.json();
+    const geo=await res.json();if(!live())return;
     if(geo&&Array.isArray(geo.features))geo.features=geo.features.filter(f=>(f.properties?.eventtype||'')==='VO'); // p82: GDACS ignores eventtype param upstream
     if(!geo.features||!geo.features.length){af('#FF4500','Volcanoes: No active volcanic events from GDACS');return}
     geo.features.forEach(f=>{
@@ -12075,13 +12092,14 @@ const _ALLIANCE_ISO3={
 };
 let _allianceDS=null;
 async function loadAlliances(){
+  const live=FeedTruth.begin('alliances',()=>layers.alliances);
   if(_allianceDS){try{V.dataSources.remove(_allianceDS,true);}catch(_){}; _allianceDS=null;}
   allianceEnts.forEach(e=>V.entities.remove(e));allianceEnts=[];
   const lookup={};
   Object.entries(_ALLIANCE_ISO3).forEach(([al,{color,label,iso}])=>{iso.forEach(code=>{if(!lookup[code])lookup[code]={color,label};});});
   try{
     const geoUrl='https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_110m_admin_0_countries.geojson';
-    const ds=await Cesium.GeoJsonDataSource.load(geoUrl,{stroke:Cesium.Color.WHITE.withAlpha(0.05),fill:Cesium.Color.TRANSPARENT,strokeWidth:0.5,clampToGround:true});
+    const ds=await Cesium.GeoJsonDataSource.load(geoUrl,{stroke:Cesium.Color.WHITE.withAlpha(0.05),fill:Cesium.Color.TRANSPARENT,strokeWidth:0.5,clampToGround:true});if(!live())return;
     let shown=0;const unused=[];
     ds.entities.values.forEach(ent=>{
       if(!ent.polygon)return;
@@ -12129,12 +12147,13 @@ const _SANCTION_COUNTRIES={
 };
 let _sanctionDS=null;
 async function loadSanctions(){
+  const live=FeedTruth.begin('sanctions',()=>layers.sanctions);
   if(_sanctionDS){try{V.dataSources.remove(_sanctionDS,true);}catch(_){}; _sanctionDS=null;}
   sanctionEnts.forEach(e=>V.entities.remove(e));sanctionEnts=[];
   // Load country fills via GeoJSON
   try{
     const geoUrl='https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_110m_admin_0_countries.geojson';
-    const ds=await Cesium.GeoJsonDataSource.load(geoUrl,{stroke:Cesium.Color.WHITE.withAlpha(0.05),fill:Cesium.Color.TRANSPARENT,strokeWidth:0.5,clampToGround:true});
+    const ds=await Cesium.GeoJsonDataSource.load(geoUrl,{stroke:Cesium.Color.WHITE.withAlpha(0.05),fill:Cesium.Color.TRANSPARENT,strokeWidth:0.5,clampToGround:true});if(!live())return;
     let shown=0;const unused=[];
     ds.entities.values.forEach(ent=>{
       if(!ent.polygon)return;
@@ -12261,13 +12280,14 @@ let landingEnts = [];
 layers.landings = false;
 
 async function loadCableLandings() {
+  const live=FeedTruth.begin('landings');
   // p210: cable ENDS from OpenStreetMap cable geometry (ODbL), replacing TeleGeography landing points.
   if (!V) return;
   landingEnts.forEach(e => V.entities.remove(e));
   landingEnts = [];
   try {
     if (!window.BDOC_OsmCables) throw new Error('osm-cables.js not loaded');
-    const data = await window.BDOC_OsmCables.load(V);
+    const data = await window.BDOC_OsmCables.load(V);if(!live())return;
     let count = 0;
     (data.landings || []).forEach(p => {
       const lon = p[0], lat = p[1];
@@ -14805,7 +14825,7 @@ window.spotifyLogin=spotifyLogin;window.spotifyLogout=spotifyLogout;window.spLoa
 <script defer src="js/bdoc-float.js?v=p186"></script>
 <script defer src="js/bdoc-layer-meter.js?v=p226"></script>
 <!-- p213: FEEDS strip, last good pull per source (/.netlify/functions/feed-health) -->
-<script defer src="js/bdoc-feed-health.js?v=p227"></script>
+<script defer src="js/bdoc-feed-health.js?v=p255"></script>
 <script defer src="js/bdoc-layer-cull.js?v=p206"></script>
 <script defer src="js/bdoc-lite.js?v=p216"></script>
 </body>

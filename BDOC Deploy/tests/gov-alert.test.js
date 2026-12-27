@@ -248,13 +248,13 @@ async function loadTick(t, { env = {}, store = fakeStore(), webpush = fakeWebpus
 
 test('tick: the nationwide test reaches every armed device once, even with no watch zones', async (t) => {
   const k = vapid();
-  const store = fakeStore({ a: device('https://push/a', k.pub), b: device('https://push/b', k.pub, { national: false }), c: device('https://push/c', k.pub, { quake: false }) });
+  const store = fakeStore({ a: device('https://fcm.googleapis.com/fcm/send/a', k.pub), b: device('https://fcm.googleapis.com/fcm/send/b', k.pub, { national: false }), c: device('https://fcm.googleapis.com/fcm/send/c', k.pub, { quake: false }) });
   const m = await loadTick(t, { env: { VAPID_PRIVATE_KEY: k.priv }, store });
   const fetchImpl = femaStub({ recent: wrap(NPT) }).fetchImpl;
 
   const first = await m.tick.run({ now: DURING, fetchImpl });
   assert.equal(first.fresh, 1);
-  assert.deepEqual(m.webpush.sent.map(s => s.endpoint).sort(), ['https://push/a', 'https://push/c'], 'b turned FEMA alerts off');
+  assert.deepEqual(m.webpush.sent.map(s => s.endpoint).sort(), ['https://fcm.googleapis.com/fcm/send/a', 'https://fcm.googleapis.com/fcm/send/c'], 'b turned FEMA alerts off');
   const msg = m.webpush.sent[0];
   assert.equal(msg.title, 'NATIONWIDE TEST · FEMA');
   assert.match(msg.body, /^National Periodic Test · This is a nationwide test/);
@@ -270,7 +270,7 @@ test('tick: the nationwide test reaches every armed device once, even with no wa
 
 test('tick: the EAS stand-in and the full message are one broadcast, one push', async (t) => {
   const k = vapid();
-  const m = await loadTick(t, { env: { VAPID_PRIVATE_KEY: k.priv }, store: fakeStore({ a: device('https://push/a', k.pub) }) });
+  const m = await loadTick(t, { env: { VAPID_PRIVATE_KEY: k.priv }, store: fakeStore({ a: device('https://fcm.googleapis.com/fcm/send/a', k.pub) }) });
   const feed = '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title type="text">NPT</title><link href="' + lib.BASE + '/eas/300200000001"/><updated>2023-10-04T18:20:05.000Z</updated><category term="NPT" label="event"/></entry></feed>';
   await m.tick.run({ now: DURING, fetchImpl: femaStub({ feed, fail: ['/public/recent/'] }).fetchImpl });
   await m.tick.run({ now: DURING + 60e3, fetchImpl: femaStub({ recent: wrap(NPT), feed }).fetchImpl });
@@ -279,8 +279,8 @@ test('tick: the EAS stand-in and the full message are one broadcast, one push', 
 
 test('tick: never pages for an old alert, prunes a dead device, skips without a key', async (t) => {
   const k = vapid();
-  const store = fakeStore({ a: device('https://push/a', k.pub), gone: device('https://push/gone', k.pub) });
-  const webpush = fakeWebpush((ep) => ep === 'https://push/gone' ? 410 : 0);
+  const store = fakeStore({ a: device('https://fcm.googleapis.com/fcm/send/a', k.pub), gone: device('https://fcm.googleapis.com/fcm/send/gone', k.pub) });
+  const webpush = fakeWebpush((ep) => ep === 'https://fcm.googleapis.com/fcm/send/gone' ? 410 : 0);
   const m = await loadTick(t, { env: { VAPID_PRIVATE_KEY: k.priv }, store, webpush });
 
   const longer = NPT.replace(/<expires>2023-10-04T12:50:03-06:00<\/expires>/g, '<expires>2023-10-04T14:20:03-06:00</expires>');
@@ -293,7 +293,7 @@ test('tick: never pages for an old alert, prunes a dead device, skips without a 
   assert.equal(out.pruned, 1);
   assert.deepEqual(store.roster(), ['a']);
 
-  const m2 = await loadTick(t, { env: {}, store: fakeStore({ a: device('https://push/a', k.pub) }) });
+  const m2 = await loadTick(t, { env: {}, store: fakeStore({ a: device('https://fcm.googleapis.com/fcm/send/a', k.pub) }) });
   assert.equal((await m2.tick.run({ now: DURING, fetchImpl: femaStub({ recent: wrap(NPT) }).fetchImpl })).skipped, 'VAPID_PRIVATE_KEY missing');
 });
 

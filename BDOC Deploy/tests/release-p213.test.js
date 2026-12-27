@@ -245,10 +245,10 @@ test('feed-health panel: strip after the LOAD meter, pinned in the page and the 
   assert.ok(js.includes("'/.netlify/functions/feed-health'"));
   assert.ok(js.includes("getElementById('lyMeter')"));
   assert.ok(!/innerHTML\s*=/.test(js), 'text only, no HTML from the server');
-  assert.ok(HTML.includes('<script defer src="js/bdoc-feed-health.js?v=p227"></script>'));
-  assert.ok(HTML.includes('<link rel="stylesheet" href="css/bdoc-feed-health.css?v=p227">'));
-  assert.ok(SW.includes("'/js/bdoc-feed-health.js?v=p227',"));
-  assert.ok(SW.includes("'/css/bdoc-feed-health.css?v=p227',"));
+  assert.ok(HTML.includes('<script defer src="js/bdoc-feed-health.js?v=p255"></script>'));
+  assert.ok(HTML.includes('<link rel="stylesheet" href="css/bdoc-feed-health.css?v=p255">'));
+  assert.ok(SW.includes("'/js/bdoc-feed-health.js?v=p255',"));
+  assert.ok(SW.includes("'/css/bdoc-feed-health.css?v=p255',"));
   const vm = require('vm');
   const sb = { window: {}, document: { readyState: 'complete', hidden: true, querySelector: () => null, getElementById: () => null, addEventListener() {}, contains: () => false }, setInterval: () => 0, clearTimeout() {}, setTimeout: () => 0, fetch: () => Promise.reject(new Error('x')) };
   sb.window = sb;
