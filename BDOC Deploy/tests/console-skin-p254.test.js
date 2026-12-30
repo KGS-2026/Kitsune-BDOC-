@@ -14,9 +14,9 @@ const SKIN = read('css/bdoc-console-skin.css');
 const ADAPTER = read('js/bdoc-console.js');
 
 test('ritual: SW v240, pill p254, changelog entry, skin trio pinned both sides', () => {
-  assert.match(SW, /const SW_VERSION = 'bdoc-v241';/);
+  assert.match(SW, /const SW_VERSION = 'bdoc-v242';/);
   assert.ok(SW.includes("// (prev) const SW_VERSION = 'bdoc-v239';"), 'prev chain intact');
-  assert.ok(HTML.includes('>BUILD p255<'), 'pill p254');
+  assert.ok(HTML.includes('>BUILD p256<'), 'pill p254');
   assert.ok(/ver:'p254 \(2026-12-14\) — CONSOLE SKIN V2'/.test(HTML), 'changelog entry');
   for (const f of ['css/bdoc-console-tokens.css', 'css/bdoc-console-skin.css', 'js/bdoc-console.js']) {
     assert.ok(HTML.includes(f + '?v=p254'), f + ' referenced with pin');

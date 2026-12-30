@@ -10,6 +10,12 @@ _Established 2026-12-05 by Empire Sanitization Directive. Previous location: `BD
 
 
 
+### Claude Code — p256 TWO FEEDS READ DOWN (2026-12-30, branch claude/project-thread-argufy, NOT merged, SW v242)
+- **News map was healthy.** `feed-health.judge()` searched the first 400 characters for `"ok":false`, and The Guardian's HTTP 403 sits there in `_sources`. It now reads only top-level markers, including newsgeo's own `_status` stale/down, which it used to miss.
+- **FlightRadar24 402 = no credits on the FR24 account.** FR24 bills per flight returned (about 8 credits on this endpoint, third-party figure; their credit page could not be read from the container). We asked for every flight in view. Now one lookup per clicked aircraft (`?callsign=`), 1 h pause after 401/402/403. Bounds requests get 400.
+- FR24 also shared the `aircraft` back-off with adsb.lol, and raised a red notice on every poll. Both gone. The route now shows in the aircraft side panel.
+- Not checked live: a real FR24 answer (the account has no credits). The Guardian's 403 to our server is unchanged, 32 of 33 outlets answer.
+
 ### Claude Code — p255 third part: SHARE LINKS, DESKTOP APP, SCHEDULED ALERTS (2026-12-30, same branch, NOT merged, SW v241)
 - **Share links (js/deeplink.js):** never carried layers (`window.layers` does not exist, the page declares `const layers`). Also: a first-time visitor lost the layers when the new service worker reloaded the page; a subscriber got the upgrade page because the plan was not loaded yet; an old `?fly=` beat the newer hash; a link pasted into an open tab did nothing; bad coordinates and cut-off %xx broke it. `restore(true)` = opened now, layers apply even if the tab was reloaded. The `DeepLink.build/copy` and live-URL blocks in index.html are dead code (deeplink.js is deferred and replaces the object); left in place.
 - **Desktop (electron/):** server.js runs the site's own functions in-process instead of drifted copies (TLE and FIRMS came back as one JSON string, every GDACS layer got floods). Plan-only feeds need the signed-in plan or the unlock file. Disk copies are the last good answer, marked X-BDOC-Stale. One copy at a time, next free port if 9080 is taken, no false power-loss report after a Windows shutdown, `data/` and the other pages are packed. Reaches users only with a new `desktop-v*` release.

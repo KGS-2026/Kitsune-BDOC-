@@ -59,16 +59,22 @@ function judge(res) {
   if (res.statusCode >= 400) return { ok: false, err: 'HTTP ' + res.statusCode };
   const body = typeof res.body === 'string' ? res.body : '';
   if (!body) return { ok: res.statusCode === 204, n: 0 };
-  const head = body.slice(0, 400);
-  if (/"_stale"\s*:\s*true|"_gdelt_status"\s*:\s*"down"|"status"\s*:\s*"down"|"ok"\s*:\s*false/.test(head) ||
-      /"_stale"\s*:\s*true/.test(body.slice(-400))) return { ok: false, err: 'served stale or down' };
-  let n = null;
+  const bad = { ok: false, err: 'served stale or down' };
+  let n = null, j;
   if (body.length < 3e6 && /^\s*[[{]/.test(body)) {
     try {
-      const j = JSON.parse(body);
+      j = JSON.parse(body);
       const arr = Array.isArray(j) ? j : (j.features || j.items || j.articles || j.incidents || j.events || j.data || null);
       if (Array.isArray(arr)) n = arr.length;
     } catch (_) { /* not JSON: fine, count unknown */ }
+  }
+  // p256: only the answer's own markers count. Text search also matched a nested one: a single
+  // dead outlet in the news map's `_sources` marked the whole healthy feed down.
+  if (j && typeof j === 'object') {
+    if (j._stale === true || j.ok === false || j.status === 'down' || j._gdelt_status === 'down' ||
+        j._status === 'down' || j._status === 'stale') return bad;
+  } else if (/^\s*\{\s*"ok"\s*:\s*false/.test(body) || /"_stale"\s*:\s*true/.test(body.slice(0, 400) + ' ' + body.slice(-400))) {
+    return bad; // too big to parse, or cut short
   }
   return { ok: true, n };
 }

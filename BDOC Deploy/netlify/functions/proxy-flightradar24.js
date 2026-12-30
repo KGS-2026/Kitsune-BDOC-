@@ -1,10 +1,17 @@
-// proxy-flightradar24.js — FlightRadar24 Business API proxy
-// Explorer plan: live-flight-positions/full (origin/dest/airline/aircraft type)
+// proxy-flightradar24.js — route of ONE aircraft (origin, destination, airline) from the
+// FlightRadar24 Business API.  GET ?callsign=BAW123
 // Env var: FlightRadar (set in Netlify → Site configuration → Environment variables)
+//
+// p256: FR24 bills per flight returned (about 8 credits each on this endpoint) and the
+// Explorer plan holds 30,000 a month. This used to ask for every flight in view, so one look
+// at a busy sky could spend the month, after which FR24 answers 402. Never ask by bounds here.
 // Phase 26 (2026-05-30) — KGS BDOC / Kitsune Global Solutions LLC
 
 const FR24_BASE = 'https://fr24api.flightradar24.com';
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' };
+
+// FR24 said no (no credits, bad key, too fast): stop asking for a while instead of on every click.
+let pause = null; // { until, status, error }
 
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') {
@@ -20,32 +27,24 @@ exports.handler = async (event) => {
     };
   }
 
-  const params = event.queryStringParameters || {};
-  const { lamin, lomin, lamax, lomax } = params;
-  if (!lamin || !lomin || !lamax || !lomax) {
+  const callsign = String((event.queryStringParameters || {}).callsign || '').trim().toUpperCase();
+  if (!/^[A-Z0-9]{2,8}$/.test(callsign)) {
     return {
       statusCode: 400,
       headers: { ...CORS, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: 'Required: lamin, lomin, lamax, lomax (bounding box)' })
+      body: JSON.stringify({ error: 'Required: callsign (2 to 8 letters and digits)' })
     };
   }
 
-  // Validate numeric — prevents query-string injection
-  const la1 = parseFloat(lamin), lo1 = parseFloat(lomin);
-  const la2 = parseFloat(lamax), lo2 = parseFloat(lomax);
-  if ([la1, lo1, la2, lo2].some(v => !Number.isFinite(v))) {
+  if (pause && Date.now() < pause.until) {
     return {
-      statusCode: 400,
+      statusCode: pause.status,
       headers: { ...CORS, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: 'Bounding box values must be numeric' })
+      body: JSON.stringify({ error: pause.error, paused: true })
     };
   }
 
-  // FR24 bounds format: north,south,west,east (lat_max,lat_min,lon_min,lon_max)
-  // per FR24 docs — latitude_north MUST come before latitude_south or the box
-  // inverts and the API returns an empty data array with HTTP 200.
-  const bounds = `${la2.toFixed(4)},${la1.toFixed(4)},${lo1.toFixed(4)},${lo2.toFixed(4)}`;
-  const url = `${FR24_BASE}/api/live/flight-positions/full?bounds=${bounds}`;
+  const url = `${FR24_BASE}/api/live/flight-positions/full?callsigns=${callsign}&limit=1`;
 
   try {
     const res = await fetch(url, {
@@ -62,6 +61,9 @@ exports.handler = async (event) => {
       // Surface the FR24 error body so the operator can see quota/auth messages
       const errText = await res.text().catch(() => '');
       console.error(`[proxy-flightradar24] FR24 returned ${res.status}: ${errText.slice(0, 300)}`);
+      if ([401, 402, 403, 429].includes(res.status)) {
+        pause = { until: Date.now() + (res.status === 429 ? 60e3 : 3600e3), status: res.status, error: `FR24 API ${res.status}` };
+      }
       return {
         statusCode: res.status,
         headers: { ...CORS, 'Content-Type': 'application/json' },
@@ -75,8 +77,8 @@ exports.handler = async (event) => {
       headers: {
         ...CORS,
         'Content-Type': 'application/json',
-        // Short cache — live positions change every ~30s
-        'Netlify-Vary': 'query', 'Cache-Control': 'public, max-age=30'
+        // A route does not change in flight; every repeat costs credits.
+        'Netlify-Vary': 'query', 'Cache-Control': 'public, max-age=300'
       },
       body
     };
@@ -94,4 +96,5 @@ exports.handler = async (event) => {
 // `inner` stays exported unwrapped for tests and for layer-publish.js, which calls
 // handlers in-process.
 module.exports.inner = module.exports.handler;
+module.exports._resetPause = () => { pause = null; };
 module.exports.handler = require('./_lib/guard').wrap({ name: 'proxy-flightradar24', layer: 'air' }, module.exports.inner);

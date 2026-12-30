@@ -36,11 +36,11 @@ test('desk-fix: loopback Express validates Host header (DNS-rebind kill)', () =>
 });
 
 test('ritual: SW v234, pill p248, modules rolled to p248, changelog entry', () => {
-  assert.match(SW, /const SW_VERSION = 'bdoc-v241';/);
+  assert.match(SW, /const SW_VERSION = 'bdoc-v242';/);
   assert.ok(SW.includes("site-safe anchors") || SW.includes("// (prev) const SW_VERSION = 'bdoc-v233';"), 'prev chain intact');
-  assert.ok(HTML.includes('>BUILD p255<'), 'pill p248');
-  assert.match(HTML, /_version: 'p255'/);
-  const mods = (SW.match(/\/js\/modules\/[a-z-]+\.js\?v=p255/g) || []).length;
+  assert.ok(HTML.includes('>BUILD p256<'), 'pill p248');
+  assert.match(HTML, /_version: 'p256'/);
+  const mods = (SW.match(/\/js\/modules\/[a-z-]+\.js\?v=p256/g) || []).length;
   assert.ok(mods >= 12, `module precaches at p248, got ${mods}`);
   assert.ok(/ver:'p248 \(2026-12-10\) — NATION-STATE WAVE DEFENSES'/.test(HTML), 'changelog entry');
 });

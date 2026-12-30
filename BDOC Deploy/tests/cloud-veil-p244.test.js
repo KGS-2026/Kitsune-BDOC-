@@ -37,10 +37,10 @@ test('WxClouds GIBS fallback tuned in index.html (parity)', () => {
 });
 
 test('ritual: geosat module repinned + SW parity + pill/changelog (evolves per build)', () => {
-  assert.match(HTML, /_version: 'p255'/);
-  const mods = (SW.match(/\/js\/modules\/[a-z-]+\.js\?v=p255/g) || []).length;
+  assert.match(HTML, /_version: 'p256'/);
+  const mods = (SW.match(/\/js\/modules\/[a-z-]+\.js\?v=p256/g) || []).length;
   assert.ok(mods >= 12, 'module precaches current');
-  assert.ok(HTML.includes('>BUILD p255<'), 'pill advanced with the build');
+  assert.ok(HTML.includes('>BUILD p256<'), 'pill advanced with the build');
   assert.ok(/ver:'p244 \(2026-12-09\) — CLOUD VEIL TAME'/.test(HTML), 'changelog entry');
   assert.ok(SW.includes("'bdoc-v235'"), 'SW advanced past v230');
 });
