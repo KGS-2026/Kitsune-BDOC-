@@ -44,8 +44,8 @@ test('index.html tiled radar + WPC forecast carry the same chroma-key', () => {
 });
 
 test('modules registry bumped and SW parity held', () => {
-  assert.match(HTML, /_version: 'p255'/, 'LazyLoader _version current-build');
-  const mods = (SW.match(/\/js\/modules\/[a-z-]+\.js\?v=p255/g) || []).length;
+  assert.match(HTML, /_version: 'p256'/, 'LazyLoader _version current-build');
+  const mods = (SW.match(/\/js\/modules\/[a-z-]+\.js\?v=p256/g) || []).length;
   assert.ok(mods >= 12, `expected >=12 module precaches, got ${mods}`);
   assert.ok(!/\/js\/modules\/[a-z-]+\.js\?v=p230'/.test(SW), 'no stale p230 module pins remain');
   assert.ok(WX.includes("p243 NO-DATA CHROMA-KEY"), 'fix annotated for future archaeology');

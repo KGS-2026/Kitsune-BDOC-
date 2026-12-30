@@ -493,59 +493,48 @@ function parseOpenSkyState(s,regName){
   // P154: s[2] is ORIGIN COUNTRY, not an aircraft type — it was classified as one. s[17] = emitter category (8 = rotorcraft) when extended=1.
   return{hex,lat:s[6],lon:s[5],alt,hdg,spd,cs,desc:'Unknown',country:s[2]||'',category:s[17]===8?'A7':(s[17]===14?'B6':''),isMil,isVIP,reg:regName,squawk,src:'opensky'};
 }
-// ═══ FR24 ENRICHMENT — origin/destination/airline/aircraft-type ═══
-// One call per loadAircraft() cycle (camera view bounds) — credit-safe.
-// Populates _fr24EnrichMap (hex→data); aircraft from adsb.lol are enriched
-// before their entity cards are built. Fails gracefully: missing = no route shown.
-const _fr24EnrichMap = new Map();
-// ── FR24 CREDIT BUDGET GUARD ────────────────────────────────────────────────
-// Explorer plan = 60,000 credits/month. The "full" live-positions endpoint costs
-// several credits PER CALL. Aircraft layer refreshes every 60s, so without this
-// throttle we'd fire ~43k calls/month and blow the budget in days.
-// 10-min throttle → ~4,300 calls/month worst case (24/7). Routes don't change
-// mid-flight, so 10-min-stale route data is fine. RAISE this number to spend
-// fewer credits; LOWER it (carefully) for fresher route data.
-let _fr24LastFetch = 0;
-const _FR24_MIN_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes
-
-async function fetchFlightRadar24Enrichment() {
-  if (!V || !V.scene) return;
-  // Budget throttle — skip if we fetched recently (keeps last results in _fr24EnrichMap)
-  if (Date.now() - _fr24LastFetch < _FR24_MIN_INTERVAL_MS) return;
-  let lamin, lamax, lomin, lomax;
+// ═══ FLIGHT ROUTE — origin / destination / airline of the aircraft you click ═══
+// p256: one lookup per clicked aircraft. FlightRadar24 bills per flight returned, so asking for
+// every flight in view spent a month of credits on a look or two. Missing = no route shown.
+const _fr24Routes = new Map(); // hex → { cs, t, orig, dest, airline, flight, acType }
+const _FR24_KEEP_MS = 30 * 60 * 1000;
+let _fr24PausedUntil = 0;
+function applyFlightRoute(a) {
+  const r = _fr24Routes.get((a.hex || '').toLowerCase());
+  if (!r || r.cs !== (a.cs || '').trim().toUpperCase()) return false; // same airframe, next flight
+  if (r.orig) a.orig = r.orig;
+  if (r.dest) a.dest = r.dest;
+  if (r.airline) a.airline = r.airline;
+  if (r.flight && !a.flight) a.flight = r.flight;
+  if (r.acType && (!a.desc || a.desc === 'Unknown')) a.desc = r.acType;
+  return !!(r.orig || r.dest);
+}
+// Resolves true when a route was found and written on `a`.
+async function fetchFlightRoute(a) {
+  const hex = (a.hex || '').toLowerCase(), cs = (a.cs || '').trim().toUpperCase();
+  if (!hex || !/^[A-Z0-9]{2,8}$/.test(cs)) return false;
+  const had = _fr24Routes.get(hex);
+  if (had && had.cs === cs && Date.now() - had.t < _FR24_KEEP_MS) return applyFlightRoute(a);
+  if (Date.now() < _fr24PausedUntil) return false;
   try {
-    // Only bother when zoomed to flight-tracking scale (< 7,000 km altitude)
-    const height = V.camera.positionCartographic?.height || 5e6;
-    if (height > 7e6) return;
-    const rect = V.camera.computeViewRectangle(V.scene.globe.ellipsoid);
-    if (!rect) return;
-    lamin = Math.max(-90,  Cesium.Math.toDegrees(rect.south)).toFixed(3);
-    lamax = Math.min(90,   Cesium.Math.toDegrees(rect.north)).toFixed(3);
-    lomin = Math.max(-180, Cesium.Math.toDegrees(rect.west)).toFixed(3);
-    lomax = Math.min(180,  Cesium.Math.toDegrees(rect.east)).toFixed(3);
-  } catch (e) { return; }
-  try {
-    const res = await safeFetch('fr24', 'fr24_enrich',
-      `/.netlify/functions/proxy-flightradar24?lamin=${lamin}&lomin=${lomin}&lamax=${lamax}&lomax=${lomax}`,
-      { feedType: 'aircraft', staleOk: true, timeout: 8000 });
-    const rows = res?.data?.data;
-    if (!Array.isArray(rows)) return;
-    _fr24LastFetch = Date.now(); // mark success — throttle the next call
-    _fr24EnrichMap.clear();
-    for (const a of rows) {
-      const hex = (a.hex || '').toLowerCase().trim();
-      if (!hex) continue;
-      _fr24EnrichMap.set(hex, {
-        orig:    (a.orig_iata || a.orig_icao || '').toUpperCase(),
-        dest:    (a.dest_iata || a.dest_icao || '').toUpperCase(),
-        airline: a.operating_as || a.painted_as || '',
-        flight:  a.flight || '',
-        acType:  a.type || ''
-      });
-    }
-    console.log(`[FR24] enriched ${_fr24EnrichMap.size} aircraft with origin/dest data`);
+    const res = await fetch('/.netlify/functions/proxy-flightradar24?callsign=' + cs, { signal: AbortSignal.timeout(9000) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const rows = (await res.json()).data;
+    const f = (Array.isArray(rows) ? rows : []).find(x => (x.hex || '').toLowerCase().trim() === hex) || {};
+    if (_fr24Routes.size > 300) _fr24Routes.delete(_fr24Routes.keys().next().value);
+    _fr24Routes.set(hex, {
+      cs, t: Date.now(),
+      orig: (f.orig_iata || f.orig_icao || '').toUpperCase(),
+      dest: (f.dest_iata || f.dest_icao || '').toUpperCase(),
+      airline: f.operating_as || f.painted_as || '',
+      flight: f.flight || '',
+      acType: f.type || ''
+    });
+    return applyFlightRoute(a);
   } catch (e) {
-    console.warn('[Aircraft] FR24 enrichment failed (non-fatal):', e.message);
+    _fr24PausedUntil = Date.now() + 10 * 60 * 1000;
+    console.warn('[Aircraft] no flight route (the aircraft feed is not affected):', e.message);
+    return false;
   }
 }
 
@@ -719,18 +708,13 @@ async function loadAircraft(){
   let regionStats={ok:0,empty:0,fail:0};
   // Phase 14 fix (2026-05-12): adsb.lol PRIMARY — no auth, no rate limit, way more reliable.
   // p210: no OpenSky fallback (non-commercial terms).
-  // Fire FR24 enrichment fetch IN PARALLEL with all region fetches — one call,
-  // populates _fr24EnrichMap (hex→{orig,dest,airline,flight,acType}) before entities build.
-  const [regionResults]=await Promise.all([
-   Promise.allSettled(_regions.map(async reg=>{
+  const regionResults=await Promise.allSettled(_regions.map(async reg=>{
     _airRegionAt[reg.name]=Date.now();
     let acList=[];
     try{acList=await fetchAdsbLol(reg)}catch(e){console.warn(`[BDOC AIR] adsb.lol failed for ${reg.name}:`,e.message)}
     if(acList.length>0)regionStats.ok++;else regionStats.empty++;
     return acList;
-  })),
-  fetchFlightRadar24Enrichment().catch(e=>console.warn('[Aircraft] FR24 parallel fetch error:',e.message))
-  ]);
+  }));
   // Visible diagnostic when ALL regions return empty (operator can see this without opening console)
   if(regionStats.ok===0){
     af('var(--rd)','AIRCRAFT FEED: all '+_regions.length+' regions returned 0 — check Netlify proxy logs (proxy-adsb)');
@@ -758,8 +742,7 @@ async function loadAircraft(){
       // draw a fabricated position, but never freeze on a stale one either.
       if(!_acPlausible(a)) return;
       freshHex.add(a.hex);
-      // Apply FR24 enrichment (origin/dest/airline) when available for this hex
-      {const _e=_fr24EnrichMap.get((a.hex||'').toLowerCase());if(_e){if(_e.orig)a.orig=_e.orig;if(_e.dest)a.dest=_e.dest;if(_e.airline)a.airline=_e.airline;if(_e.flight&&!a.flight)a.flight=_e.flight;if(_e.acType&&(!a.desc||a.desc==='Unknown'))a.desc=_e.acType;}}
+      applyFlightRoute(a);
       // Flight trail: record current position before updating entity
       if(!_acTrailHistory.has(a.hex))_acTrailHistory.set(a.hex,[]);
       const trail=_acTrailHistory.get(a.hex);
@@ -1126,6 +1109,7 @@ function buildAcReadout(a){
     </div>
     ${photoBlock}
     <div class="acr-tag">${esc(a.desc||'Unknown type')}</div>
+    ${(a.orig||a.dest)?`<div class="acr-tag">ROUTE ${esc(a.orig||'???')} \u2192 ${esc(a.dest||'???')}${a.airline?' · '+esc(a.airline):''}</div>`:''}
     <div class="acr-grid">
       <div class="acr-cell"><div class="acr-lbl">ALTITUDE</div><div class="acr-val acr-val-lg">${flStr}</div><div class="acr-sub">${altStr}</div></div>
       <div class="acr-cell"><div class="acr-lbl">SPEED</div><div class="acr-val acr-val-lg">${(a.spd||0).toFixed(0)}</div><div class="acr-sub">kts${mach&&a.spd>200?' · M'+mach:''}</div></div>
@@ -1165,7 +1149,16 @@ function initAcReadoutBinding(){
   V._acReadoutBound=true;
   V.selectedEntityChanged.addEventListener(ent=>{
     if(ent&&ent._ac){
-      showAcReadout(ent._ac);
+      const a=ent._ac;
+      showAcReadout(a);
+      if(!a.orig&&!a.dest)fetchFlightRoute(a).then(found=>{
+        if(!found)return;
+        const cur=ent._ac||a; // a poll may have replaced the record meanwhile
+        applyFlightRoute(cur);
+        if(ent.description!==undefined)ent.description=buildAircraftCard(cur);
+        const el=document.getElementById('acReadout');
+        if(el&&el.classList.contains('show')&&el.dataset.hex===(cur.hex||'').toLowerCase())showAcReadout(cur);
+      });
     }else{
       // Only auto-hide if a non-aircraft was selected; manual close stays closed
       const el=document.getElementById('acReadout');
