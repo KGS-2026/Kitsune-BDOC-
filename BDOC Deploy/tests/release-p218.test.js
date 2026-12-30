@@ -514,6 +514,56 @@ test('sender: a code typed while a tick runs is not overwritten by the tick', as
   assert.equal(rec.channels.find(c => c.id === j.channel).lastOk, NOW);
 });
 
+test('p255: a failed read never costs someone their alerts', async () => {
+  const { d, j } = await seeded();
+  const st = d.store, get = st.get;
+  const down = (re) => { st.get = async (k, o) => { if (re.test(k)) throw new Error('blobs down'); return get.call(st, k, o); }; };
+  const run = (now) => TICK.run({ store: st, incidents: null, env: FULL_ENV, site: SITE, now, fetch: net.fetch, lookup: publicDns });
+  const net = feeds({ quakes: [quake('ci5', 5.1, 34.06, -118.25, 5)] });
+
+  down(/^as_/);                                     // the record: used to drop the person from the roster
+  assert.equal((await run(NOW)).sent, 0);
+  assert.deepEqual(st.json('index.json').ids, [j.id]);
+  const page = await API.handle(post({ action: 'get', id: j.id, manage: j.manage }), d);
+  assert.equal(page.status, 503, '404 "not found" makes the page forget the subscription');
+
+  st.get = get;
+  assert.equal((await run(NOW)).sent, 1);
+  down(/^seen_/);                                   // what was sent: used to send it all again
+  assert.deepEqual([(await run(NOW + 300e3)).sent, net.calls.filter(c => c.url.startsWith('https://discord.com/')).length], [0, 1]);
+
+  down(/^budget_/);                                 // the daily count: used to restart at 1
+  const IO = require('../netlify/functions/_lib/alert-io.js');
+  await st.set('budget_sms_' + new Date(NOW).toISOString().slice(0, 10), '40');
+  assert.equal(await IO.budgetTake(st, 'sms', 50, NOW), false);
+  st.get = get;
+  assert.equal(await st.get('budget_sms_' + new Date(NOW).toISOString().slice(0, 10)), '40');
+});
+
+test('p255: Telegram /stop says so when it could not look, instead of "nothing was on"', async () => {
+  const BOT = require('../netlify/functions/_lib/telegram-bot.js');
+  const st = fakeStore();
+  st.get = async () => { throw new Error('blobs down'); };
+  const r = await BOT.handleUpdate({ message: { chat: { id: 5, type: 'private' }, text: '/stop' } }, { store: st, now: () => NOW });
+  assert.match(r.text, /could not finish/);
+});
+
+test('p255: a run that ran out of time is continued by the next one; two signups at once both stay', async () => {
+  const IO = require('../netlify/functions/_lib/alert-io.js');
+  const st = fakeStore({ 'index.json': { ids: ['aaaaaaaaaaaa'] } });
+  st.list = async () => ({ blobs: [{ key: 'as_aaaaaaaaaaaa' }, { key: 'as_bbbbbbbbbbbb' }] });
+  assert.deepEqual(await IO.readIndex(st), ['aaaaaaaaaaaa', 'bbbbbbbbbbbb']);
+  const { d, j } = await seeded();
+  let n = 0;
+  const net = feeds({});
+  const base = { store: d.store, incidents: null, env: FULL_ENV, site: SITE, now: NOW, fetch: net.fetch, lookup: publicDns };
+  const out = await TICK.run({ ...base, clock: () => ++n > 1 ? 23000 : 0 });
+  assert.equal(out.outOfTime, true);
+  assert.equal(d.store.json('next_radius'), j.id);
+  await TICK.run(base);
+  assert.equal(d.store.json('next_radius'), null);
+});
+
 // ---------- 5. page ----------
 test('page: setup body, prefill from a search, and the saved subscription', () => {
   const b = UI.createBody({ name: 'Norfolk', lat: '36.85', lon: '-76.29', radKm: '80', level: 'all', filter: 'mag>=5', kind: 'email', to: 'a@b.org', quake: true, weather: false, fire: true, air: true, conflict: false });

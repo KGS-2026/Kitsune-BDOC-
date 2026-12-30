@@ -709,11 +709,11 @@ if(window.BDOCCull){BDOCCull.onViewChange(function(){
     clearTimeout(_airCatchUpT);_airCatchUpT=setTimeout(()=>{if(layers.air&&!layers.forcetrack)loadAircraft()},1200);
   }
 })}
+let _airFails=0; // polls in a row that brought no aircraft at all
 async function loadAircraft(){
   if(!V)return;
   const _regions=_airRegionsInView();
   if(!_regions.length)return; // no aircraft region on screen: nothing to fetch
-  milAC.length=0;allAC.length=0;
   let totalAir=0,totalMil=0;
   let primarySource='adsb_lol';
   let regionStats={ok:0,empty:0,fail:0};
@@ -735,7 +735,11 @@ async function loadAircraft(){
   if(regionStats.ok===0){
     af('var(--rd)','AIRCRAFT FEED: all '+_regions.length+' regions returned 0 — check Netlify proxy logs (proxy-adsb)');
     console.error('[BDOC AIR] adsb.lol returned 0 across all 6 COCOM regions. Check Netlify Functions logs.');
-  }
+    // One bad poll is not an empty sky. Keep what is drawn for two, then clear it: after
+    // that the positions are too old to show as current.
+    if(++_airFails<3&&(_airEntMap.size||_milEntMap.size))return;
+  }else _airFails=0;
+  milAC.length=0;allAC.length=0;
   // PERF FIX: Use Set for O(1) dedup instead of O(n) array.find()
   const seenHex=new Set();
   const freshHex=new Set(); // track which aircraft are in the new data

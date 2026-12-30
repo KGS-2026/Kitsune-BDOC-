@@ -154,13 +154,13 @@ test('clean start: no automatic restore, no War Room auto-arm, no layers from th
   assert.ok(!HTML.includes('setTimeout(()=>{window._bdocRestoreArmed=true;bdocRestoreLayers()},2500);'), 'boot no longer restores layers by itself');
   assert.match(HTML, /if\(window\._bdocCleanStart\)return; \/\/ p206c: sessions start clean; War Room/);
   assert.match(HTML, /const layerList=\(window\.bdocIsReload&&bdocIsReload\(\)\)\?\[\]:/);
-  assert.match(DEEP, /if \(!\(window\.bdocIsReload && window\.bdocIsReload\(\)\)\) applyLayers\(st\.layers\);/);
+  assert.match(DEEP, /if \(fresh === true \|\| !\(window\.bdocIsReload && window\.bdocIsReload\(\)\)\) applyLayers\(st\.layers\);/);
   // p188 re-offer only fires once someone asked for a restore
   assert.match(AUTH, /if\(window\._bdocRestoreArmed&&window\.bdocRestoreLayers\)/);
   // layers are still saved, so the restore button has something to offer
   assert.match(HTML, /localStorage\.setItem\('bdoc_layers_on'/);
-  assert.match(HTML, /<script[^>]*src="js\/deeplink\.js\?v=p206c"><\/script>/);
-  assert.ok(SW.includes("'/js/deeplink.js?v=p206c'"));
+  assert.match(HTML, /<script[^>]*src="js\/deeplink\.js\?v=p255"><\/script>/);
+  assert.ok(SW.includes("'/js/deeplink.js?v=p255'"));
 });
 
 test('bdocIsReload reads the navigation type', () => {

@@ -133,6 +133,12 @@
     }
     window.__BDOC_DEEPLINK = location.search || sessionStorage.getItem('__bdoc_deeplink') || '';
   }catch(e){ window.__BDOC_DEEPLINK = location.search || ''; }
+  // The view in the hash is newer than ?fly= / ?layers= in the same link (js/deeplink.js writes it
+  // as the map moves). Noted now, because that file fills the hash in on every load.
+  window.__BDOC_HASHVIEW = /[#&]v=1&c=/.test(location.hash);
+  // The page reloads itself once when a new service worker takes over, which includes everyone's
+  // first visit. That is not the person pressing reload, so the view they opened is kept.
+  try{ window.__BDOC_SELF_RELOAD = sessionStorage.getItem('__bdoc_self_reload') === '1'; sessionStorage.removeItem('__bdoc_self_reload'); }catch(e){}
 })();
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
@@ -154,7 +160,7 @@ if('serviceWorker' in navigator){
     // P156d (field audit S3): NOT while battle markers exist — they live only in this
     // tab's memory, so a silent reload wiped a drawn plan. Offer the update instead.
     let _bdocReloaded=false;
-    const _bdocDoReload=()=>{if(_bdocReloaded)return;_bdocReloaded=true;window.location.reload();};
+    const _bdocDoReload=()=>{if(_bdocReloaded)return;_bdocReloaded=true;try{sessionStorage.setItem('__bdoc_self_reload','1')}catch(_){}window.location.reload();};
     navigator.serviceWorker.addEventListener('controllerchange',()=>{
       if(_bdocReloaded)return;
       const unsaved=(window.battleEntities&&window.battleEntities.length)||0;
@@ -219,7 +225,7 @@ if('serviceWorker' in navigator){
 <link rel="stylesheet" href="css/bdoc-p159.css?v=p159">
 <link rel="stylesheet" href="css/bdoc-p159d.css?v=p159d">
 <link rel="stylesheet" href="css/bdoc-layer-meter.css?v=p206">
-<link rel="stylesheet" href="css/bdoc-feed-health.css?v=p227">
+<link rel="stylesheet" href="css/bdoc-feed-health.css?v=p255">
 <link rel="stylesheet" href="css/bdoc-lite.css?v=p216">
 <!-- p254: KGS console skin (Astra v2, security-audited) — loads LAST on purpose: additive chrome adapter -->
 <link rel="stylesheet" href="css/bdoc-console-tokens.css?v=p254">
@@ -467,7 +473,7 @@ if('serviceWorker' in navigator){
 </div>
 <!-- TOPBAR -->
 <div class="tb">
-<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p254</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
+<div class="lg"><div class="lg-i">BD</div><div><div class="lg-t">KITSUNE BDOC</div><div class="lg-s">GLOBAL INTELLIGENCE PLATFORM · KGS BDOC v7.0</div></div><!-- Phase 5C (2026-05-04): visible build pill so deploys can be verified at-a-glance --><span id="bdocBuildPill" onclick="showBdocChangelog()" title="Click for changelog" style="margin-left:10px;padding:4px 9px;background:transparent;border:1px solid var(--bdr2);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:var(--text-secondary);cursor:pointer;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;transition:all 200ms ease-out">BUILD p255</span><!-- Phase 9D (2026-05-05): tactical threat readout — DEFCON-style indicator updated by GTA widget --><span id="bdocThreatPill" onclick="showGTALog()" title="Global Threat Assessment — click for score changelog (last 20 changes with cause)" style="margin-left:6px;padding:4px 9px;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.25);border-radius:2px;font-family:var(--m);font-size:10px;letter-spacing:0.12em;color:#3FB950;font-weight:500;align-self:center;user-select:none;text-transform:uppercase;cursor:pointer">● NORMAL · GTA --</span></div>
 <!-- MENU BAR (Google Earth-style) -->
 <div class="menu-bar" id="menuBar">
 <div class="menu-item">
@@ -590,7 +596,7 @@ if('serviceWorker' in navigator){
 </div>
 <div class="tb-r">
 <div class="st"><div class="dt dt-g bk" id="liveDot"></div><span id="liveTxt">LIVE</span></div>
-<div class="st"><div class="dt dt-g"></div><span id="srcN">35</span> FEEDS</div>
+<div class="st"><div class="dt" id="srcDot" title="Data sources whose last pull worked. The FEEDS strip above the layer list shows each one."></div><span id="srcN">--</span> FEEDS</div>
 <div class="st" id="clk">00:00:00Z</div>
 <span id="userBadge" style="font-size:10px;font-family:var(--m);letter-spacing:.5px;cursor:pointer" onclick="BDOC_Auth.user?BDOC_Auth.showAccountMenu():BDOC_Auth.showModal()"></span>
 <!-- Phase 15f (2026-05-13): LOGIN moved to far-right corner, solid background, isolated from other status pills -->
@@ -901,7 +907,7 @@ if('serviceWorker' in navigator){
 </div>
 <div class="set-section">
 <div class="set-section-title">Units of Measurement</div>
-<div class="set-row"><label>Units</label><select id="setUnits" onchange="BDOC_Settings.units=this.value">
+<div class="set-row"><label>Units</label><select id="setUnits" onchange="setCoordSetting('units',this.value)">
 <option value="metric">Meters, Kilometers</option>
 <option value="imperial">Feet, Miles</option>
 <option value="nautical">Nautical Miles, Feet</option>
@@ -1616,6 +1622,7 @@ window.addEventListener('error',function(ev){
 <script defer src="https://unpkg.com/mqtt@5.16.1/dist/mqtt.min.js" integrity="sha384-ilRYg/zm2XqUafLvBoGVk40UfNRnvUkYMy+e/JPo4YgsFR6X9Q3jYEkqFQXquX4r" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <!-- ═══ BDOC PHASE 2 MODULES ═══ Must execute BEFORE inline script — defines EventLog, togFilter, formatters that the inline script calls during init -->
 <script src="js/telemetry.js?v=p59"></script>
+<script src="js/bdoc-feed-truth.js?v=p255"></script>
 <!-- P122: pointer-first layer client (Google Earth root.json pattern). Polls an
      ~160-byte pointer, fetches immutable dated snapshots from edge cache, and
      falls back to the last-good snapshot with an honest age when everything
@@ -1754,7 +1761,7 @@ window.addEventListener('error',ev=>{
 window.BDOC = window.BDOC || {};
 BDOC.LazyLoader = {
   _basePath: 'js/modules/',     // change here if folder layout shifts
-  _version: 'p248',            // MUST bump on ANY js/modules/* change. MUST ALSO MATCH the ?v= on every
+  _version: 'p255',            // MUST bump on ANY js/modules/* change. MUST ALSO MATCH the ?v= on every
                                  // /js/modules/* entry in service-worker.js PRECACHE, or the SW
                                  // serves a stale copy / misses entirely. p149 = aircraft silhouettes.
   _cache: Object.create(null),  // name → Promise<true>
@@ -3312,6 +3319,17 @@ function bdocPlayScanner(feedUrl,name){
 }
 // Phase 5C (2026-05-04): Changelog popup wired to top-bar BUILD pill — deploy verification at a glance.
 const _BDOC_CHANGELOG=[
+  {ver:'p255 (2026-12-26) — FEED TRUTH',items:[
+    'Weather alerts land in the right state: "Washington, GA" no longer plots in Washington state, West Virginia no longer plots in Virginia, and alerts with several areas are drawn',
+    'Tornado and other warnings are always drawn first (up to 500 alerts, was the first 150 in feed order)',
+    'A dead feed now says unknown instead of all clear: global threat level, service status, hurricanes and space weather',
+    'Fires show the strongest detections across the whole planet, and the counter shows the real total',
+    'The USGS tsunami flag on a quake is no longer worded as an issued warning',
+    'Switching a layer off and on quickly no longer draws it twice',
+    'Watch zones hear about weather alerts anywhere in the circle, not only at its center, on screen, by push, and by Telegram, email or text. Guam, the Northern Marianas and American Samoa now work',
+    'One missed poll no longer clears every aircraft, the FEEDS number in the header counts sources that really answered, and your units choice is remembered',
+    'Share links now carry the layers that are on, open for subscribers without the upgrade page, and work when pasted into an open tab'
+  ]},
   {ver:'p254 (2026-12-14) — CONSOLE SKIN V2',items:[
     'New console skin over the existing chrome: sharpened hairline panels, unified mono type, calm dark command-console palette (securities-audited, offline-capable, zero new third-party code)',
     'SOURCE HEALTH card in the AI panel: mirrors the Feeds strip live/dim/down counts with an inspector dialog; reads the existing strip, never fetches anything',
@@ -3906,7 +3924,7 @@ function bdocApplyPreset(name){
 // ═══════════════════════════════════════════
 // SECTION 6: CORE GLOBALS
 // ═══════════════════════════════════════════
-var V,srcN=35,lpOpen=true,rpOpen=true; // Phase 25: srcN baseline=35 (armed server-side feed proxies) — "LIVE 0 FEEDS" on first paint was the #1 credibility killer in persona testing; layer loads increment from here. Phase 22: var not let — external modules (bdoc-atak.js) check window.V which requires V on global object
+var V,srcN=0,lpOpen=true,rpOpen=true; // srcN counts layer loads this session (p255: no longer shown as the feed count). Phase 22: var not let — external modules (bdoc-atak.js) check window.V which requires V on global object
 const milAC=[],allAC=[],feed=[];
 // Phase 8C (2026-05-05): every layer defaults to OFF — clean canvas on first load
 // Phase 22: added internet/landings/chokepoints here so markLockedLayers() can zero them on logout
@@ -3918,7 +3936,7 @@ const layers={forcetrack:false,air:false,eq:false,fire:false,conf:false,warlive:
 // bookmark) still turns its layers on. Last session's layers come back from the "Restore last
 // layers" button at the top of the layer list (js/bdoc-layer-meter.js).
 window._bdocCleanStart=true;
-window.bdocIsReload=function(){try{const n=performance.getEntriesByType('navigation')[0];if(n)return n.type==='reload'||n.type==='back_forward';const t=performance.navigation&&performance.navigation.type;return t===1||t===2}catch(_){return false}};
+window.bdocIsReload=function(){if(typeof __BDOC_SELF_RELOAD!=='undefined'&&__BDOC_SELF_RELOAD)return false;try{const n=performance.getEntriesByType('navigation')[0];if(n)return n.type==='reload'||n.type==='back_forward';const t=performance.navigation&&performance.navigation.type;return t===1||t===2}catch(_){return false}};
 let eqEnts=[],fireEnts=[],confEnts=[],warliveEnts=[],airEnts=[],milEnts=[],cableEnts=[],satEnts=[],territoryEnts=[],imintEnts=[],newsEnts=[],headlineEnts=[],spwxEnts=[],meshEnts=new Set(),communityEnts=[],floodEnts=[],tsunamiEnts=[],volcanoEnts=[],nucRangeEnts=[],allianceEnts=[],powerplantEnts=[],gridinfraEnts=[],substationEnts=[],pipelineEnts=[],metarEnts=[],dartEnts=[],fireperimEnts=[],spcEnts=[],radEnts=[],ucdpEnts=[],oilgasEnts=[],sanctionEnts=[],embassyEnts=[],wiresharkEnts=[],vegEnts=[],darkshipEnts=[],iocEnts=[],falloutEnts=[];
 // XSS sanitizer — escapes HTML in any API-sourced string before injection into innerHTML/description
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
@@ -3956,7 +3974,8 @@ function _bdocGuardDenied(r){return !!r&&(r.status===401||r.status===402||r.stat
 function _richSafe(x,rich){x=String(x==null?'':x);if(typeof DOMPurify!=='undefined'&&DOMPurify.sanitize)return DOMPurify.sanitize(x,{ALLOWED_TAGS:rich?['b','i','em','strong','br','span','code','small','div','p','pre','table','thead','tbody','tr','td','th','a','ul','ol','li','hr','sup','sub','u']:['b','i','em','strong','br','span','code','small'],ALLOWED_ATTR:['style','title','href','target','rel','colspan']});return x.replace(/<[^>]*>/g,'')}
 function af(c,x){x=_richSafe(x,false);feed.push({c,x});if(feed.length>100)feed.shift();if(!_rfPending){_rfPending=true;requestAnimationFrame(()=>{rf();_rfPending=false})}}
 function rf(){const e=document.getElementById('fdEl');if(!e)return;const h=feed.map(f=>`<div class="fd-i"><div class="fd-d" style="background:${f.c}"></div>${f.x}</div>`).join('');e.innerHTML=h+h}
-function us(n){srcN+=n;const _s=document.getElementById('srcN');if(_s)_s.textContent=srcN}
+// Layer loads this session. The header's FEEDS number is not this: bdoc-feed-health.js writes it.
+function us(n){srcN+=n}
 // p207: header clock shows server-corrected UTC; amber + tooltip when the device clock is off.
 setInterval(()=>{const _c=document.getElementById('clk');if(!_c)return;const off=window.BDOC_CLOCK_OFF_MS||0;_c.textContent=new Date(typeof BDOC_now==='function'?BDOC_now():Date.now()).toISOString().slice(11,19)+'Z'+(off?' ⚠':'');if(off){_c.style.setProperty('color','var(--yl)','important');_c.title='Corrected to server time. This device clock is '+Math.round(Math.abs(off)/60000)+' min '+(off>0?'ahead':'behind')+'.'}else{_c.style.removeProperty('color');_c.title='UTC'}},1000);
 // ═══════════════════════════════════════════
@@ -4344,7 +4363,7 @@ async function loadEQ(){
   d.features.forEach(f=>{
     if(!f.geometry||!f.geometry.coordinates||!f.properties)return;
     const[lon,lat,dep]=f.geometry.coordinates;const m=f.properties.mag;
-    if(isNaN(lon)||isNaN(lat)||!isFinite(lon)||!isFinite(lat)||isNaN(m))return;
+    if(typeof m!=='number'||!isFinite(m)||isNaN(lon)||isNaN(lat)||!isFinite(lon)||!isFinite(lat))return; // p255: USGS sends mag:null, and isNaN(null) is false
     // Phase 18c: Cinematic epicenter rings — outer halo + mid ring + bright core point
     // Visual target: dark tactical orange glow circles scaled cubically by magnitude
     const hueC=m>=6?Cesium.Color.fromCssColorString('#ff1a1a'):m>=5?Cesium.Color.fromCssColorString('#ff5500'):m>=4?Cesium.Color.fromCssColorString('#ff9900'):Cesium.Color.fromCssColorString('#ffcc00');
@@ -4367,7 +4386,7 @@ async function loadEQ(){
             <tr><td style="padding:3px 0"><b style="color:#4a5068">DEPTH</b></td><td style="color:#c8ccd6">${dep!=null&&!isNaN(dep)?dep.toFixed(1):'N/A'} km</td></tr>
             <tr><td style="padding:3px 0"><b style="color:#4a5068">TIME (UTC)</b></td><td style="color:#c8ccd6">${new Date(f.properties.time).toISOString().replace('T',' ').slice(0,19)}</td></tr>
             <tr><td style="padding:3px 0"><b style="color:#4a5068">POSITION</b></td><td style="color:#c8ccd6">${lat.toFixed(4)}\u00B0, ${lon.toFixed(4)}\u00B0</td></tr>
-            ${f.properties.tsunami?'<tr><td style="padding:3px 0"><b style="color:#DA3633">TSUNAMI</b></td><td style="color:#DA3633;font-weight:700">WARNING ISSUED</td></tr>':''}
+            ${f.properties.tsunami?'<tr><td style="padding:3px 0"><b style="color:#E8B339">TSUNAMI</b></td><td style="color:#E8B339;font-weight:700">POSSIBLE \u2014 this flag is not a warning. Check tsunami.gov</td></tr>':''}
           </table>
           <div style="display:flex;gap:6px;margin-top:10px">
             <button onclick="if(parent.V)parent.flyToTarget(${lon},${lat},100000,1.2)" style="flex:1;padding:5px;background:#0a0e14;color:${m>=6?'#DA3633':m>=5?'#E8B339':'#ffc800'};border:1px solid ${m>=6?'#DA363333':m>=5?'#E8B33933':'#ffc80033'};border-radius:2px;cursor:pointer;font-family:monospace;font-size:9px;letter-spacing:.5px">\u25CE ZOOM</button>
@@ -4403,14 +4422,19 @@ async function loadFires(){
   const hdr=lines[0].split(',');
   const ci={lat:hdr.indexOf('latitude'),lon:hdr.indexOf('longitude'),brt:hdr.indexOf('bright_ti4')!==-1?hdr.indexOf('bright_ti4'):hdr.indexOf('brightness'),frp:hdr.indexOf('frp'),conf:hdr.indexOf('confidence'),acq:hdr.indexOf('acq_date'),acqt:hdr.indexOf('acq_time')};
   if(ci.lat===-1)ci.lat=0;if(ci.lon===-1)ci.lon=1;if(ci.brt===-1)ci.brt=2;
+  // p255: the feed runs to tens of thousands of rows, ordered by place. Drawing the first 799 showed
+  // one strip of the planet, so rank them and keep a spread (FeedTruth.pickFires).
+  const rows=[];
+  for(let i=1;i<lines.length;i++){
+    const p=lines[i].split(',');const lat=parseFloat(p[ci.lat]),lon=parseFloat(p[ci.lon]);
+    if(isFinite(lat)&&isFinite(lon))rows.push({p,lat,lon,frp:ci.frp!==-1?parseFloat(p[ci.frp])||0:0});
+  }
   let count=0;
-  for(let i=1;i<Math.min(lines.length,800);i++){
-    const p=lines[i].split(',');const lat=parseFloat(p[ci.lat]),lon=parseFloat(p[ci.lon]),brt=parseFloat(p[ci.brt])||350;
-    const frp=ci.frp!==-1?parseFloat(p[ci.frp])||0:0;
+  for(const {p,lat,lon,frp} of FeedTruth.pickFires(rows,799)){
+    const brt=parseFloat(p[ci.brt])||350;
     const conf=ci.conf!==-1?(p[ci.conf]||''):'';
     const acqDate=ci.acq!==-1?(p[ci.acq]||''):'';
     const acqTime=ci.acqt!==-1?(p[ci.acqt]||''):'';
-    if(isNaN(lat)||isNaN(lon))continue;
     const int=Math.min((brt-300)/100,1);
     // Phase 18c: Lava density fire aesthetic \u2014 coral/red halo mass + bright cores
     const hueF=int>0.7?Cesium.Color.fromCssColorString('#ff1a00'):int>0.4?Cesium.Color.fromCssColorString('#ff4400'):Cesium.Color.fromCssColorString('#ff7700');
@@ -4447,8 +4471,8 @@ async function loadFires(){
     fireEnts[fireEnts.length-1]._bdoc={kind:'fire',lat,lon,brt,frp,conf,acqDate,acqTime}; // p217: object index
     count++;
   }
-  document.getElementById('fireV').textContent=count;
-  if(!res.fromCache){us(1);af('var(--yl)',`NASA FIRMS: ${count} fire detections (VIIRS SNPP)${res.stale?' [STALE]':''}`)}
+  document.getElementById('fireV').textContent=rows.length.toLocaleString();
+  if(!res.fromCache){us(1);af('var(--yl)',`NASA FIRMS: ${rows.length.toLocaleString()} fire detections (VIIRS SNPP)${rows.length>count?', strongest and most spread-out '+count+' drawn':''}${res.stale?' [STALE]':''}`)}
   if(count===0){af('var(--t3)','Fires: no active detections in current FIRMS feed')}
   BDOC.layerLoadFx.done('fire',count>0);
   // Load NIFC fire perimeters (smoke/spread outlines like Google Maps)
@@ -4457,6 +4481,7 @@ async function loadFires(){
 // ═══ FIRE PERIMETERS (NIFC) — Smoke/Spread Outlines ═══
 let firePerimEnts=[];
 async function loadFirePerimeters(){
+  const live=FeedTruth.begin('fireperimeters');
   if(!V)return;
   firePerimEnts.forEach(e=>V.entities.remove(e));firePerimEnts=[];
   try{
@@ -4473,7 +4498,7 @@ async function loadFirePerimeters(){
         outFields:'poly_IncidentName,poly_GISAcres,attr_PercentContained,poly_DateCurrent',
         precision:4,maxOffset:0.001,count:500,pages:1,cacheKey:'wfigs',ttl:3600*1000
       });
-    if(!data||!data.features)return;
+    if(!live()||!data||!data.features)return;
     let perimCount=0;
     data.features.forEach(f=>{
       if(!f.geometry||!f.geometry.coordinates)return;
@@ -4508,7 +4533,7 @@ async function loadFirePerimeters(){
           description:`<div style="font-family:'JetBrains Mono',monospace;font-size:11px;max-width:400px;background:#0a0e14;padding:14px;border-radius:2px;border:1px solid #ff660022;color:#c8ccd6">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #1e2436">
               <div>
-                <div style="color:#ff6600;font-size:14px;font-weight:700;letter-spacing:1px">\u{1F525} ${name}</div>
+                <div style="color:#ff6600;font-size:14px;font-weight:700;letter-spacing:1px">\u{1F525} ${esc(name)}</div>
                 <div style="color:#4a5068;font-size:9px;margin-top:2px;letter-spacing:1.5px">FIRE PERIMETER \u2014 NIFC</div>
               </div>
               <div style="padding:3px 8px;background:${contained>=90?'rgba(0,170,68,0.1)':contained>=50?'rgba(255,136,0,0.1)':'rgba(255,36,66,0.1)'};border:1px solid ${contained>=90?'rgba(0,170,68,0.3)':contained>=50?'rgba(255,136,0,0.3)':'rgba(255,36,66,0.3)'};border-radius:2px;font-size:9px;color:${contained>=90?'#00aa44':contained>=50?'#E8B339':'#DA3633'};letter-spacing:1px;font-weight:600">${contained>=90?'CONTAINED':contained>=50?'ACTIVE':'SPREADING'}</div>
@@ -5035,6 +5060,7 @@ function loadTempLayer(){
 let hurricaneEnts=[];
 async function loadHurricanes(){
   if(!V){BDOC.layerLoadFx.done('hurricanes',false);return;}
+  const live=FeedTruth.begin('hurricanes',()=>layers.hurricanes);
   hurricaneEnts.forEach(e=>V.entities.remove(e));hurricaneEnts=[];
   try{
     // NOAA active tropical storm/hurricane alerts
@@ -5052,9 +5078,11 @@ async function loadHurricanes(){
       await new Promise(r=>setTimeout(r,wait));
       stormRes=await _hurrTry();
     }
-    let alertCount=0;
+    let alertCount=0,nwsOk=false,gdacsOk=false;
     if(stormRes&&stormRes.ok){
       const data=await stormRes.json();
+      nwsOk=Array.isArray(data.features);
+      if(!live())return;
       const features=data.features||[];
       features.forEach(f=>{
         const props=f.properties||{};
@@ -5103,6 +5131,8 @@ async function loadHurricanes(){
       }
       if(gdacsRes&&gdacsRes.ok){
         const gdacsData=await gdacsRes.json();
+        gdacsOk=!!gdacsData&&Array.isArray(gdacsData.features);
+        if(!live())return;
         if(gdacsData&&Array.isArray(gdacsData.features))gdacsData.features=gdacsData.features.filter(f=>(f.properties?.eventtype||'')==='TC'); // p82
         (gdacsData.features||[]).forEach(f=>{
           const coords=f.geometry?.coordinates;if(!coords)return;
@@ -5124,10 +5154,15 @@ async function loadHurricanes(){
         });
       }
     }catch(gdacsErr){console.warn('[Hurricane] GDACS supplement failed:',gdacsErr.message)}
+    if(!live())return;
     const totalCount=alertCount+gdacsCount;
+    // p255: "no active systems" is a statement about the weather. Only make it when both feeds answered.
+    if(!nwsOk&&!gdacsOk)throw new Error('NWS and GDACS both unreachable');
+    const missing=!nwsOk?'NWS':!gdacsOk?'GDACS':'';
+    if(missing)af('var(--yl)',`Hurricane tracker: ${missing} unavailable \u2014 picture is incomplete`);
     af(totalCount>0?'var(--rd)':'var(--bl)',`Hurricane tracker: ${totalCount} active (${alertCount} NWS + ${gdacsCount} GDACS global)`);
     EventLog.add('info',`Hurricane/cyclone tracker: ${totalCount} alerts loaded`);
-    if(totalCount===0){af('var(--t3)','Hurricanes: no active tropical systems in current feeds')}
+    if(totalCount===0&&!missing){af('var(--t3)','Hurricanes: no active tropical systems in current feeds')}
     BDOC.layerLoadFx.done('hurricanes',true);
   }catch(e){
     console.error('[Hurricane] Load failed:',e);
@@ -5149,6 +5184,7 @@ function makeHurricaneIcon(color){
 let alertEnts=[];
 async function loadSevereAlerts(){
   if(!V)return;
+  const live=FeedTruth.begin('alerts',()=>layers.alerts);
   alertEnts.forEach(e=>V.entities.remove(e));alertEnts=[];
   try{
     // p98b: raw fetch here bypasses Cache's transient-network retry, so give the
@@ -5164,7 +5200,9 @@ async function loadSevereAlerts(){
     if(!res||!res.ok){await new Promise(r=>setTimeout(r,8000));res=await tryFetch()}
     if(!res||!res.ok)throw new Error(`NWS API ${res?res.status:'unreachable'}`);
     const data=await res.json();
-    const features=data.features||[];
+    if(!live())return;
+    if(!Array.isArray(data.features))throw new Error('unreadable answer');
+    const features=data.features;
     // NWS alert color coding
     const alertColors={
       'Tornado Warning':'#ff0000','Tornado Watch':'#E8B339',
@@ -5178,35 +5216,9 @@ async function loadSevereAlerts(){
       'Tsunami Warning':'#fd6347','Tsunami Watch':'#2D72D2',
       'default':'#E8B339'
     };
-    // US state centroids for fallback when NWS alerts have geometry:null
-    const stateCentroids={
-      'Alabama':[32.8,-86.8],'Alaska':[64.2,-152.5],'Arizona':[34.3,-111.7],'Arkansas':[34.8,-92.2],
-      'California':[37.2,-119.5],'Colorado':[39.0,-105.5],'Connecticut':[41.6,-72.7],'Delaware':[39.0,-75.5],
-      'Florida':[28.6,-82.4],'Georgia':[32.7,-83.5],'Hawaii':[20.5,-157.5],'Idaho':[44.4,-114.6],
-      'Illinois':[40.0,-89.2],'Indiana':[39.9,-86.3],'Iowa':[42.0,-93.5],'Kansas':[38.5,-98.4],
-      'Kentucky':[37.8,-85.7],'Louisiana':[31.0,-92.0],'Maine':[45.4,-69.2],'Maryland':[39.0,-76.8],
-      'Massachusetts':[42.3,-71.8],'Michigan':[44.3,-85.4],'Minnesota':[46.3,-94.3],'Mississippi':[32.7,-89.7],
-      'Missouri':[38.4,-92.5],'Montana':[47.1,-109.6],'Nebraska':[41.5,-99.8],'Nevada':[39.5,-116.9],
-      'New Hampshire':[43.7,-71.6],'New Jersey':[40.1,-74.7],'New Mexico':[34.5,-106.0],'New York':[43.0,-75.5],
-      'North Carolina':[35.5,-79.8],'North Dakota':[47.4,-100.5],'Ohio':[40.4,-82.8],'Oklahoma':[35.6,-97.5],
-      'Oregon':[44.0,-120.5],'Pennsylvania':[41.0,-77.6],'Rhode Island':[41.7,-71.5],'South Carolina':[33.9,-80.9],
-      'South Dakota':[44.4,-100.2],'Tennessee':[35.9,-86.4],'Texas':[31.5,-99.4],'Utah':[39.3,-111.7],
-      'Vermont':[44.1,-72.6],'Virginia':[37.5,-78.8],'Washington':[47.4,-120.7],'West Virginia':[38.6,-80.6],
-      'Wisconsin':[44.6,-89.8],'Wyoming':[43.0,-107.6],'District of Columbia':[38.9,-77.0],
-      'Puerto Rico':[18.2,-66.5],'Guam':[13.4,144.8],'U.S. Virgin Islands':[18.3,-64.9],
-      'American Samoa':[-14.3,-170.7],'Northern Mariana Islands':[15.2,145.8]
-    };
-    function _alertHash(s){let h=0;for(let i=0;i<s.length;i++)h=((h<<5)-h+s.charCodeAt(i))|0;return h}
-    function coordsFromAreaDesc(areaDesc,alertId){
-      if(!areaDesc)return null;
-      for(const[state,coords]of Object.entries(stateCentroids)){
-        if(areaDesc.includes(state)){const h=_alertHash(String(alertId||areaDesc));return{lat:coords[0]+(((h&0xFF)/255-0.5)*0.5),lon:coords[1]+((((h>>8)&0xFF)/255-0.5)*0.5)}}
-      }
-      return null;
-    }
     let count=0;let droppedCount=0;let fallbackCount=0;
-    const maxAlerts=150; // Limit to prevent performance issues
-    features.slice(0,maxAlerts).forEach(f=>{
+    const maxAlerts=500; // drawing limit. p255: most dangerous first, so a cut never drops a warning for an advisory
+    FeedTruth.rankAlerts(features).slice(0,maxAlerts).forEach(f=>{
       const props=f.properties||{};
       const event=props.event||'Weather Alert';
       const headline=props.headline||event;
@@ -5217,45 +5229,22 @@ async function loadSevereAlerts(){
       const effective=props.effective?new Date(props.effective).toLocaleString():'';
       const expires=props.expires?new Date(props.expires).toLocaleString():'';
       const color=alertColors[event]||alertColors.default;
-      // Get coordinates
-      let coords=null;
-      let usedFallback=false;
-      if(f.geometry){
-        const g=f.geometry;
-        if(g.type==='Point')coords={lat:g.coordinates[1],lon:g.coordinates[0]};
-        else if(g.type==='Polygon'&&g.coordinates[0]&&g.coordinates[0].length>0){
-          // Use centroid of polygon
-          const ring=g.coordinates[0];
-          let latSum=0,lonSum=0,valid=0;
-          ring.forEach(c=>{if(c&&typeof c[0]==='number'&&typeof c[1]==='number'){lonSum+=c[0];latSum+=c[1];valid++}});
-          if(valid>0)coords={lat:latSum/valid,lon:lonSum/valid};
-        }
-      }
-      // Fallback: extract position from areaDesc using state centroids
-      if(!coords||isNaN(coords.lat)||isNaN(coords.lon)||!isFinite(coords.lat)||!isFinite(coords.lon)){
-        coords=coordsFromAreaDesc(areas,props.id||f.id||headline);
-        if(coords)usedFallback=true;
-      }
-      if(!coords||isNaN(coords.lat)||isNaN(coords.lon)||!isFinite(coords.lat)||!isFinite(coords.lon)){droppedCount++;return;}
-      // Render alert polygon boundary if geometry is a Polygon
-      if(f.geometry&&f.geometry.type==='Polygon'&&f.geometry.coordinates[0]&&f.geometry.coordinates[0].length>2){
-        const ring=f.geometry.coordinates[0];
-        const polyPos=[];
-        ring.forEach(c=>{if(c&&typeof c[0]==='number'&&typeof c[1]==='number'&&isFinite(c[0])&&isFinite(c[1]))polyPos.push(c[0],c[1])});
-        if(polyPos.length>=6){
-          alertEnts.push(V.entities.add({
-            polygon:{
-              hierarchy:Cesium.Cartesian3.fromDegreesArray(polyPos),
-              material:Cesium.Color.fromCssColorString(color).withAlpha(0.12),
-              outline:true,
-              outlineColor:Cesium.Color.fromCssColorString(color).withAlpha(0.6),
-              height:0,
-              heightReference:Cesium.HeightReference.CLAMP_TO_GROUND
-            },
-            show:layers.alerts
-          }));
-        }
-      }
+      const coords=FeedTruth.placeAlert(f);
+      if(!coords){droppedCount++;return;}
+      const usedFallback=coords.approx;
+      FeedTruth.rings(f.geometry).forEach(ring=>{
+        alertEnts.push(V.entities.add({
+          polygon:{
+            hierarchy:Cesium.Cartesian3.fromDegreesArray(ring.flatMap(c=>[c[0],c[1]])),
+            material:Cesium.Color.fromCssColorString(color).withAlpha(0.12),
+            outline:true,
+            outlineColor:Cesium.Color.fromCssColorString(color).withAlpha(0.6),
+            height:0,
+            heightReference:Cesium.HeightReference.CLAMP_TO_GROUND
+          },
+          show:layers.alerts
+        }));
+      });
       alertEnts.push(V.entities.add({
         position:Cesium.Cartesian3.fromDegrees(coords.lon,coords.lat),
         point:{pixelSize:8,color:Cesium.Color.fromCssColorString(color).withAlpha(0.85),outlineColor:Cesium.Color.BLACK,outlineWidth:1,scaleByDistance:new Cesium.NearFarScalar(1e5,1.5,8e6,0.3),heightReference:Cesium.HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:5e6},
@@ -5270,6 +5259,7 @@ async function loadSevereAlerts(){
           ${instruction?`<div style="color:#E8B339;font-size:11px;padding:8px;background:rgba(255,204,0,0.05);border-radius:4px;border-left:2px solid #E8B33944;margin-bottom:8px"><b>ACTION:</b> ${esc(instruction)}</div>`:''}
           <div style="color:#666;font-size:9px;border-top:1px solid #333;padding-top:6px">
             <b>Areas:</b> ${esc(areas.substring(0,200))}<br>
+            ${usedFallback?'<b style="color:#E8B339">Position:</b> approximate, state level only. See Areas.<br>':''}
             <b>Effective:</b> ${effective}<br>
             <b>Expires:</b> ${expires}<br>
             <b>Source:</b> National Weather Service
@@ -5283,7 +5273,7 @@ async function loadSevereAlerts(){
     const tornados=features.filter(f=>f.properties?.event?.includes('Tornado')).length;
     const hurricanes=features.filter(f=>f.properties?.event?.includes('Hurricane')||f.properties?.event?.includes('Tropical')).length;
     console.log(`[Alerts] NWS: ${count} positioned (${fallbackCount} via state centroid fallback), ${droppedCount} dropped (no geometry or areaDesc match)`);
-    af(count>0?'var(--rd)':'var(--bl)',`Severe alerts: ${count} active (${fallbackCount} approx. position, ${tornados} tornado, ${hurricanes} tropical)`);
+    af(count>0?'var(--rd)':'var(--bl)',`Severe alerts: ${count<features.length?count+' of '+features.length+' active drawn, worst first':count+' active'} (${fallbackCount} approx. position, ${tornados} tornado, ${hurricanes} tropical)`);
     EventLog.add(count>10?'warn':'info',`NWS severe weather: ${count} alerts loaded (${fallbackCount} state-centroid fallback, ${droppedCount} dropped)`);
   }catch(e){
     console.error('[Alerts] NWS load failed:',e);
@@ -5294,6 +5284,7 @@ async function loadSevereAlerts(){
 let amberAlertEnts=[];
 async function loadAmberAlerts(){
   if(!V)return;
+  const live=FeedTruth.begin('amber',()=>layers.amber);
   amberAlertEnts.forEach(e=>V.entities.remove(e));amberAlertEnts=[];
   try{
     // NWS alerts already include AMBER alerts — filter for them
@@ -5303,6 +5294,7 @@ async function loadAmberAlerts(){
     });
     if(!res.ok)throw new Error('NWS AMBER: '+res.status);
     const data=await res.json();
+    if(!live())return;
     const features=data.features||[];
     features.forEach(f=>{
       const props=f.properties||{};
@@ -5313,21 +5305,9 @@ async function loadAmberAlerts(){
       const effective=props.effective?new Date(props.effective).toLocaleString():'';
       const expires=props.expires?new Date(props.expires).toLocaleString():'';
       // Extract coordinates
-      let lat=null,lon=null;
-      if(f.geometry){
-        if(f.geometry.type==='Point'){lat=f.geometry.coordinates[1];lon=f.geometry.coordinates[0]}
-        else if(f.geometry.type==='Polygon'&&f.geometry.coordinates[0]){
-          const ring=f.geometry.coordinates[0];
-          let sLat=0,sLon=0;ring.forEach(c=>{sLon+=c[0];sLat+=c[1]});
-          lat=sLat/ring.length;lon=sLon/ring.length;
-        }
-      }
-      if(lat===null||lon===null){
-        // Fallback: parse state from areaDesc
-        const stCentroids={'Alabama':[32.8,-86.8],'Alaska':[64.2,-152.5],'Arizona':[34.3,-111.7],'Arkansas':[34.8,-92.2],'California':[37.2,-119.5],'Colorado':[39.0,-105.5],'Connecticut':[41.6,-72.7],'Delaware':[39.0,-75.5],'Florida':[28.6,-82.4],'Georgia':[32.7,-83.5],'Hawaii':[20.5,-157.5],'Idaho':[44.4,-114.6],'Illinois':[40.0,-89.2],'Indiana':[39.9,-86.3],'Iowa':[42.0,-93.5],'Kansas':[38.5,-98.4],'Kentucky':[37.8,-85.7],'Louisiana':[31.0,-92.0],'Maine':[45.4,-69.2],'Maryland':[39.0,-76.8],'Massachusetts':[42.3,-71.8],'Michigan':[44.3,-85.4],'Minnesota':[46.3,-94.3],'Mississippi':[32.7,-89.7],'Missouri':[38.4,-92.5],'Montana':[47.1,-109.6],'Nebraska':[41.5,-99.8],'Nevada':[39.5,-116.9],'New Hampshire':[43.7,-71.6],'New Jersey':[40.1,-74.7],'New Mexico':[34.5,-106.0],'New York':[43.0,-75.5],'North Carolina':[35.5,-79.8],'North Dakota':[47.4,-100.5],'Ohio':[40.4,-82.8],'Oklahoma':[35.6,-97.5],'Oregon':[44.0,-120.5],'Pennsylvania':[41.0,-77.6],'Rhode Island':[41.7,-71.5],'South Carolina':[33.9,-80.9],'South Dakota':[44.4,-100.2],'Tennessee':[35.9,-86.4],'Texas':[31.5,-99.4],'Utah':[39.3,-111.7],'Vermont':[44.1,-72.6],'Virginia':[37.5,-78.8],'Washington':[47.4,-120.7],'West Virginia':[38.6,-80.6],'Wisconsin':[44.6,-89.8],'Wyoming':[43.0,-107.6]};
-        for(const[st,c]of Object.entries(stCentroids)){if(areas.includes(st)){lat=c[0];lon=c[1];break}}
-      }
-      if(lat===null||lon===null)return;
+      const at=FeedTruth.placeAlert(f);
+      if(!at)return;
+      const lat=at.lat,lon=at.lon;
 
       // Pulsing AMBER alert marker — highly visible
       amberAlertEnts.push(V.entities.add({
@@ -5591,6 +5571,7 @@ async function loadLightning(){
   if(!V)return;
   // Clean up previous tile layer properly
   if(_lightningTileLayer){try{V.imageryLayers.remove(_lightningTileLayer)}catch(x){}_lightningTileLayer=null}
+  const live=FeedTruth.begin('lightning',()=>layers.lightning);
   lightningEnts.forEach(e=>V.entities.remove(e));lightningEnts=[];
   // Plot recent NWS lightning-related alerts (Severe Thunderstorm Warning, Tornado Warning, Special Marine Warning)
   // as proxy for "active lightning regions". Blitzortung tile server is not publicly accessible — needs WebSocket auth.
@@ -5613,6 +5594,7 @@ async function loadLightning(){
     }
     if(!res||!res.ok)throw new Error('NWS '+(res?res.status:'unreachable'));
     const data=await res.json();
+    if(!live())return;
     const features=data.features||[];
     let count=0;
     features.forEach(f=>{
@@ -5711,6 +5693,7 @@ async function loadVesselMetadata(){
   }catch(e){console.warn('[Vessels] Metadata fetch failed:',e)}
 }
 async function loadVessels(){
+  const live=FeedTruth.begin('vessels',()=>layers.vessels);
   if(!V)return;
   vesselEnts.forEach(e=>V.entities.remove(e));vesselEnts=[];
   try{
@@ -5729,7 +5712,7 @@ async function loadVessels(){
     if(!res||!res.ok)throw new Error('AIS data unavailable');
     let count=0,tankers=0,cargo=0,passenger=0;
     if(res&&res.ok){
-      const data=await res.json();
+      const data=await res.json();if(!live())return;
       const vessels=(data.features||[]).slice(0,2000); // Cap at 2000 for perf
       vessels.forEach(v=>{
         const coords=v.geometry?.coordinates;
@@ -6017,6 +6000,7 @@ function disconnectAISstream(){
 // environment" and the cheapest plan that covers a paid product is $449/mo. GDELT is free for
 // commercial use with citation and was already the fallback, so it is now the only source.
 async function loadHeadlines(){
+  const live=FeedTruth.begin('headlines',()=>layers.headlines);
   if(!V)return;
   headlineEnts.forEach(e=>V.entities.remove(e));headlineEnts=[];
   {
@@ -6024,7 +6008,7 @@ async function loadHeadlines(){
     try{
       const gr=await fetch('/.netlify/functions/proxy-gdelt?query=war+OR+attack+OR+military+OR+disaster+OR+earthquake+OR+missile&timespan=24h&maxpoints=120',{signal:AbortSignal.timeout(15000)});
       if(!gr.ok)throw new Error('GDELT '+gr.status);
-      const gd=await gr.json();
+      const gd=await gr.json();if(!live())return;
       if(!gd.features||!gd.features.length){af('var(--yl)','Headlines: no events in GDELT 24h window');return;}
       const col='#9BA1A8';
       let count=0;
@@ -6051,6 +6035,7 @@ async function loadHeadlines(){
       document.getElementById('headlineV').textContent=count;
       af('var(--pr)',`Headlines: ${count} GDELT events`);
     }catch(fe){
+      if(!live())return;
       af('var(--yl)','Headlines: GDELT did not answer — try again shortly');
       console.error('[Headlines fallback]',fe);
     }
@@ -6059,6 +6044,7 @@ async function loadHeadlines(){
 // ═══ NOAA SPACE WEATHER ═══
 async function loadSpaceWeather(){
   if(!V)return;
+  const live=FeedTruth.begin('spaceweather',()=>layers.spaceweather);
   spwxEnts.forEach(e=>V.entities.remove(e));spwxEnts=[];
   try{
     // Phase 16 (2026-05-13): route via Netlify proxy (SWPC has CORS issues from some browsers).
@@ -6085,23 +6071,27 @@ async function loadSpaceWeather(){
       tryFetch('alerts','https://services.swpc.noaa.gov/products/alerts.json'),
       tryFetch('kp','https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json')
     ]);
+    if(!live())return;
     // Parse NOAA scales
-    let gLevel=0,sLevel=0,rLevel=0;
+    let gLevel=0,sLevel=0,rLevel=0,scalesOk=false;
     if(scalesRes.status==='fulfilled'&&scalesRes.value.ok){
       const scales=await scalesRes.value.json();
-      if(scales[0]){
+      if(scales&&scales[0]&&scales[0].G){
+        scalesOk=true;
         gLevel=parseInt(scales[0].G?.Scale)||0;
         sLevel=parseInt(scales[0].S?.Scale)||0;
         rLevel=parseInt(scales[0].R?.Scale)||0;
       }
     }
+    // p255: no scales means unknown. G0/S0/R0 would claim quiet space weather.
+    if(!scalesOk)throw new Error('NOAA scales unavailable, current level unknown');
     // Parse Kp index
     let kpValue='--';
     if(kpRes.status==='fulfilled'&&kpRes.value.ok){
       const kpData=await kpRes.value.json();
-      if(kpData.length>0){
+      if(Array.isArray(kpData)&&kpData.length>0){
         const latest=kpData[kpData.length-1];
-        kpValue=latest.kp_index||latest.Kp||'--';
+        kpValue=latest.kp_index??latest.Kp??(Array.isArray(latest)?latest[1]:null)??'--';
       }
     }
     // Update stat card with combined space weather status
@@ -6112,6 +6102,7 @@ async function loadSpaceWeather(){
     // Place aurora probability markers at high-latitude locations
     if(auroraRes.status==='fulfilled'&&auroraRes.value.ok){
       const auroraData=await auroraRes.value.json();
+      if(!live())return;
       const coords=auroraData.coordinates||auroraData;
       if(Array.isArray(coords)){
         let aurCount=0;
@@ -6162,6 +6153,8 @@ async function loadSpaceWeather(){
     EventLog.add('info',`Space weather: G${gLevel}/S${sLevel}/R${rLevel} Kp=${kpValue}`);
   }catch(e){
     console.error('[SpaceWeather] Load failed:',e);
+    if(!live())return;
+    const el=document.getElementById('spwxV');if(el){el.textContent='--';el.style.color=''}
     af('var(--yl)','Space weather: '+esc(e.message));
   }
 }
@@ -6328,7 +6321,7 @@ function renderCommunityReport(r){
   const ent=V.entities.add({
     position:Cesium.Cartesian3.fromDegrees(r.lon,r.lat),
     billboard:{image:svgToDataUri(svg),width:28,height:28,scaleByDistance:new Cesium.NearFarScalar(1e4,1.2,5e6,0.3),disableDepthTestDistance:5e6},
-    label:{text:(r.description||'').substring(0,25),font:'None11px JetBrains Mono',fillColor:Cesium.Color.fromCssColorString(t.color),outlineColor:Cesium.Color.BLACK,outlineWidth:2,style:Cesium.LabelStyle.FILL_AND_OUTLINE,verticalOrigin:Cesium.VerticalOrigin.TOP,pixelOffset:new Cesium.Cartesian2(0,18),scaleByDistance:new Cesium.NearFarScalar(1e4,1,3e6,0),disableDepthTestDistance:5e6},
+    label:{text:(r.description||'').substring(0,25),font:'11px JetBrains Mono',fillColor:Cesium.Color.fromCssColorString(t.color),outlineColor:Cesium.Color.BLACK,outlineWidth:2,style:Cesium.LabelStyle.FILL_AND_OUTLINE,verticalOrigin:Cesium.VerticalOrigin.TOP,pixelOffset:new Cesium.Cartesian2(0,18),scaleByDistance:new Cesium.NearFarScalar(1e4,1,3e6,0),disableDepthTestDistance:5e6},
     description:`<div style="font-family:'JetBrains Mono',monospace;font-size:11px;max-width:400px;background:#0a0e14;padding:14px;border-radius:2px;border:1px solid ${t.color}22;color:#c8ccd6">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <div style="color:${t.color};font-size:14px;font-weight:700">${t.icon} COMMUNITY REPORT</div>
@@ -6575,6 +6568,7 @@ async function bdocFetchGridEIA(){
   return nodes;
 }
 async function loadPowerOutages(){
+  const live=FeedTruth.begin('outages',()=>layers.outages);
   if(!V)return;
   outageEnts.forEach(e=>V.entities.remove(e));outageEnts=[];
   let loaded=false;
@@ -6586,6 +6580,7 @@ async function loadPowerOutages(){
       const res=await fetch('/.netlify/functions/proxy-outages',{signal:AbortSignal.timeout(10000)}).catch(()=>null);
       if(res&&res.ok)data=await res.json();
     }
+    if(!live())return;
     if(data&&data.length){
       // NEW SHAPE (2026-07): EIA-930 grid nodes {_grid:true,id,name,lat,lon,demandMW,forecastMW,stressPct,sizeMW,asOf}
       // PowerOutage.us died upstream — layer now shows live grid demand + stress per balancing authority.
@@ -6659,6 +6654,7 @@ async function loadPowerOutages(){
   }catch(e){console.warn('[Outage] PowerOutage.us attempt:',e.message)}
   // Attempt 2: If PowerOutage.us failed (CORS block), show curated major utility outage map links
   // These are the real outage maps from the utilities themselves (KUBRA Storm Center + custom platforms)
+  if(!live())return;
   if(!loaded){
     const utilityMaps=[
       {name:'National Grid',lat:42.65,lon:-73.75,url:'https://outagemap.nationalgridus.com',platform:'KUBRA Storm Center',region:'Northeast US (NY, MA, RI)'},
@@ -6720,6 +6716,7 @@ let downEnts=[];
 const _svcStatusCache={ts:0,data:null};
 async function loadDowndetector(){
   if(!V)return;
+  const live=FeedTruth.begin('downdetect',()=>layers.downdetect);
   downEnts.forEach(e=>V.entities.remove(e));downEnts=[];
   // Services with REAL status APIs (Atlassian Statuspage = CORS-friendly)
   const services=[
@@ -6748,12 +6745,14 @@ async function loadDowndetector(){
       const res=await fetch('/.netlify/functions/proxy-status?url='+encodeURIComponent(s.api),{signal:AbortSignal.timeout(9000)});
       if(!res.ok)return{...s,status:'unknown',desc:'API returned '+res.status,color:'#888888'};
       const j=await res.json();
-      const ind=j.status?.indicator||'none';
+      const ind=j.status?.indicator;
+      if(!ind)return{...s,status:'unknown',desc:'Status page gave no status',color:'#888888'};
       const sdesc=j.status?.description||'Unknown';
       const colorMap={none:'#3FB950',minor:'#E8B339',major:'#ff4400',critical:'#ff0000'};
       return{...s,status:ind,desc:sdesc,color:colorMap[ind]||'#888888',updated:j.page?.updated_at||''};
     }catch(e){return{...s,status:'unreachable',desc:'API timeout or CORS blocked',color:'#666666'}}
   }));
+  if(!live())return;
   let degraded=0,major=0,operational=0;
   results.forEach(r=>{
     if(r.status!=='fulfilled')return;
@@ -6787,16 +6786,16 @@ async function loadDowndetector(){
     }));
   });
   const totalChecked=results.filter(r=>r.status==='fulfilled').length;
-  if(major>0)af('var(--rd)',`Service status: ${major} MAJOR OUTAGE${major>1?'S':''} detected out of ${totalChecked} services`);
-  else if(degraded>0)af('var(--yl)',`Service status: ${degraded} degraded, ${operational} operational out of ${totalChecked} services`);
-  else af('var(--gn)',`Service status: ${operational}/${totalChecked} services operational \u2014 all clear`);
-  Health.ok('svc_status');
-  EventLog.add('info',`Service status: ${operational} OK, ${degraded} degraded, ${major} major out of ${totalChecked} checked`);
+  const sum=FeedTruth.serviceSummary({operational,degraded,major,total:totalChecked});
+  af({bad:'var(--rd)',warn:'var(--yl)',unknown:'var(--yl)',ok:'var(--gn)'}[sum.level],'Service status: '+sum.text);
+  if(sum.level!=='unknown')Health.ok('svc_status');
+  EventLog.add('info',`Service status: ${operational} OK, ${degraded} degraded, ${major} major, ${totalChecked-operational-degraded-major} unknown out of ${totalChecked}`);
 }
 // ═══ LIVE WEBCAMS (p159g: real video — Caltrans HLS + NYC DOT JPEG, ~4,400 cams) ═══
 let webcamEnts=[];
 window._camIndex=null;
 async function loadWebcams(){
+  const live=FeedTruth.begin('webcams',()=>layers.webcams);
   if(!V)return;
   webcamEnts.forEach(e=>V.entities.remove(e));webcamEnts=[];
   let fc=window._camIndex;
@@ -6808,6 +6807,7 @@ async function loadWebcams(){
       window._camIndex=fc;
     }catch(e){af('var(--rd)','Webcams: camera index unavailable ('+(e.message||'fetch')+')');return;}
   }
+  if(!live())return;
   const ico='data:image/svg+xml;base64,'+btoa(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="8" fill="#0a2a2a" stroke="#00ccaa" stroke-width="1.5"/><circle cx="10" cy="10" r="3" fill="#00ccaa" opacity="0.8"/><path d="M5 7 L10 10 L5 13Z" fill="#00ccaa" opacity="0.6"/></svg>`);
   const icoV='data:image/svg+xml;base64,'+btoa(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="8" fill="#0a2a2a" stroke="#00ccaa" stroke-width="1.5"/><path d="M6 6 L14 10 L6 14Z" fill="#00ccaa"/></svg>`);
   let nVid=0;
@@ -7032,6 +7032,7 @@ function _ensureDeflockListener(){
   });
 }
 async function loadDeflock(){
+  const live=FeedTruth.begin('deflock',()=>layers.deflock);
   _ensureDeflockListener();
   if(!V)return;
   if(V)deflockEnts.forEach(e=>{try{V.entities.remove(e)}catch(x){}});deflockEnts=[];
@@ -7054,7 +7055,7 @@ async function loadDeflock(){
       af('var(--rd)','DeFlock: Overpass API returned HTTP '+(res?res.status:'timeout'));
       return;
     }
-    const data=await res.json();
+    const data=await res.json();if(!live())return;
     if(!data.elements||data.elements.length===0){
       af('var(--yl)',`DeFlock: no surveillance devices found in this area — try zooming to a US city`);
       return;
@@ -7230,6 +7231,7 @@ function _ensureCellListener(){
   });
 }
 async function loadCellTowers(){
+  const live=FeedTruth.begin('celltowers',()=>layers.celltowers);
   _ensureCellListener();
   if(!V)return;
   if(V)cellTowerEnts.forEach(e=>{try{V.entities.remove(e)}catch(x){}});cellTowerEnts=[];
@@ -7247,6 +7249,7 @@ async function loadCellTowers(){
     if(!res||!res.ok)throw new Error('Overpass API HTTP '+(res?res.status:'unreachable'));
     data=await res.json();
   }catch(e){af('var(--rd)','Cell Towers: Overpass API error \u2014 '+esc(e.message));return}
+  if(!live())return;
   if(!data||!data.elements||data.elements.length===0){af('var(--yl)','Cell Towers: no towers found in this area');return}
   let lteCount=0,umtsCount=0,gsmCount=0,nrCount=0;
   const _carrierBreakdown={};
@@ -7696,9 +7699,9 @@ function flyToSearch(lat,lon,name,r){
 // ═══════════════════════════════════════════
 const BDOC_Settings={coordFormat:'dms',units:'metric',mgrsDigits:8};
 // P156g: remember coordinate format + MGRS precision (both reset on every load before)
-try{const _cs=JSON.parse(localStorage.getItem('bdoc_coord_settings')||'null');if(_cs){if(['dms','dm','dd','mgrs'].includes(_cs.coordFormat))BDOC_Settings.coordFormat=_cs.coordFormat;if([6,8,10].includes(_cs.mgrsDigits))BDOC_Settings.mgrsDigits=_cs.mgrsDigits}}catch(_){}
-function setCoordSetting(k,v){BDOC_Settings[k]=v;try{localStorage.setItem('bdoc_coord_settings',JSON.stringify({coordFormat:BDOC_Settings.coordFormat,mgrsDigits:BDOC_Settings.mgrsDigits}))}catch(_){}}
-try{const _f=document.getElementById('setCoordFmt');if(_f)_f.value=BDOC_Settings.coordFormat;const _p=document.getElementById('setMgrsDigits');if(_p)_p.value=String(BDOC_Settings.mgrsDigits)}catch(_){}
+try{const _cs=JSON.parse(localStorage.getItem('bdoc_coord_settings')||'null');if(_cs){if(['dms','dm','dd','mgrs'].includes(_cs.coordFormat))BDOC_Settings.coordFormat=_cs.coordFormat;if([6,8,10].includes(_cs.mgrsDigits))BDOC_Settings.mgrsDigits=_cs.mgrsDigits;if(['metric','imperial','nautical'].includes(_cs.units))BDOC_Settings.units=_cs.units}}catch(_){}
+function setCoordSetting(k,v){BDOC_Settings[k]=v;try{localStorage.setItem('bdoc_coord_settings',JSON.stringify({coordFormat:BDOC_Settings.coordFormat,mgrsDigits:BDOC_Settings.mgrsDigits,units:BDOC_Settings.units}))}catch(_){}}
+try{const _f=document.getElementById('setCoordFmt');if(_f)_f.value=BDOC_Settings.coordFormat;const _p=document.getElementById('setMgrsDigits');if(_p)_p.value=String(BDOC_Settings.mgrsDigits);const _u=document.getElementById('setUnits');if(_u)_u.value=BDOC_Settings.units}catch(_){}
 // BDOC PHASE 2 TURN 4: toDMS / toDM / formatCoord / formatElev extracted to js/converters.js (2026-04-22)
 // Cursor tracking — update coordinate display on mouse move
 // NOTE: was an IIFE; converted to named function 2026-05-03 because cesium-init.js
@@ -9082,7 +9085,7 @@ function placeAnnotation(lat,lon){
   const col=battleMode?battleColor:'#2D72D2';
   const ent=V.entities.add({
     position:Cesium.Cartesian3.fromDegrees(lon,lat),
-    label:{text:String(note.trim()),font:'None11px JetBrains Mono',fillColor:_readable(col),outlineColor:Cesium.Color.BLACK,outlineWidth:3,style:Cesium.LabelStyle.FILL_AND_OUTLINE,heightReference:Cesium.HeightReference.CLAMP_TO_GROUND,showBackground:true,backgroundColor:Cesium.Color.BLACK.withAlpha(0.8),backgroundPadding:new Cesium.Cartesian2(8,4),scaleByDistance:new Cesium.NearFarScalar(5e4,1,3e6,0.3),disableDepthTestDistance:5e6},
+    label:{text:String(note.trim()),font:'11px JetBrains Mono',fillColor:_readable(col),outlineColor:Cesium.Color.BLACK,outlineWidth:3,style:Cesium.LabelStyle.FILL_AND_OUTLINE,heightReference:Cesium.HeightReference.CLAMP_TO_GROUND,showBackground:true,backgroundColor:Cesium.Color.BLACK.withAlpha(0.8),backgroundPadding:new Cesium.Cartesian2(8,4),scaleByDistance:new Cesium.NearFarScalar(5e4,1,3e6,0.3),disableDepthTestDistance:5e6},
     point:{pixelSize:8,color:Cesium.Color.fromCssColorString(col),outlineColor:Cesium.Color.BLACK,outlineWidth:1,heightReference:Cesium.HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:5e6},
     description:buildEntityPopup({title:'ANNOTATION',lat,lon,comment:note.trim(),color:col})
   });
@@ -9243,7 +9246,7 @@ function placeBullseye(lat,lon){
     const dlon=r2/(111320*Math.cos(lat*Math.PI/180))*Math.sin(rad);
     group.push(V.entities.add({
       position:Cesium.Cartesian3.fromDegrees(lon+dlon,lat+dlat),
-      label:{text:deg+'°',font:'None10px JetBrains Mono',fillColor:clr.withAlpha(0.6),outlineColor:Cesium.Color.BLACK,outlineWidth:2,style:Cesium.LabelStyle.FILL_AND_OUTLINE,heightReference:Cesium.HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:5e6,scaleByDistance:new Cesium.NearFarScalar(1e4,0.9,3e5,0)}
+      label:{text:deg+'°',font:'10px JetBrains Mono',fillColor:clr.withAlpha(0.6),outlineColor:Cesium.Color.BLACK,outlineWidth:2,style:Cesium.LabelStyle.FILL_AND_OUTLINE,heightReference:Cesium.HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:5e6,scaleByDistance:new Cesium.NearFarScalar(1e4,0.9,3e5,0)}
     }));
   }
   // Center dot + label
@@ -9357,7 +9360,7 @@ function handleMeasureClick(lat,lon){
       polyline:{positions:Cesium.Cartesian3.fromDegreesArray([_measureState.lon1,_measureState.lat1,lon,lat]),width:2,material:new Cesium.PolylineDashMaterialProperty({color:Cesium.Color.fromCssColorString(col).withAlpha(0.8),dashLength:8}),clampToGround:true}
     }));
     group.push(V.entities.add({
-      position:Cesium.Cartesian3.fromDegrees((lon+_measureState.lon1)/2,(lat+_measureState.lat1)/2),
+      position:Cesium.Cartesian3.fromDegrees(FeedTruth.midLon(_measureState.lon1,lon),(lat+_measureState.lat1)/2),
       label:{text:`${km} km | ${nm} nm\n${brg.toFixed(1)}° → ${brgBack.toFixed(1)}°`,font:'bold 11px JetBrains Mono',fillColor:_readable(col),outlineColor:Cesium.Color.BLACK,outlineWidth:3,style:Cesium.LabelStyle.FILL_AND_OUTLINE,heightReference:Cesium.HeightReference.CLAMP_TO_GROUND,showBackground:true,backgroundColor:Cesium.Color.BLACK.withAlpha(0.8),backgroundPadding:new Cesium.Cartesian2(6,3),disableDepthTestDistance:5e6}
     }));
     battleEntities.push(group);
@@ -10798,13 +10801,14 @@ document.addEventListener('DOMContentLoaded',()=>{
 // Phase 20a (2026-05-15)
 // ═══════════════════════════════════════════
 async function loadIOCLayer(){
+  const live=FeedTruth.begin('ioc',()=>layers.ioc);
   if(!V)return;
   iocEnts.forEach(function(e){try{V.entities.remove(e)}catch(_){}});
   iocEnts=[];
   try{
     const r=await fetch('/.netlify/functions/proxy-cyber',{signal:AbortSignal.timeout(14000)});
     if(!r.ok)throw new Error('proxy-cyber '+r.status);
-    const payload=await r.json();
+    const payload=await r.json();if(!live())return;
     const features=payload.features||[];
     if(!features.length){
       BDOC.layerLoadFx.done('ioc',false);
@@ -11760,6 +11764,7 @@ function hideEconWidget(){
 
 // ═══ FLOODS (GDACS) ═══
 async function loadFloods(){
+  const live=FeedTruth.begin('floods',()=>layers.floods);
   floodEnts.forEach(e=>V.entities.remove(e));floodEnts=[];
   try{
     const now=new Date();const from=new Date(now.getTime()-30*86400000);
@@ -11784,6 +11789,7 @@ async function loadFloods(){
     }
     if(!res||!res.ok)throw new Error('GDACS '+(res?res.status:'CORS-blocked'));
     const geo=await res.json();
+    if(!live())return;
     if(geo&&Array.isArray(geo.features))geo.features=geo.features.filter(f=>(f.properties?.eventtype||'')==='FL'); // p82: GDACS ignores eventtype param upstream
     if(!geo.features||!geo.features.length){af('#2D72D2','Floods: No active flood events from GDACS');return}
     geo.features.forEach(f=>{
@@ -11806,7 +11812,7 @@ async function loadFloods(){
       floodEnts.push(V.entities.add({
         position:Cesium.Cartesian3.fromDegrees(lon,lat),
         billboard:{image:makeSvgIcon('\u{1F4A7}',clr),width:28,height:28,verticalOrigin:Cesium.VerticalOrigin.CENTER,disableDepthTestDistance:5e6},
-        label:{text:name.substring(0,20),font:'None11px JetBrains Mono',fillColor:Cesium.Color.fromCssColorString(clr),outlineColor:Cesium.Color.BLACK,outlineWidth:2,style:Cesium.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new Cesium.Cartesian2(0,18),disableDepthTestDistance:5e6,show:true},
+        label:{text:name.substring(0,20),font:'11px JetBrains Mono',fillColor:Cesium.Color.fromCssColorString(clr),outlineColor:Cesium.Color.BLACK,outlineWidth:2,style:Cesium.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new Cesium.Cartesian2(0,18),disableDepthTestDistance:5e6,show:true},
         description:desc,show:layers.floods
       }));
     });
@@ -11816,6 +11822,7 @@ async function loadFloods(){
 
 // ═══ TSUNAMIS (GDACS) ═══
 async function loadTsunamis(){
+  const live=FeedTruth.begin('tsunamis',()=>layers.tsunamis);
   tsunamiEnts.forEach(e=>V.entities.remove(e));tsunamiEnts=[];
   try{
     const now=new Date();const from=new Date(now.getTime()-90*86400000);
@@ -11838,6 +11845,7 @@ async function loadTsunamis(){
     }
     if(!res||!res.ok)throw new Error('GDACS '+(res?res.status:'CORS-blocked'));
     const geo=await res.json();
+    if(!live())return;
     if(geo&&Array.isArray(geo.features))geo.features=geo.features.filter(f=>(f.properties?.eventtype||'')==='TS'); // p82: GDACS ignores eventtype param upstream
     if(!geo.features||!geo.features.length){af('#00CED1','Tsunamis: No active tsunami warnings from GDACS');return}
     geo.features.forEach(f=>{
@@ -11871,6 +11879,7 @@ async function loadTsunamis(){
 
 // ═══ VOLCANOES (GDACS / Smithsonian GVP) ═══
 async function loadVolcanoes(){
+  const live=FeedTruth.begin('volcanoes',()=>layers.volcanoes);
   volcanoEnts.forEach(e=>V.entities.remove(e));volcanoEnts=[];
   // p87 (2026-07-21): GDACS VO feed returns ZERO features globally (upstream ignores the
   // eventtype param and its mixed bag contains no real VO events) — the layer was dead.
@@ -11881,7 +11890,7 @@ async function loadVolcanoes(){
     if(!window.ARCGIS)await BDOC.LazyLoader.load('layers-arcgis');
     const fc=await ARCGIS.fetchGeoJSON('https://services9.arcgis.com/RHVPKKiFTONKtxq3/arcgis/rest/services/Monitored_Global_USGS_Volcanos/FeatureServer/0',{
       where:'1=1',outFields:'Volcano_Name,Alert_Level,Color_Code,Region,Threat,Link,Elevation,Alert_Date',precision:3,count:500,pages:1,cacheKey:'usgsvolc',ttl:3600*1000});
-    if(!layers.volcanoes)return; // user disarmed mid-fetch
+    if(!live())return; // user disarmed mid-fetch, or a newer load is running
     if(!fc.features||!fc.features.length)throw new Error('USGS volcano feed empty');
     const codeColors={'RED':'#FF0000','ORANGE':'#FF8C00','YELLOW':'#E8B339','GREEN':'#3FB950'};
     let elevated=0;
@@ -11923,7 +11932,7 @@ async function loadVolcanoes(){
       res=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'Accept':'application/json'}}).catch(()=>null);
     }
     if(!res||!res.ok)throw new Error('GDACS '+(res?res.status:'CORS-blocked'));
-    const geo=await res.json();
+    const geo=await res.json();if(!live())return;
     if(geo&&Array.isArray(geo.features))geo.features=geo.features.filter(f=>(f.properties?.eventtype||'')==='VO'); // p82: GDACS ignores eventtype param upstream
     if(!geo.features||!geo.features.length){af('#FF4500','Volcanoes: No active volcanic events from GDACS');return}
     geo.features.forEach(f=>{
@@ -12066,7 +12075,7 @@ function loadNuclearRanges(){
         nucRangeEnts.push(V.entities.add({
           position:Cesium.Cartesian3.fromDegrees(silo.lon,silo.lat),
           point:{pixelSize:7,color:Cesium.Color.fromCssColorString(s.color),outlineColor:Cesium.Color.BLACK,outlineWidth:1.5,disableDepthTestDistance:5e6},
-          label:{text:String(silo.n),font:'None10px JetBrains Mono',fillColor:Cesium.Color.fromCssColorString(s.color).withAlpha(0.8),outlineColor:Cesium.Color.BLACK,outlineWidth:2,style:Cesium.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new Cesium.Cartesian2(0,12),disableDepthTestDistance:5e6,scaleByDistance:new Cesium.NearFarScalar(5e5,1,5e6,0),show:true},
+          label:{text:String(silo.n),font:'10px JetBrains Mono',fillColor:Cesium.Color.fromCssColorString(s.color).withAlpha(0.8),outlineColor:Cesium.Color.BLACK,outlineWidth:2,style:Cesium.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new Cesium.Cartesian2(0,12),disableDepthTestDistance:5e6,scaleByDistance:new Cesium.NearFarScalar(5e5,1,5e6,0),show:true},
           description:'<div style="font-family:\'JetBrains Mono\',monospace;padding:8px;color:#c8ccd6;background:#0d1117;border:1px solid '+esc(s.color)+'">'+
             '<div style="font-size:10px;font-weight:600;color:'+esc(s.color)+'">'+esc(silo.n)+'</div>'+
             '<div style="font-size:9px;color:#8b949e">Nuclear facility — '+esc(s.name)+'</div></div>',
@@ -12090,13 +12099,14 @@ const _ALLIANCE_ISO3={
 };
 let _allianceDS=null;
 async function loadAlliances(){
+  const live=FeedTruth.begin('alliances',()=>layers.alliances);
   if(_allianceDS){try{V.dataSources.remove(_allianceDS,true);}catch(_){}; _allianceDS=null;}
   allianceEnts.forEach(e=>V.entities.remove(e));allianceEnts=[];
   const lookup={};
   Object.entries(_ALLIANCE_ISO3).forEach(([al,{color,label,iso}])=>{iso.forEach(code=>{if(!lookup[code])lookup[code]={color,label};});});
   try{
     const geoUrl='https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_110m_admin_0_countries.geojson';
-    const ds=await Cesium.GeoJsonDataSource.load(geoUrl,{stroke:Cesium.Color.WHITE.withAlpha(0.05),fill:Cesium.Color.TRANSPARENT,strokeWidth:0.5,clampToGround:true});
+    const ds=await Cesium.GeoJsonDataSource.load(geoUrl,{stroke:Cesium.Color.WHITE.withAlpha(0.05),fill:Cesium.Color.TRANSPARENT,strokeWidth:0.5,clampToGround:true});if(!live())return;
     let shown=0;const unused=[];
     ds.entities.values.forEach(ent=>{
       if(!ent.polygon)return;
@@ -12144,12 +12154,13 @@ const _SANCTION_COUNTRIES={
 };
 let _sanctionDS=null;
 async function loadSanctions(){
+  const live=FeedTruth.begin('sanctions',()=>layers.sanctions);
   if(_sanctionDS){try{V.dataSources.remove(_sanctionDS,true);}catch(_){}; _sanctionDS=null;}
   sanctionEnts.forEach(e=>V.entities.remove(e));sanctionEnts=[];
   // Load country fills via GeoJSON
   try{
     const geoUrl='https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_110m_admin_0_countries.geojson';
-    const ds=await Cesium.GeoJsonDataSource.load(geoUrl,{stroke:Cesium.Color.WHITE.withAlpha(0.05),fill:Cesium.Color.TRANSPARENT,strokeWidth:0.5,clampToGround:true});
+    const ds=await Cesium.GeoJsonDataSource.load(geoUrl,{stroke:Cesium.Color.WHITE.withAlpha(0.05),fill:Cesium.Color.TRANSPARENT,strokeWidth:0.5,clampToGround:true});if(!live())return;
     let shown=0;const unused=[];
     ds.entities.values.forEach(ent=>{
       if(!ent.polygon)return;
@@ -12257,7 +12268,7 @@ function loadEmbassies(){
     embassyEnts.push(V.entities.add({
       position:Cesium.Cartesian3.fromDegrees(m.lon,m.lat),
       point:{pixelSize:7,color:clr,outlineColor:Cesium.Color.BLACK,outlineWidth:1.5,disableDepthTestDistance:5e6,scaleByDistance:new Cesium.NearFarScalar(5e5,1,8e6,0.3)},
-      label:{text:String(m.n),font:'None10px JetBrains Mono',fillColor:clr.withAlpha(0.9),outlineColor:Cesium.Color.BLACK,outlineWidth:2,style:Cesium.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new Cesium.Cartesian2(0,12),disableDepthTestDistance:5e6,scaleByDistance:new Cesium.NearFarScalar(3e5,1,4e6,0)},
+      label:{text:String(m.n),font:'10px JetBrains Mono',fillColor:clr.withAlpha(0.9),outlineColor:Cesium.Color.BLACK,outlineWidth:2,style:Cesium.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new Cesium.Cartesian2(0,12),disableDepthTestDistance:5e6,scaleByDistance:new Cesium.NearFarScalar(3e5,1,4e6,0)},
       description:'<div style="font-family:\'JetBrains Mono\',monospace;padding:10px;color:#c8ccd6;background:#0d1117;border:1px solid '+(isUS?'#4A90D9':'#E8B339')+';max-width:320px">'+
         '<div style="font-size:12px;font-weight:700;color:'+(isUS?'#4A90D9':'#E8B339')+';margin-bottom:6px">'+(isUS?'\u{1F1FA}\u{1F1F8}':'\u{1F3F4}')+' DIPLOMATIC MISSION</div>'+
         '<div style="font-size:11px;font-weight:600">'+esc(m.n)+'</div>'+
@@ -12276,13 +12287,14 @@ let landingEnts = [];
 layers.landings = false;
 
 async function loadCableLandings() {
+  const live=FeedTruth.begin('landings');
   // p210: cable ENDS from OpenStreetMap cable geometry (ODbL), replacing TeleGeography landing points.
   if (!V) return;
   landingEnts.forEach(e => V.entities.remove(e));
   landingEnts = [];
   try {
     if (!window.BDOC_OsmCables) throw new Error('osm-cables.js not loaded');
-    const data = await window.BDOC_OsmCables.load(V);
+    const data = await window.BDOC_OsmCables.load(V);if(!live())return;
     let count = 0;
     (data.landings || []).forEach(p => {
       const lon = p[0], lat = p[1];
@@ -12832,9 +12844,9 @@ async function updateGTA(){
 try{ // Phase 22: wrap so a DOM or parse error can't kill the 5-min setInterval
   // Fetch live data in parallel — USGS is CORS-safe direct; GDELT + GDACS go through proxy
   const [eqRes,gdeltRes,gdacsRes]=await Promise.allSettled([
-    fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson',{signal:AbortSignal.timeout(6000)}).then(r=>r.json()),
-    fetch('/.netlify/functions/proxy-gdelt?query=war+OR+attack+OR+airstrike+OR+bombing+OR+offensive+OR+missile+OR+troops&timespan=24h&maxpoints=50',{signal:AbortSignal.timeout(5000)}).then(r=>r.json()),
-    fetch('/.netlify/functions/proxy-gdacs?eventtype=EQ&alertlevel=Orange%3BRed',{signal:AbortSignal.timeout(8000)}).then(r=>r.json())
+    fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson',{signal:AbortSignal.timeout(6000)}).then(FeedTruth.okFeatures),
+    fetch('/.netlify/functions/proxy-gdelt?query=war+OR+attack+OR+airstrike+OR+bombing+OR+offensive+OR+missile+OR+troops&timespan=24h&maxpoints=50',{signal:AbortSignal.timeout(5000)}).then(FeedTruth.okFeatures),
+    fetch('/.netlify/functions/proxy-gdacs?eventtype=EQ&alertlevel=Orange%3BRed',{signal:AbortSignal.timeout(8000)}).then(FeedTruth.okFeatures)
   ]);
 
   // Real counts with layer-entity fallbacks when APIs are unavailable
@@ -12843,6 +12855,9 @@ try{ // Phase 22: wrap so a DOM or parse error can't kill the 5-min setInterval
   const gdeltCount=gdeltRes.status==='fulfilled'?(gdeltRes.value.features?.length||0):confEnts.filter(e=>e.ellipse===undefined).length;
   const gdeltSrc=gdeltRes.status==='fulfilled'?'GDELT':'est';
   const gdacsCount=gdacsRes.status==='fulfilled'?(gdacsRes.value.features?.filter(f=>{const al=f.properties?.alertlevel||f.properties?.AlertLevel||'';return al==='Orange'||al==='Red';}).length||0):0;
+
+  // p255: a score missing one of its three live feeds is a floor, not a reading. Say so.
+  const blind=[['USGS',eqRes],['GDELT',gdeltRes],['GDACS',gdacsRes]].filter(x=>x[1].status!=='fulfilled').map(x=>x[0]);
 
   // Layer entity counts (real satellite/ADS-B/AIS data when those layers are loaded)
   const confZoneCount=confEnts.filter(e=>e.ellipse!==undefined).length;
@@ -12860,7 +12875,7 @@ try{ // Phase 22: wrap so a DOM or parse error can't kill the 5-min setInterval
   const _c={};
   _c.SEISMIC={v:Math.min(eqCount*0.7,18),d:eqCount+' quakes M4.5+ ('+eqSrc+')'};
   _c.CONFLICT={v:Math.min(gdeltCount*0.07,22),d:gdeltCount+' conflict events ('+gdeltSrc+')'};
-  _c.DISASTER={v:Math.min(gdacsCount*2.5,10),d:gdacsCount+' GDACS orange/red'};
+  _c.DISASTER={v:Math.min(gdacsCount*2.5,10),d:gdacsRes.status==='fulfilled'?gdacsCount+' GDACS orange/red':'GDACS unavailable'};
   _c.ZONES={v:Math.min(confZoneCount*0.8,12),d:confZoneCount+' conflict zones'};
   _c.FIRE={v:Math.min(fireCount*0.008,8),d:fireCount+' hotspots'};
   _c.CHOKEPOINT={v:Math.min(cpThreat*0.12,7),d:'tension index '+cpThreat};
@@ -12876,8 +12891,9 @@ try{ // Phase 22: wrap so a DOM or parse error can't kill the 5-min setInterval
   score+=infraScore;
   score=Math.min(Math.round(score),100);
 
-  const level=score>=75?'CRITICAL':score>=55?'HIGH':score>=35?'ELEVATED':score>=20?'MODERATE':'LOW';
-  const color=score>=75?'#DA3633':score>=55?'#ff6600':score>=35?'#E8B339':score>=20?'#2D72D2':'#3FB950';
+  const unknown=blind.length===3||(blind.length>0&&score<35); // never call it calm on missing data
+  const level=score>=75?'CRITICAL':score>=55?'HIGH':score>=35?'ELEVATED':unknown?'UNKNOWN':score>=20?'MODERATE':'LOW';
+  const color=score>=75?'#DA3633':score>=55?'#ff6600':score>=35?'#E8B339':unknown?'#8b949e':score>=20?'#2D72D2':'#3FB950';
 
   // P114: event-driven audit trail — every score CHANGE is logged with its cause
   _gtaLogAppend(score,level,_c);
@@ -12897,13 +12913,15 @@ try{ // Phase 22: wrap so a DOM or parse error can't kill the 5-min setInterval
   }
   if(el('bdocThreatPill')){
     const pill=el('bdocThreatPill');
-    const lvAbbr={CRITICAL:'CRIT',HIGH:'HIGH',ELEVATED:'ELVTD',MODERATE:'MOD',LOW:'LOW'}[level]||level;
-    pill.textContent=`● ${lvAbbr} · GTA ${score}`;
+    const lvAbbr={CRITICAL:'CRIT',HIGH:'HIGH',ELEVATED:'ELVTD',MODERATE:'MOD',LOW:'LOW',UNKNOWN:'UNKN'}[level]||level;
+    pill.textContent=`● ${lvAbbr} · GTA ${score}${blind.length?'+':''}`;
+    if(pill.dataset.baseTitle===undefined)pill.dataset.baseTitle=pill.title||'';
+    pill.title=blind.length?blind.join(', ')+' unavailable: the real score may be higher. '+pill.dataset.baseTitle:pill.dataset.baseTitle;
     pill.style.color=color;pill.style.borderColor=color+'66';pill.style.background=color+'14';
   }
-  if(el('gtaConf'))el('gtaConf').textContent=`${gdeltCount} events (${gdeltSrc})`;
-  if(el('gtaEq'))el('gtaEq').textContent=`${eqCount} quakes (${eqSrc})`;
-  if(el('gtaDisaster'))el('gtaDisaster').textContent=gdacsCount?`${gdacsCount} orange/red`:'0 alerts';
+  if(el('gtaConf'))el('gtaConf').textContent=gdeltRes.status==='fulfilled'||gdeltCount?`${gdeltCount} events (${gdeltSrc})`:'feed unavailable';
+  if(el('gtaEq'))el('gtaEq').textContent=eqRes.status==='fulfilled'||eqCount?`${eqCount} quakes (${eqSrc})`:'feed unavailable';
+  if(el('gtaDisaster'))el('gtaDisaster').textContent=gdacsRes.status!=='fulfilled'?'feed unavailable':gdacsCount?`${gdacsCount} orange/red`:'0 alerts';
   if(el('gtaFire'))el('gtaFire').textContent=fireCount>0?fireCount.toLocaleString()+' hotspots':'layer off';
   if(el('gtaAir'))el('gtaAir').textContent=acCount>0?acCount.toLocaleString():'layer off';
   if(el('gtaVessel'))el('gtaVessel').textContent=vesCount>0?vesCount.toLocaleString():'layer off';
@@ -13149,13 +13167,13 @@ function showSpaceWeather(){
   if(_spaceWxLoaded&&_spaceWxData){_renderSpaceWeather(_spaceWxData,content);return;}
   content.innerHTML='<div style="color:var(--t3);padding:8px 0">Fetching NOAA SWPC data…</div>';
   fetch('/.netlify/functions/proxy-swpc')
-    .then(r=>r.json())
+    .then(FeedTruth.okJson)
     .then(d=>{
-      _spaceWxData=d;_spaceWxLoaded=true;
+      _spaceWxData=d;_spaceWxLoaded=d.kp!=null&&!!d.flareClass; // p255: a partial answer is fetched again next time
       _renderSpaceWeather(d,content);
       // Update GTA space weather row
       const kpEl=document.getElementById('gtaKp');
-      if(kpEl&&d.kp!=null)kpEl.textContent=`Kp ${d.kp.toFixed(1)} (${d.gScale||'G0'})`;
+      if(kpEl&&d.kp!=null)kpEl.textContent=`Kp ${d.kp.toFixed(1)} (${d.gScale||'--'})`;
     })
     .catch(e=>{content.innerHTML=`<div style="color:var(--t3)">SWPC fetch failed: ${esc(e.message)}</div>`;});
 }
@@ -13170,13 +13188,12 @@ function _renderSpaceWeather(d,content){
     G5:'Extreme — complete HF blackout, grid failure risk, aurora at low latitudes'
   };
   const flareColors={A:'#3FB950',B:'#2D72D2',C:'#E8B339',M:'#ff6600',X:'#DA3633'};
-  const gScale=d.gScale||'G0';
-  const gCol=gColors[gScale]||'#E8B339';
-  const gDesc=gDescriptions[gScale]||'';
+  const gScale=d.gScale||'--'; // p255: no reading is not G0
+  const gCol=gColors[gScale]||'#8b949e';
+  const gDesc=gDescriptions[gScale]||'Kp feed unavailable, storm level unknown';
   const kp=d.kp!=null?d.kp.toFixed(1):'--';
-  const fc=d.flareClass||'A';
-  const fcLetter=fc[0]||'A';
-  const fcCol=flareColors[fcLetter]||'#E8B339';
+  const fc=d.flareClass||'--';
+  const fcCol=flareColors[fc[0]]||'#8b949e';
   const upd=d.updated?new Date(d.updated).toUTCString().slice(0,25):'--';
   content.innerHTML=`
     <div style="margin-bottom:10px">
@@ -14283,7 +14300,7 @@ WiresharkBridge.connect = async function() {
 <script defer src="js/bdoc-basemap.js?v=p253"></script>
 <script defer src="js/cesium-init.js?v=p253"></script>
 <script defer src="js/bdoc-console.js?v=p254"></script>
-<script defer src="js/deeplink.js?v=p206c"></script>
+<script defer src="js/deeplink.js?v=p255"></script>
 <!-- P119: Section 508 / WCAG 2.1 AA remediation pass. Runtime-labels the 40+ layer
      switches, panels, buttons and the live intel feed; adds h1, skip link, focus
      rings and keyboard operation. Loaded last so it sees the fully built DOM. -->
@@ -14622,6 +14639,7 @@ window.spotifyLogin=spotifyLogin;window.spotifyLogout=spotifyLogout;window.spLoa
 (function _bdocDeepLink(){
   // Use the early snapshot — live location.search is wiped by auth.init replaceState.
   const qs=new URLSearchParams(window.__BDOC_DEEPLINK||location.search);
+  if(window.__BDOC_HASHVIEW){qs.delete('fly');qs.delete('layers')}
   if(!qs.has('layers')&&!qs.has('view')&&!qs.has('fly'))return;
   let tries=0;
   const run=()=>{
@@ -14632,11 +14650,7 @@ window.spotifyLogin=spotifyLogin;window.spotifyLogout=spotifyLogout;window.spLoa
       // 1) layers
       // p206c: a reload keeps the camera but not the layers written into the address bar (clean start).
       const layerList=(window.bdocIsReload&&bdocIsReload())?[]:(qs.get('layers')||'').split(',').map(s=>s.trim()).filter(Boolean);
-      layerList.forEach(name=>{
-        const el=[...document.querySelectorAll('[data-layer]')].find(e=>e.dataset.layer===name);
-        if(el){ const on=el.classList.contains('on'); if(!on){try{togLy(el)}catch(e){console.warn('[deeplink layer]',name,e)}} }
-        else console.warn('[deeplink] unknown layer:',name);
-      });
+      if(window.BDOC&&BDOC.DeepLink&&BDOC.DeepLink.applyLayers)BDOC.DeepLink.applyLayers(layerList); // waits for the plan before paid layers
       // 2) view / panel
       const view=(qs.get('view')||'').toLowerCase();
       if(view==='battle'&&typeof enterBattleMode==='function')enterBattleMode();
@@ -14644,8 +14658,8 @@ window.spotifyLogin=spotifyLogin;window.spotifyLogout=spotifyLogout;window.spLoa
       else if(view==='brief'&&typeof genPDF==='function')setTimeout(()=>{try{genPDF()}catch(e){}},1500);
       // 3) camera fly
       const fly=(qs.get('fly')||'').split(',').map(Number);
-      if(fly.length>=2&&isFinite(fly[0])&&isFinite(fly[1])){
-        const h=isFinite(fly[2])?fly[2]:600000;
+      if(qs.has('fly')&&fly.length>=2&&Math.abs(fly[0])<=90&&Math.abs(fly[1])<=180){
+        const h=fly[2]>0?Math.min(Math.max(fly[2],50),1e8):600000;
         try{V.camera.flyTo({destination:Cesium.Cartesian3.fromDegrees(fly[1],fly[0],h),duration:2.5});}catch(e){}
       }
       if(typeof af==='function')af('var(--bl)','Deep-link view applied');
@@ -14800,7 +14814,7 @@ window.spotifyLogin=spotifyLogin;window.spotifyLogout=spotifyLogout;window.spLoa
 
 </script>
 <script defer src="js/bdoc-glass-guard.js?v=p75"></script>
-<script defer src="js/bdoc-push.js?v=p181"></script>
+<script defer src="js/bdoc-push.js?v=p255"></script>
 <script defer src="js/bdoc-gov-alert.js?v=p181"></script>
 <script defer src="js/bdoc-cyber-map.js?v=p213"></script>
 <script defer src="js/mesh-globe-layer.js?v=p208"></script>
@@ -14815,7 +14829,7 @@ window.spotifyLogin=spotifyLogin;window.spotifyLogout=spotifyLogout;window.spLoa
 <script defer src="js/bdoc-float.js?v=p186"></script>
 <script defer src="js/bdoc-layer-meter.js?v=p226"></script>
 <!-- p213: FEEDS strip, last good pull per source (/.netlify/functions/feed-health) -->
-<script defer src="js/bdoc-feed-health.js?v=p227"></script>
+<script defer src="js/bdoc-feed-health.js?v=p255"></script>
 <script defer src="js/bdoc-layer-cull.js?v=p206"></script>
 <script defer src="js/bdoc-lite.js?v=p216"></script>
 </body>

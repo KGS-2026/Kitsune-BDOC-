@@ -2,7 +2,7 @@
 // Slack, webhooks, Signal and SMS. radius-alerts-tick.mjs runs it every 5 minutes.
 //
 //   1. read the roster (alert-io.js) and keep subscriptions with an active route
-//   2. fetch each feed once for everyone: USGS quakes, NWS per US zone, FIRMS per zone
+//   2. fetch each feed once for everyone: USGS quakes, the national NWS list, FIRMS per zone
 //      (p165's feeds and decisions, reused from zone-alerts.js), adsb.lol emergency
 //      squawks, and today's GDELT incident clusters from BDOC's own store
 //   3. drop what a zone's BQL filter rejects, drop what this subscription already got,
@@ -14,6 +14,7 @@
 'use strict';
 
 const zl = require('./zone-alerts.js');
+const weather = require('./zone-weather.js');
 const rx = require('./radius-events.js');
 const ch = require('./alert-channels.js');
 const subs = require('./alert-subs.js');
@@ -23,6 +24,7 @@ const USGS = 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.
 const ADSB_SQK = 'https://api.adsb.lol/v2/sqk/';
 const UA = 'KitsuneGlobal/BDOC (kgsbdoc.netlify.app)';
 const BUDGET_MS = 22000;
+const NEXT = 'next_radius';  // where the next run starts, when this one ran out of time
 const PENDING_KEEP_MS = 48 * 3600 * 1000;
 
 async function getJson(fetch, url, ms) {
@@ -50,7 +52,8 @@ async function run(deps) {
 
   const subsList = [];
   for (const id of await io.readIndex(st)) {
-    const rec = await io.getRec(st, id);
+    let rec;
+    try { rec = await io.mustRec(st, id); } catch (_) { out.unread = (out.unread || 0) + 1; continue; }
     if (!rec) { await io.indexRemove(st, id); continue; }
     const eff = subs.effective(rec, now);
     if (!eff.channels.length) {
@@ -85,15 +88,9 @@ async function run(deps) {
     try { incidents = (await deps.incidents.get('day-' + day, { type: 'json' })) || []; } catch (e) { out.feedErrors.push('incidents ' + e.message); }
   }
 
-  const nwsCache = new Map(), fireCache = new Map();
-  const nws = (z) => {
-    const id = z.lat.toFixed(2) + ',' + z.lon.toFixed(2);
-    if (!nwsCache.has(id)) {
-      nwsCache.set(id, getJson(fetch, 'https://api.weather.gov/alerts/active?point=' + z.lat.toFixed(4) + ',' + z.lon.toFixed(4), 6000)
-        .catch(e => { out.feedErrors.push('nws ' + e.message); return null; }));
-    }
-    return nwsCache.get(id);
-  };
+  const fireCache = new Map();
+  const wx = weather.create({ getJson: (url, ms) => getJson(fetch, url, ms), store: st, now, onError: m => out.feedErrors.push('nws ' + m) });
+  const nws = (z, prefs) => wx.forZone(z, p => zl.nwsWanted(p, prefs, now));
   const fires = (z) => {
     const area = zl.bbox(z).map(n => n.toFixed(3)).join(',');
     if (!fireCache.has(area)) {
@@ -106,14 +103,16 @@ async function run(deps) {
   const ioDeps = { env: deps.env, site: deps.site, fetch, lookup: deps.lookup };
   const today = new Date(now).toISOString().slice(0, 10);
 
-  for (const { rec, eff } of subsList) {
-    if (clock() - t0 > BUDGET_MS) { out.outOfTime = true; break; }
+  const from = await st.get(NEXT, { type: 'json', consistency: 'strong' }).catch(() => null);
+  let next = null;
+  for (const { rec, eff } of zl.startFrom(subsList, s => s.rec.id, from)) {
+    if (clock() - t0 > BUDGET_MS) { out.outOfTime = true; next = rec.id; break; }
     const { zones, prefs } = eff;
     out.routes += eff.channels.length;
 
     let events = zl.quakeEvents(zones, prefs, quakes, now).map(e => Object.assign(e, { zoneId: rx.quakeZone(e, zones) }));
     for (const z of zones) {
-      if (prefs.weather && zl.isUS(z)) events.push(...rx.tagZone(zl.nwsEvents(z, prefs, await nws(z), now), z.id));
+      if (prefs.weather && zl.isUS(z)) events.push(...rx.tagZone(zl.nwsEvents(z, prefs, await nws(z, prefs), now), z.id));
       if (prefs.fire) { const f = zl.fireEvent(z, prefs, await fires(z)); if (f) events.push(...rx.tagZone([f], z.id)); }
     }
     events.push(...rx.squawkEvents(zones, prefs, squawks, now));
@@ -123,8 +122,9 @@ async function run(deps) {
     if (!events.length) continue;
 
     const seenKey = 'seen_' + rec.id;
-    let seen = {};
-    try { seen = (await st.get(seenKey, { type: 'json', consistency: 'strong' })) || {}; } catch (_) {}
+    // Not knowing what was sent is not the same as nothing sent: wait for the next run.
+    let seen;
+    try { seen = (await io.read(st, seenKey)) || {}; } catch (_) { out.unread = (out.unread || 0) + 1; continue; }
     seen = zl.pruneSeen(seen, now);
     const msgs = zl.selectToSend(events, seen, now);
 
@@ -173,8 +173,10 @@ async function run(deps) {
         try { await io.putRec(st, Object.assign({}, fresh, { channels: merged })); } catch (_) {}
       }
     }
-    try { await st.setJSON(seenKey, seen); } catch (_) {}
+    // Losing this write sends the same texts again in 5 minutes, so it gets a second try.
+    try { await st.setJSON(seenKey, seen); } catch (_) { try { await st.setJSON(seenKey, seen); } catch (_) {} }
   }
+  if (next !== from) { try { await st.setJSON(NEXT, next); } catch (_) {} }
   return out;
 }
 

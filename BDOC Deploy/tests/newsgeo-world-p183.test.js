@@ -196,7 +196,7 @@ test('people, teams and other names are not places', () => {
 test('the desktop app runs the War Room function locally and the credits page names the new sources', () => {
   const fs = require('fs');
   const srv = fs.readFileSync(path.join(__dirname, '..', 'electron', 'server.js'), 'utf8');
-  assert.match(srv, /for \(const fn of \['proxy-newsgeo', /);
+  assert.match(srv, /const OPEN_FNS = \[[^\]]*'proxy-newsgeo'/);
   const credits = fs.readFileSync(path.join(__dirname, '..', 'sources.html'), 'utf8');
   for (const name of ['France 24', 'WION', 'Arirang News', 'Yonhap', 'Africanews', 'MercoPress', 'Natural Earth']) {
     assert.ok(credits.includes(name), 'sources.html should credit ' + name);

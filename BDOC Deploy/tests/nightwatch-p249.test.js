@@ -17,13 +17,13 @@ const SEC = fs.readFileSync(path.join(ROOT, 'netlify', 'functions', '_lib', 'sec
 const AUTH = fs.readFileSync(path.join(ROOT, 'js', 'auth.js'), 'utf8');
 
 test('XR-server-02: og:image second fetch inherits the SSRF guard + no blind redirects', () => {
-  assert.ok(OGI.includes('isPublicHost'), 'shared public-host predicate extracted');
   const imgGuard = OGI.indexOf('img-private-host');
   const secondFetch = OGI.indexOf('imgUrl.toString()');
   assert.ok(imgGuard > -1 && secondFetch > -1 && imgGuard < secondFetch, 'og:image validated BEFORE second fetch');
-  const redirects = (OGI.match(/redirect: 'error'/g) || []).length;
-  assert.ok(redirects >= 2, 'both fetches refuse to follow redirects blindly');
-  assert.ok(!/redirect: 'follow'/.test(OGI), 'legacy follow removed');
+  // p255: both fetches go through _lib/public-fetch.js, which refuses redirects unless asked
+  // (embed-check asks). tests/public-fetch.test.js runs the refusals.
+  assert.equal((OGI.match(/await get\(/g) || []).length, 2, 'both fetches use the guarded client');
+  assert.ok(!/\bfetch\(/.test(OGI) && !/hops:/.test(OGI), 'no plain fetch, no redirect chains');
 });
 
 test('XR-server-03: overpass body capped at 8KiB', () => {
@@ -48,9 +48,9 @@ test('C1-wave1: MFA assurance check fails CLOSED on error/outage', () => {
 });
 
 test('ritual: SW v235, pill p249, auth pin p249 both sides, changelog', () => {
-  assert.match(SW, /const SW_VERSION = 'bdoc-v240';/);
+  assert.match(SW, /const SW_VERSION = 'bdoc-v241';/);
   assert.ok(SW.includes("// (prev) const SW_VERSION = 'bdoc-v234';"), 'prev chain intact');
-  assert.ok(HTML.includes('>BUILD p254<'), 'pill p249');
+  assert.ok(HTML.includes('>BUILD p255<'), 'pill p249');
   assert.ok(HTML.includes('js/auth.js?v=p249') && SW.includes("'/js/auth.js?v=p249',"), 'auth pin both sides');
   assert.ok(/ver:'p249 \(2026-12-10\) — NIGHT WATCH CLOSES'/.test(HTML), 'changelog entry');
 });

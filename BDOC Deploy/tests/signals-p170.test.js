@@ -194,7 +194,7 @@ test('signals.js declares no top-level name that index.html or another script al
 
 test('the desktop app runs proxy-signals in-process, before its offline catch-all', () => {
   const s = fs.readFileSync(path.join(ROOT, 'electron', 'server.js'), 'utf8');
-  const list = /for \(const fn of \[([^\]]+)\]\)/.exec(s);
+  const list = /const PLAN_FNS = \[([^\]]+)\]/.exec(s);
   assert.ok(list && /'proxy-signals'/.test(list[1]));
   assert.ok(s.indexOf("'proxy-signals'") < s.indexOf("app.all('/.netlify/functions/*'"));
 });

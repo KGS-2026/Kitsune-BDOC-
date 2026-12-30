@@ -18,3 +18,4 @@
 .fdh-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#E6E9EE}
 .fdh-sub{color:#8B919A;font-size:8px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .fdh-err{color:#ff8a8a;font-size:8px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dt-y{background:var(--amber)}

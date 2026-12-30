@@ -83,7 +83,9 @@ async function handle(req, deps) {
 
   if (qs.off) {
     const p = subs.offParts(qs.off);
-    const rec = p && await io.getRec(st, p.id);
+    let rec;
+    try { rec = p && await io.mustRec(st, p.id); }
+    catch (_) { return Object.assign(page('Try again in a minute', 'BDOC could not read this alert setup just now, so nothing was changed.'), { status: 503 }); }
     const c = rec && rec.channels.find(x => x.id === p.chId);
     if (!c || !subs.safeEq(p.token, c.offToken)) return page('Link not valid', 'This stop link is not valid or the alerts were already removed.');
     if (method === 'GET') {
@@ -129,7 +131,9 @@ async function handle(req, deps) {
   }
 
   // Everything else acts on an existing subscription and needs its manage token.
-  const rec = await io.getRec(st, body.id);
+  let rec;
+  try { rec = await io.mustRec(st, body.id); }
+  catch (_) { return J({ error: 'BDOC could not read your alert setup just now. Try again in a minute.' }, 503); }
   if (!rec || !subs.canManage(rec, body.manage)) return J({ error: 'Subscription not found.' }, 404);
 
   if (action === 'get') return J({ ok: true, view: subs.publicView(rec, now) });

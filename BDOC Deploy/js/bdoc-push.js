@@ -213,7 +213,7 @@
       if (e.data && e.data.type === 'PUSH_NAV' && e.data.url) {
         try { history.replaceState(null, '', e.data.url); } catch (_) {}
         // A watch-zone alert carries a camera hash: fly the open tab to the event.
-        try { if (/#v=1&c=/.test(e.data.url) && window.BDOC && BDOC.DeepLink) BDOC.DeepLink.restore(); } catch (_) {}
+        try { if (/#v=1&c=/.test(e.data.url) && window.BDOC && BDOC.DeepLink) BDOC.DeepLink.restore(true); } catch (_) {}
         try { window.dispatchEvent(new CustomEvent('bdoc-push-nav', { detail: e.data })); } catch (_) {}
       }
     });

@@ -25,11 +25,15 @@ const KEEP_MS = 3 * 86400e3;
 // Scheduled functions stop at 30 s. Stop starting new work well before that.
 const BUDGET_MS = 22000;
 
-function wasSent(seen, n) {
-  if (seen[n.id]) return true;
-  // The EAS-feed stand-in and the full message are one broadcast under two ids.
-  return Object.values(seen).some(s => s && s.code && lib.sameBroadcast(s, n));
+// The record of an alert that already went out, or null. The EAS-feed stand-in and the full
+// message are one broadcast under two ids. `left` lists the devices still to reach.
+function sentAs(seen, n) {
+  return seen[n.id] || Object.values(seen).find(s => s && s.code && lib.sameBroadcast(s, n)) || null;
 }
+
+// Worth another try: the push service was busy, broken or unreachable. A 4xx answer is a
+// refusal, and would be refused again every minute.
+const mayRecover = (code) => !code || code === 429 || code >= 500;
 
 export async function run({ now = Date.now(), clock = Date.now, fetchImpl = globalThis.fetch } = {}) {
   const t0 = clock();
@@ -41,14 +45,17 @@ export async function run({ now = Date.now(), clock = Date.now, fetchImpl = glob
   out.national = got.national.length;
 
   const st = store();
-  let seen = {};
-  try { seen = (await st.get(SEEN, { type: 'json', consistency: 'strong' })) || {}; } catch (_) {}
+  // Not knowing what was sent is not the same as nothing sent. The next run is a minute away.
+  let seen;
+  try { seen = (await st.get(SEEN, { type: 'json', consistency: 'strong' })) || {}; }
+  catch (_) { try { seen = (await st.get(SEEN, { type: 'json', consistency: 'strong' })) || {}; } catch (e) { out.skipped = 'sent list not readable'; return out; } }
   let dirty = false;
   for (const [k, v] of Object.entries(seen)) {
     if (!v || !(now - v.at < KEEP_MS)) { delete seen[k]; dirty = true; }
   }
 
-  const fresh = got.national.filter(n => now - Date.parse(n.sent) < FRESH_MS && !wasSent(seen, n));
+  const fresh = got.national.map(n => ({ n, was: sentAs(seen, n) }))
+    .filter(({ n, was }) => now - Date.parse(n.sent) < FRESH_MS && (!was || (was.left || []).length));
   out.fresh = fresh.length;
 
   if (fresh.length) {
@@ -64,14 +71,14 @@ export async function run({ now = Date.now(), clock = Date.now, fetchImpl = glob
     out.devices = devices.length;
 
     const gone = new Set();
-    for (const n of fresh) {
+    for (const { n, was } of fresh) {
       const ttl = Math.max(60, Math.min(3600, Math.round((Date.parse(n.expires) - now) / 1000)));
       const opts = { TTL: ttl, urgency: n.kind === 'emergency' ? 'high' : 'normal' };
       const payload = lib.pushPayload(n, now);
-      let finished = true;
+      const left = [];
       for (const d of devices) {
-        if (gone.has(d.k)) continue;
-        if (clock() - t0 > BUDGET_MS) { out.outOfTime = true; finished = false; break; }
+        if (gone.has(d.k) || (was && !was.left.includes(d.k))) continue;
+        if (clock() - t0 > BUDGET_MS) { out.outOfTime = true; left.push(d.k); continue; }
         try {
           await webpush.sendNotification(d.rec.subscription, payload, opts);
           out.sent++;
@@ -79,11 +86,16 @@ export async function run({ now = Date.now(), clock = Date.now, fetchImpl = glob
           const code = e && e.statusCode;
           // Same rule as push-send: only 404/410 means the endpoint is gone for good.
           if (code === 404 || code === 410) gone.add(d.k);
-          else out.failed++;
+          else {
+            out.failed++;
+            if (mayRecover(code)) left.push(d.k);
+          }
         }
       }
-      // Out of time: not marked, so the next tick sends it again (the tag collapses repeats).
-      if (finished) { seen[n.id] = { code: n.code, sent: n.sent, at: now }; dirty = true; }
+      // Devices not reached stay on the alert's list, and the next run tries only those.
+      if (was) was.left = left;
+      else seen[n.id] = { code: n.code, sent: n.sent, at: now, left };
+      dirty = true;
     }
 
     for (const k of gone) {

@@ -26,9 +26,13 @@
   var _saveTimer = null;
   var _restoring = false;   // guard: don't save while we're applying a restore
   var _booted = false;
+  var _waiting = [];        // paid layers from a link, held until the account's plan is known
 
   function V() { return (typeof window.V !== 'undefined') ? window.V : null; }
-  function layersMap() { return (typeof window.layers !== 'undefined') ? window.layers : null; }
+  // The page declares `const layers`, which other scripts can read by name but which is never a
+  // property of window. Reading window.layers found nothing, so no shared link ever carried its layers.
+  /* global layers */
+  function layersMap() { return (typeof layers !== 'undefined') ? layers : (window.layers || null); }
 
   // ---- SERIALIZE ------------------------------------------------------------
   function readCamera() {
@@ -51,6 +55,7 @@
     if (!L) return [];
     var out = [];
     for (var k in L) { if (L[k] === true) out.push(k); }
+    _waiting.forEach(function (id) { if (out.indexOf(id) < 0) out.push(id); });
     return out;
   }
 
@@ -66,12 +71,25 @@
     return '#' + parts.join('&');
   }
 
+  // ?fly= / ?layers= / ?view= describe the view someone arrived with. The hash describes the view
+  // now, so once it is written the old ones must go: they used to win over it, both on a reload
+  // and for whoever received the copied link.
+  function searchWithoutView() {
+    try {
+      var qs = new URLSearchParams(location.search);
+      if (!qs.has('fly') && !qs.has('layers') && !qs.has('view')) return location.search;
+      ['fly', 'layers', 'view'].forEach(function (k) { qs.delete(k); });
+      var out = qs.toString();
+      return out ? '?' + out : '';
+    } catch (e) { return location.search; }
+  }
+
   function save() {
     if (_restoring || !_booted) return;
     try {
       var hash = buildHash();
       if (('#' + location.hash.replace(/^#/, '')) === hash) return; // no-op
-      history.replaceState(null, '', location.pathname + location.search + hash);
+      history.replaceState(null, '', location.pathname + searchWithoutView() + hash);
     } catch (e) { /* non-fatal */ }
   }
 
@@ -82,6 +100,8 @@
   }
 
   // ---- PARSE ----------------------------------------------------------------
+  function inRange(n, lo, hi) { return isFinite(n) && n >= lo && n <= hi; }
+
   function parseHash(hash) {
     var h = (hash || location.hash || '').replace(/^#/, '');
     if (!h) return null;
@@ -89,14 +109,17 @@
     h.split('&').forEach(function (pair) {
       var i = pair.indexOf('=');
       if (i < 0) return;
-      kv[pair.slice(0, i)] = decodeURIComponent(pair.slice(i + 1));
+      var val = pair.slice(i + 1);
+      try { val = decodeURIComponent(val); } catch (e) { /* a cut-off %xx: use it as written */ }
+      kv[pair.slice(0, i)] = val;
     });
     if (!kv.v) return null;
     var out = { layers: [] };
     if (kv.c) {
       var c = kv.c.split(',').map(Number);
-      if (c.length >= 3 && c.every(function (n) { return isFinite(n); })) {
-        out.camera = { lon: c[0], lat: c[1], h: c[2] };
+      // A place that is not on Earth is dropped. A height below ground would put the camera inside the globe.
+      if (c.length >= 3 && inRange(c[0], -180, 180) && inRange(c[1], -90, 90) && isFinite(c[2])) {
+        out.camera = { lon: c[0], lat: c[1], h: Math.min(Math.max(c[2], 50), 1e8) };
       }
     }
     if (kv.h && out.camera) {
@@ -126,28 +149,55 @@
     } catch (e) { /* non-fatal */ }
   }
 
-  function applyLayers(ids) {
-    if (!ids || !ids.length) return;
-    var L = layersMap();
-    ids.forEach(function (id) {
-      try {
-        var el = document.querySelector('.ly[data-layer="' + id + '"]');
-        if (!el) return;
-        // Only toggle ON if currently off — togLy() flips state.
-        var isOn = el.classList.contains('on') || (L && L[id] === true);
-        if (!isOn && typeof window.togLy === 'function') window.togLy(el);
-      } catch (e) { /* skip bad id */ }
-    });
+  function turnOn(id) {
+    try {
+      var L = layersMap();
+      var el = document.querySelector('.ly[data-layer="' + id + '"]');
+      if (!el) return;
+      // Only toggle ON if currently off — togLy() flips state.
+      var isOn = el.classList.contains('on') || (L && L[id] === true);
+      if (!isOn && typeof window.togLy === 'function') window.togLy(el);
+    } catch (e) { /* skip bad id */ }
   }
 
-  function restore() {
+  function allowed(id) {
+    var A = window.BDOC_Auth;
+    return !A || typeof A.canAccess !== 'function' || A.canAccess(id);
+  }
+
+  // The plan arrives from the server a few seconds after the page. Asking for a paid layer before
+  // that showed a subscriber the upgrade page and lost the layer. Free layers go on at once, paid
+  // ones when the account check is done. If the plan really doesn't cover them, the upgrade page
+  // shows once, for the first one.
+  function applyLayers(ids) {
+    if (!ids || !ids.length) return;
+    var A = window.BDOC_Auth;
+    ids.filter(allowed).forEach(turnOn);
+    _waiting = ids.filter(function (id) { return !allowed(id) && document.querySelector('.ly[data-layer="' + String(id).replace(/[^\w-]/g, '') + '"]'); });
+    if (!_waiting.length) return;
+    var tries = 0;
+    (function check() {
+      if (!_waiting.length) return;
+      if (A && !A._initialized && ++tries <= 60) return setTimeout(check, 250);
+      var ids2 = _waiting;
+      _waiting = [];
+      ids2.filter(allowed).forEach(turnOn);
+      var locked = ids2.filter(function (id) { return !allowed(id); });
+      if (locked.length) turnOn(locked[0]);
+      scheduleSave();
+    })();
+  }
+
+  // fresh = someone opened this link now (pasted into the tab, or tapped an alert), even if the
+  // page itself was reloaded earlier.
+  function restore(fresh) {
     var st = parseHash();
     if (!st) return false;
     _restoring = true;
     try {
       applyCamera(st.camera);
       // p206c: a reload keeps the camera but starts with no layers (clean start); a shared link opened fresh applies them.
-      if (!(window.bdocIsReload && window.bdocIsReload())) applyLayers(st.layers);
+      if (fresh === true || !(window.bdocIsReload && window.bdocIsReload())) applyLayers(st.layers);
     } finally {
       // release the guard after the toggles settle, then persist current truth
       setTimeout(function () { _restoring = false; scheduleSave(); }, 800);
@@ -157,7 +207,7 @@
 
   // ---- COPY / SHARE ---------------------------------------------------------
   function currentUrl() {
-    return location.origin + location.pathname + location.search + buildHash();
+    return location.origin + location.pathname + buildHash();
   }
   function copy() {
     var url = currentUrl();
@@ -205,6 +255,10 @@
       window.togLy.__deeplinkWrapped = true;
     }
 
+    // 4) a share link pasted into this tab only changes the hash, so the page never reloads.
+    //    Our own saves use replaceState, which does not raise this event.
+    window.addEventListener('hashchange', function () { try { restore(true); } catch (e) {} });
+
     _booted = true;
     if (!hadState) scheduleSave(); // seed the URL with the default view
   }
@@ -213,6 +267,7 @@
   window.BDOC.DeepLink = {
     save: scheduleSave,
     restore: restore,
+    applyLayers: applyLayers,
     copy: copy,
     url: currentUrl,
     _buildHash: buildHash,

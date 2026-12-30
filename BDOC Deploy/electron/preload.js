@@ -12,25 +12,7 @@ contextBridge.exposeInMainWorld('BDOC_Electron', {
   // version from Electron instead of retyping it.
   version: ipcRenderer.sendSync('bdoc-app-version'),
   platform: process.platform,
-  online: () => require('net').isIP('8.8.8.8') !== 0,
+  online: () => navigator.onLine,
   // Tell main process to open external URLs in default browser
-  openExternal: (url) => ipcRenderer.invoke('open-external', url),
-  // Get local cache stats
-  getCacheDir: () => {
-    const os = require('os');
-    const path = require('path');
-    return path.join(os.homedir(), '.bdoc', 'cache');
-  }
-});
-
-// Override fetch to route Netlify function calls to local server
-// (Belt-and-suspenders — the webRequest intercept in main.js handles this at network level)
-window.addEventListener('DOMContentLoaded', () => {
-  // Show offline indicator in app when network drops
-  window.addEventListener('offline', () => {
-    document.title = '⚠ OFFLINE — KGS BDOC';
-  });
-  window.addEventListener('online', () => {
-    document.title = 'KGS BDOC — Global Intelligence Platform';
-  });
+  openExternal: (url) => ipcRenderer.invoke('open-external', url)
 });

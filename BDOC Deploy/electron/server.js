@@ -6,89 +6,83 @@
 const express   = require('express');
 const path      = require('path');
 const fs        = require('fs');
-const https_mod = require('https');
-const http_mod  = require('http');
+const crypto    = require('crypto');
 const os        = require('os');
+
+const FN_DIR = path.join(__dirname, '..', 'netlify', 'functions');
 
 // Disk cache dir for API responses
 const CACHE_DIR = path.join(os.homedir(), '.bdoc', 'cache');
-if (!fs.existsSync(CACHE_DIR)) fs.mkdirSync(CACHE_DIR, { recursive: true });
 
 // ── Simple disk cache ─────────────────────────────────────────────────────────
-function cacheKey(str) {
-  return str.replace(/[^a-z0-9_-]/gi, '_').slice(0, 120) + '.json';
+// Named by hash: a cut-off readable name let two long queries share one file.
+function cacheFile(key) {
+  return path.join(CACHE_DIR, 'fn_' + crypto.createHash('sha1').update(key).digest('hex') + '.json');
 }
 function diskRead(key) {
-  try {
-    const f = path.join(CACHE_DIR, cacheKey(key));
-    if (!fs.existsSync(f)) return null;
-    const { ts, data, maxAge } = JSON.parse(fs.readFileSync(f, 'utf8'));
-    if (Date.now() - ts > (maxAge || 3600000)) return null; // expired
-    return data;
-  } catch { return null; }
+  try { return JSON.parse(fs.readFileSync(cacheFile(key), 'utf8')); } catch { return null; }
 }
-function diskWrite(key, data, maxAgeMs = 3600000) {
+function diskWrite(key, entry) {
   try {
-    fs.writeFileSync(
-      path.join(CACHE_DIR, cacheKey(key)),
-      JSON.stringify({ ts: Date.now(), maxAge: maxAgeMs, data })
-    );
-  } catch(e) { console.warn('[Cache write]', e.message); }
-}
-function diskReadStale(key) {
-  try {
-    const f = path.join(CACHE_DIR, cacheKey(key));
-    if (!fs.existsSync(f)) return null;
-    return JSON.parse(fs.readFileSync(f, 'utf8')).data;
-  } catch { return null; }
+    fs.mkdirSync(CACHE_DIR, { recursive: true });
+    fs.writeFileSync(cacheFile(key), JSON.stringify(entry));
+  } catch (e) { console.warn('[Cache write]', e.message); }
 }
 
-// ── Generic HTTPS fetcher ─────────────────────────────────────────────────────
-function fetchUrl(url, headers = {}, timeoutMs = 10000) {
-  return new Promise((resolve, reject) => {
-    const mod = url.startsWith('https') ? https_mod : http_mod;
-    const req = mod.get(url, { headers: { 'User-Agent': 'KITSUNE-BDOC/8.0-Electron', ...headers }, timeout: timeoutMs }, res => {
-      let body = '';
-      res.on('data', d => body += d);
-      res.on('end', () => resolve({ status: res.statusCode, body }));
-    });
-    req.on('error', reject);
-    req.on('timeout', () => { req.destroy(); reject(new Error('timeout')); });
-  });
+// ── The site's own functions, run in-process ──────────────────────────────────
+// This file used to carry its own copy of each proxy. The copies drifted from the functions the
+// page is written against: satellites and fires came back as one quoted string, every GDACS
+// layer got floods, and searches ignored the query. Running the real function keeps the answer
+// the same as the site's. What is added here is the disk copy for when the network is gone.
+const OPEN_FNS = ['proxy-celestrak', 'proxy-gdelt', 'proxy-gdacs', 'proxy-aw', 'proxy-cisa', 'proxy-swpc',
+  'proxy-polymarket', 'proxy-treasury', 'proxy-adsb', 'proxy-firms', 'proxy-status', 'proxy-osrm',
+  'proxy-newsgeo', 'gov-alert', 'cyber-incidents'];
+// Plan-only on the site. Here they need the same signed-in plan, or this machine's unlock file.
+const PLAN_FNS = ['proxy-watch', 'proxy-mecams', 'proxy-signals', 'proxy-eu'];
+const LIVE_FNS = 'https://kgsbdoc.netlify.app/.netlify/functions/';
+
+const header = (res, name) => {
+  const k = Object.keys(res.headers || {}).find(h => h.toLowerCase() === name);
+  return k ? String(res.headers[k]) : '';
+};
+async function fromSite(pathAndQuery, type) {
+  const r = await fetch(LIVE_FNS + pathAndQuery, { signal: AbortSignal.timeout(20000) });
+  return { statusCode: r.status, headers: { 'content-type': type, 'cache-control': r.headers.get('cache-control') || '' }, body: await r.text() };
+}
+const maxAgeMs = (res) => {
+  const m = /max-age=(\d+)/.exec(header(res, 'cache-control'));
+  return m ? Number(m[1]) * 1000 : 0;
+};
+
+function send(res, r, stale) {
+  res.status(r.statusCode).set('Cache-Control', 'no-store');
+  for (const n of ['content-type', 'x-bdoc-guard', 'x-bdoc-source']) { const v = header(r, n); if (v) res.set(n, v); }
+  if (stale) res.set('X-BDOC-Stale', '1');
+  res.end(r.isBase64Encoded ? Buffer.from(r.body || '', 'base64') : String(r.body == null ? '' : r.body));
 }
 
-// ── Proxy handler factory ─────────────────────────────────────────────────────
-function proxyHandler(apiUrlFn, cacheKeyFn, maxAgeMs = 600000, headers = {}) {
-  return async (req, res) => {
-    const cKey = cacheKeyFn ? cacheKeyFn(req) : req.originalUrl;
-    // Fresh cache
-    const fresh = diskRead(cKey);
-    if (fresh) return res.json(fresh);
-    // Fetch live
-    try {
-      const url = apiUrlFn(req);
-      const { status, body } = await fetchUrl(url, headers);
-      if (status === 200) {
-        let parsed;
-        try { parsed = JSON.parse(body); } catch { parsed = body; }
-        diskWrite(cKey, parsed, maxAgeMs);
-        return res.status(200).json(parsed);
-      }
-      throw new Error(`HTTP ${status}`);
-    } catch (e) {
-      // Network error — serve stale cache if available
-      const stale = diskReadStale(cKey);
-      if (stale) {
-        res.setHeader('X-BDOC-Stale', '1');
-        return res.status(200).json(stale);
-      }
-      return res.status(503).json({ error: 'Offline — no cached data available', offline: true });
-    }
-  };
+// call() gives a Netlify-style answer. Order: a fresh disk copy, then live, then the last good copy.
+async function answer(res, key, call, { useFresh = true, failed = () => false } = {}) {
+  const kept = diskRead(key);
+  if (useFresh && kept && Date.now() - kept.ts < kept.fresh) return send(res, kept.r);
+  let r = null;
+  try { r = await call(); } catch (e) { console.warn('[local fn]', key.slice(0, 80), e.message); }
+  const bad = !r || r.statusCode >= 500 || r.statusCode === 429 || failed(r);
+  if (bad && kept) return send(res, kept.r, true);
+  if (!r || (bad && r.statusCode >= 500)) return res.status(503).json({ error: 'Offline — no cached data available', offline: true });
+  if (r.statusCode === 200 && !bad) {
+    diskWrite(key, { ts: Date.now(), fresh: maxAgeMs(r), r: { statusCode: 200, headers: r.headers, body: r.body, isBase64Encoded: !!r.isBase64Encoded } });
+  }
+  return send(res, r);
+}
+
+function queryKey(name, query) {
+  return name + '?' + Object.keys(query).sort().map(k => k + '=' + query[k]).join('&');
 }
 
 // ── Build Express app ─────────────────────────────────────────────────────────
-function createServer() {
+// unlocked(): true when this machine opens every layer (the unlock file, see main.js).
+function createServer({ unlocked = () => false } = {}) {
   const app = express();
   // p248 MI-fix (crew-2): loopback Express had no Host validation — a DNS-rebound web page
   // could reach 127.0.0.1:9080 cross-origin and abuse local proxies as open relay/SSRF pivot.
@@ -104,170 +98,47 @@ function createServer() {
     status: 'ok', mode: 'electron-offline', version: '8.0', ts: Date.now()
   }));
 
-  // ── CelesTrak (satellite TLEs) ────────────────────────────────────────────────
-  app.get('/.netlify/functions/proxy-celestrak', proxyHandler(
-    req => {
-      const g = (req.query.group || 'stations').slice(0, 40);
-      const f = req.query.format === 'json' ? 'json' : 'text';
-      return `https://celestrak.org/NORAD/elements/gp.php?GROUP=${encodeURIComponent(g)}&FORMAT=${f}`;
-    },
-    req => `celestrak_${req.query.group || 'stations'}_${req.query.format || 'json'}`,
-    600000
-  ));
-
-  // ── GDELT (conflict news) ─────────────────────────────────────────────────────
-  app.get('/.netlify/functions/proxy-gdelt', proxyHandler(
-    req => {
-      const q = encodeURIComponent((req.query.q || 'military conflict').slice(0, 80));
-      const mp = Math.min(parseInt(req.query.maxpoints) || 100, 200);
-      return `https://api.gdeltproject.org/api/v2/geo/geo?query=${q}&mode=artlist&maxrecords=${mp}&timespan=1h&outputtype=geojson&format=json`;
-    },
-    req => `gdelt_${req.query.q || 'military'}_${req.query.maxpoints || 100}`,
-    900000
-  ));
-
-  // ── GDACS (floods, volcanoes, earthquakes) ────────────────────────────────────
-  app.get('/.netlify/functions/proxy-gdacs', proxyHandler(
-    req => {
-      const type = (req.query.type || 'floods').slice(0, 20);
-      const urls = {
-        floods: 'https://www.gdacs.org/gdacsapi/api/events/geteventlist/FLOODS?pagesize=10&alertlevel=Green',
-        volcanoes: 'https://www.gdacs.org/gdacsapi/api/events/geteventlist/VO?pagesize=10',
-        tsunamis: 'https://www.gdacs.org/gdacsapi/api/events/geteventlist/TS?pagesize=5'
-      };
-      return urls[type] || urls.floods;
-    },
-    req => `gdacs_${req.query.type || 'floods'}`,
-    1800000
-  ));
-
-  // ── AviationWeather (METAR/SIGMET/TAF) ───────────────────────────────────────
-  app.get('/.netlify/functions/proxy-aw', proxyHandler(
-    req => {
-      const type = (req.query.type || 'metar').slice(0, 10);
-      const icao = (req.query.icao || 'KORD').slice(0, 4).toUpperCase();
-      if (type === 'metar') return `https://aviationweather.gov/api/data/metar?ids=${icao}&format=json`;
-      if (type === 'sigmet') return `https://aviationweather.gov/api/data/isigmet?format=json&hazard=${req.query.hazard || 'VA'}`;
-      return `https://aviationweather.gov/api/data/taf?ids=${icao}&format=json`;
-    },
-    req => `aw_${req.query.type || 'metar'}_${req.query.icao || 'none'}_${req.query.hazard || ''}`,
-    300000
-  ));
-
-  // ── CISA KEV ──────────────────────────────────────────────────────────────────
-  app.get('/.netlify/functions/proxy-cisa', proxyHandler(
-    () => 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json',
-    () => 'cisa_kev',
-    3600000
-  ));
-
-  // ── Space weather (SWPC) ──────────────────────────────────────────────────────
-  app.get('/.netlify/functions/proxy-swpc', proxyHandler(
-    () => 'https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json',
-    () => 'swpc_kindex',
-    900000
-  ));
-
-  // ── Polymarket geopolitics ────────────────────────────────────────────────────
-  app.get('/.netlify/functions/proxy-polymarket', proxyHandler(
-    () => 'https://gamma-api.polymarket.com/events?tag_slug=geopolitics&limit=20',
-    () => 'polymarket_geo',
-    300000
-  ));
-
-  // ── US Treasury (national debt) ───────────────────────────────────────────────
-  app.get('/.netlify/functions/proxy-treasury', proxyHandler(
-    req => {
-      const endpoints = {
-        debt_to_penny: 'accounting/od/debt_to_penny',
-        avg_interest_rates: 'accounting/od/avg_interest_rates'
-      };
-      const ep = endpoints[req.query.endpoint] || endpoints.debt_to_penny;
-      return `https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1/${ep}?sort=-record_date&page%5Bsize%5D=1`;
-    },
-    req => `treasury_${req.query.endpoint || 'debt_to_penny'}`,
-    86400000
-  ));
-
-  // p210: OpenSky route removed (non-commercial terms; BDOC is a paid product).
-  // ── ADS-B aircraft (adsb.lol) ─────────────────────────────────────────────────
-  app.get('/.netlify/functions/proxy-adsb', proxyHandler(
-    req => `https://api.adsb.lol/v2/lat/${req.query.lat || 38.9}/lon/${req.query.lon || -77.0}/dist/${req.query.dist || 500}`,
-    req => `adsb_${req.query.lat}_${req.query.lon}`,
-    60000
-  ));
-
-  // ── NASA FIRMS fires ──────────────────────────────────────────────────────────
-  app.get('/.netlify/functions/proxy-firms', proxyHandler(
-    req => {
-      const key = process.env.NASA_FIRMS_KEY || 'DEMO_KEY';
-      return `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${key}/VIIRS_SNPP_NRT/-180,-90,180,90/1`;
-    },
-    () => 'firms_viirs',
-    900000
-  ));
-
-  // ── Generic status proxy (outages) ───────────────────────────────────────────
-  app.get('/.netlify/functions/proxy-status', async (req, res) => {
-    const url = (req.query.url || '').slice(0, 200);
-    if (!url.startsWith('https://')) return res.status(400).json({ error: 'Invalid URL' });
-    try {
-      const { status, body } = await fetchUrl(url, {}, 8000);
-      res.status(status).send(body);
-    } catch (e) {
-      const stale = diskReadStale(`status_${url}`);
-      if (stale) return res.json(stale);
-      res.status(503).json({ error: 'Offline' });
-    }
-  });
-
-  // ── OSRM routing ──────────────────────────────────────────────────────────────
-  app.get('/.netlify/functions/proxy-osrm', proxyHandler(
-    req => {
-      const coords = (req.query.coords || '').slice(0, 200);
-      return `https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`;
-    },
-    req => `osrm_${req.query.coords}`,
-    600000
-  ));
-
-  // ── News (GDELT only; p210 removed NewsAPI, whose free plan bars production use) ──
-  app.get('/.netlify/functions/proxy-news', proxyHandler(
-    req => {
-      const q = encodeURIComponent((req.query.q || 'military').slice(0, 80));
-      return `https://api.gdeltproject.org/api/v2/doc/doc?query=${q}&mode=ArtList&maxrecords=20&format=json`;
-    },
-    req => `news_${req.query.q || 'military'}`,
-    600000
-  ));
-
   // ── Public client config ──────────────────────────────────────────────────────
   // Nothing served this, so the SPA fallback answered with index.html, Supabase never
-  // initialized, and the sign-in form could not work. Stale copy after 30 days offline.
-  app.get('/.netlify/functions/config', proxyHandler(
-    () => 'https://kgsbdoc.netlify.app/.netlify/functions/config',
-    () => 'site_config',
-    30 * 86400000
-  ));
+  // initialized, and the sign-in form could not work. The last copy is kept for offline use.
+  app.get('/.netlify/functions/config', (req, res) => answer(res, 'config', () => fromSite('config', 'application/json')));
 
-  // ── p168p: AOI Watch + Cam Wall proxies — run the Netlify handlers in-process ──
-  // Both are multi-source whitelists, so a single upstream URL (proxyHandler) does not fit.
-  // proxy-mecams reads YOUTUBE_API_KEY / WINDY_API_KEY from the desktop process env (optional).
-  // p170: proxy-signals (Signals layer: NOAA scales, emergency squawks, KiwiSDR list) is keyless.
-  // p171: proxy-eu (Meteoalarm warnings, Copernicus EMS activations) is keyless.
-  // p181: gov-alert (FEMA national alerts banner) is keyless.
-  // p182: cyber-incidents (Cyber layer: news + CISA, placed with the Census gazetteer) is keyless.
-  // p183: proxy-newsgeo (War Room map: world outlets, placed with Natural Earth cities) is keyless;
-  //   the desktop app answered "Offline" for it before.
-  for (const fn of ['proxy-newsgeo', 'proxy-watch','proxy-mecams', 'proxy-signals', 'proxy-eu', 'gov-alert', 'cyber-incidents']) {
-    app.get('/.netlify/functions/' + fn, async (req, res) => {
-      try {
-        const r = await require(path.join(__dirname, '..', 'netlify', 'functions', fn + '.js'))
-          .handler({ httpMethod: 'GET', queryStringParameters: req.query, headers: {} });
-        res.status(r.statusCode).set(r.headers || {}).send(r.body);
-      } catch (e) {
-        res.status(503).json({ error: 'Offline', offline: true });
+  // The guard checks a token with the site's public Supabase key, which only the config has here.
+  function learnPublicKey() {
+    if (process.env.SUPABASE_ANON_KEY) return;
+    try {
+      const key = JSON.parse(diskRead('config').r.body).supabase_anon_key;
+      if (key) process.env.SUPABASE_ANON_KEY = key;
+    } catch { /* not fetched yet */ }
+  }
+
+  function event(req, headers) {
+    return { httpMethod: 'GET', path: req.path, queryStringParameters: { ...req.query }, headers };
+  }
+
+  for (const fn of OPEN_FNS) {
+    app.get('/.netlify/functions/' + fn, (req, res) => answer(res, queryKey(fn, req.query), () => {
+      // NASA wants a key for fires. Without one on this machine, the site's free answer is used.
+      if (fn === 'proxy-firms' && !process.env.NASA_FIRMS_KEY) {
+        return fromSite(fn + '?' + new URLSearchParams(req.query), 'text/plain');
       }
+      const mod = require(path.join(FN_DIR, fn + '.js'));
+      return (mod.inner || mod.handler)(event(req, {}));
+    }, {
+      // A feed that failed upstream answers 200 with nothing in it, marked no-store.
+      failed: r => r.statusCode === 200 && /no-store/.test(header(r, 'cache-control'))
+    }));
+  }
+
+  for (const fn of PLAN_FNS) {
+    app.get('/.netlify/functions/' + fn, (req, res) => {
+      const open = unlocked();
+      return answer(res, queryKey(fn, req.query), () => {
+        const mod = require(path.join(FN_DIR, fn + '.js'));
+        if (open) return mod.inner(event(req, {}));
+        learnPublicKey();
+        return mod.handler(event(req, { authorization: req.headers.authorization || '' }));
+      }, { useFresh: open }); // the plan is checked on every call, so no shortcut past it
     });
   }
 
@@ -282,15 +153,20 @@ function createServer() {
 
   // ── Serve static BDOC files ───────────────────────────────────────────────────
   app.use(express.static(STATIC_DIR, {
+    // Only a file asked for by version may be kept for good. Without one, the copy from before an
+    // update kept running after it.
     setHeaders: (res, filePath) => {
-      if (filePath.endsWith('.js') || filePath.endsWith('.css')) {
-        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      const versioned = /[?&]v=/.test(res.req.url);
+      if (/\.(js|css)$/.test(filePath)) {
+        res.setHeader('Cache-Control', versioned ? 'public, max-age=31536000, immutable' : 'no-cache');
       }
     }
   }));
 
   // SPA fallback
   app.get('*', (req, res) => {
+    // A missing file must be a 404. Answering with the page made its loader fail on parsing HTML.
+    if (/^\/(data|js|css|assets|vendor|electron|plugins)\//.test(req.path)) return res.status(404).end();
     res.sendFile(path.join(STATIC_DIR, 'index.html'));
   });
 

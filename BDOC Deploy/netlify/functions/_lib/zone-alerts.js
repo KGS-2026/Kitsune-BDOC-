@@ -83,8 +83,16 @@ function bbox(z) {
   ];
 }
 
-// Same box the in-page sweep uses: NWS answers only for the US and territories.
-function isUS(z) { return z.lat > 15 && z.lat < 72 && z.lon > -180 && z.lon < -60; }
+// Same boxes the in-page sweep uses: NWS answers only for the US and its territories.
+// The first is the states, Puerto Rico and the Virgin Islands; then the Aleutians past
+// 180 degrees, Guam with the Northern Marianas, and American Samoa.
+function isUS(z) {
+  const { lat, lon } = z;
+  return (lat > 15 && lat < 72 && lon >= -180 && lon < -60) ||
+    (lat > 50 && lat < 54 && lon > 170) ||
+    (lat > 12 && lat < 21 && lon > 143 && lon < 147) ||
+    (lat > -15.5 && lat < -10 && lon > -172 && lon < -167);
+}
 
 // Opens BDOC flown to the spot. deeplink.js restores a camera-only hash without
 // touching the user's layers.
@@ -128,23 +136,33 @@ function nwsKey(p, fallback) {
   return 'nws:' + (first || p.id || fallback);
 }
 
+// In force: not a test, a cancellation or past its end.
+function nwsLive(p, now) {
+  if (p.status && p.status !== 'Actual') return false;
+  if (p.messageType === 'Cancel') return false;
+  return !(p.expires && Date.parse(p.expires) < now);
+}
+
+// Would this device be told about it?
+function nwsWanted(p, prefs, now) {
+  return nwsLive(p, now) && (prefs.level !== 'serious' || p.severity === 'Extreme' || p.severity === 'Severe');
+}
+
 function nwsEvents(z, prefs, geo, now) {
   if (!prefs.weather || !geo || !Array.isArray(geo.features)) return [];
   const out = [];
   for (const f of geo.features) {
     const p = (f && f.properties) || {};
-    if (p.status && p.status !== 'Actual') continue;
-    if (p.messageType === 'Cancel') continue;
-    if (p.expires && Date.parse(p.expires) < now) continue;
+    if (!nwsWanted(p, prefs, now)) continue;
     const sev = p.severity;
-    if (prefs.level === 'serious' && sev !== 'Extreme' && sev !== 'Severe') continue;
     const key = nwsKey(p, f.id);
     out.push({
       key,
       tag: 'wz:' + key,
       severity: sev === 'Extreme' ? 'critical' : sev === 'Severe' ? 'high' : 'info',
       title: z.name + ': ' + String(p.event || 'Weather alert').slice(0, 60),
-      body: String(p.headline || p.areaDesc || '').slice(0, 160),
+      // the area first: the alert can be anywhere in the circle, not just at its centre
+      body: [String(p.areaDesc || '').slice(0, 90), String(p.headline || '').slice(0, 160)].filter(Boolean).join(' · '),
       url: flyUrl(z.lat, z.lon, z.radKm)
     });
   }
@@ -232,8 +250,16 @@ function payloadOf(e, now) {
   });
 }
 
+// A run that ran out of time starts the next one where it stopped. Starting at the top every time
+// meant the people at the end of a long list were never reached.
+function startFrom(list, keyOf, key) {
+  const i = key ? list.findIndex(x => keyOf(x) === key) : -1;
+  return i > 0 ? list.slice(i).concat(list.slice(0, i)) : list;
+}
+
 module.exports = {
+  startFrom,
   MAX_ZONES, MAX_PER_TICK, QUAKE_MAX_AGE_MS, FIRE_COOLDOWN_MS,
   cleanZones, cleanPrefs, km, bbox, isUS, flyUrl,
-  quakeEvents, nwsEvents, fireEvent, pruneSeen, selectToSend, payloadOf
+  quakeEvents, nwsKey, nwsLive, nwsWanted, nwsEvents, fireEvent, pruneSeen, selectToSend, payloadOf
 };

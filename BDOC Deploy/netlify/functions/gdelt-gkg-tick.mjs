@@ -27,7 +27,16 @@ const WANT = gkg.POOL_HOURS * 4;
 
 export async function tick({ store, healthStore = null, fetchImpl = fetch, now = Date.now() } = {}) {
   const t0 = Date.now();
-  const pool = (await store.get('pool', { type: 'json' }).catch(() => null)) || { v: 1, stamps: [], recs: [] };
+  // A failed read stops the run. Carrying on as if the store were empty replaced 26 hours of
+  // stories, and the 14-day cyber list, with the last 15 minutes. The next run reads the files again.
+  let pool, oldCyber;
+  try {
+    pool = (await store.get('pool', { type: 'json' })) || { v: 1, stamps: [], recs: [] };
+    oldCyber = (await store.get('cyber', { type: 'json' })) || { v: 1, recs: [] };
+  } catch (e) {
+    await health.record(healthStore, 'gdelt-gkg', { ok: false, n: 0, ms: Date.now() - t0, err: 'store not readable' }, now);
+    return { skipped: 'store not readable: ' + (e && e.message) };
+  }
   const want = gkg.recentStamps(WANT, now);
   const floor = want[want.length - 1];
   const held = new Set((pool.stamps || []).filter(s => s >= floor));
@@ -51,14 +60,14 @@ export async function tick({ store, healthStore = null, fetchImpl = fetch, now =
   const recs = gkg.mergePool(pool.recs, fresh, now);
   const stamps = [...held].sort();
   const out = { v: 1, updated: new Date(now).toISOString(), stamps, hours: gkg.coveredHours(stamps, 24), recs };
-  if (ok || !pool.updated) await store.setJSON('pool', out);
+  // Cyber first: once the pool is saved its files count as read, and a failure after that lost them.
   // 14 days of cyber stories for cyber-incidents.js (key 'cyber' = { v, updated, recs }).
   let cyber = null;
   if (fresh.some(r => r.c === 'cyber')) {
-    const old = (await store.get('cyber', { type: 'json' }).catch(() => null)) || { v: 1, recs: [] };
-    cyber = gkg.mergeCyber(old.recs, fresh, now);
+    cyber = gkg.mergeCyber(oldCyber.recs, fresh, now);
     await store.setJSON('cyber', { v: 1, updated: out.updated, recs: cyber });
   }
+  if (ok || !pool.updated) await store.setJSON('pool', out);
   const res = { read: ok, failed, missing, kept: fresh.length, pool: recs.length, cyber: cyber ? cyber.length : null, hours: out.hours, ms: Date.now() - t0 };
   await health.record(healthStore, 'gdelt-gkg', { ok: ok > 0 || (todo.length === missing && stamps.length > 0), n: recs.length, ms: res.ms, err: failed ? failed + ' files failed' : 'no new file' }, now);
   return res;

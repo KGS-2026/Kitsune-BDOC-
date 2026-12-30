@@ -10,6 +10,29 @@ _Established 2026-12-05 by Empire Sanitization Directive. Previous location: `BD
 
 
 
+### Claude Code — p255 third part: SHARE LINKS, DESKTOP APP, SCHEDULED ALERTS (2026-12-30, same branch, NOT merged, SW v241)
+- **Share links (js/deeplink.js):** never carried layers (`window.layers` does not exist, the page declares `const layers`). Also: a first-time visitor lost the layers when the new service worker reloaded the page; a subscriber got the upgrade page because the plan was not loaded yet; an old `?fly=` beat the newer hash; a link pasted into an open tab did nothing; bad coordinates and cut-off %xx broke it. `restore(true)` = opened now, layers apply even if the tab was reloaded. The `DeepLink.build/copy` and live-URL blocks in index.html are dead code (deeplink.js is deferred and replaces the object); left in place.
+- **Desktop (electron/):** server.js runs the site's own functions in-process instead of drifted copies (TLE and FIRMS came back as one JSON string, every GDACS layer got floods). Plan-only feeds need the signed-in plan or the unlock file. Disk copies are the last good answer, marked X-BDOC-Stale. One copy at a time, next free port if 9080 is taken, no false power-loss report after a Windows shutdown, `data/` and the other pages are packed. Reaches users only with a new `desktop-v*` release.
+- **Scheduled alerts:** "could not read" was taken for "empty" in gov-alert, zone-alerts, radius, gkg and alert-io: people fell off the roster, texts went out twice, 14 days of cyber stories were replaced. Now those runs skip and retry. FEMA alerts keep a list of devices still to reach (`left`). Runs that hit 22 s continue where they stopped (`next_zone`, `next_radius`).
+- **launch-selftest:** loads without a Stripe key, and a check that could not run is a blocker.
+- Tests: share-links, desktop-server, launch-selftest, plus cases in gov-alert, zone-alerts, release-p213, release-p218.
+- Known, not changed: incidents-tick can count a slice twice if it dies between its writes. On grid-down the desktop app moves to a different origin, so plans saved on the live site do not come along.
+
+### Claude Code — p255 second half: WATCH ZONES, PUSH, SSRF (2026-12-27, same branch, NOT merged, SW v241)
+- Watch zones, zone pushes and p218 radius alerts asked NWS for the centre point only. Now `_lib/zone-weather.js` reads the national list once per run and matches the whole circle: polygon if the alert has one, else SAME county shape plus the forecast zone's shape (fetched once from NWS, kept in Blobs, 24 new per run). No shape = the county decides. New endpoint `zone-weather.mjs` for the page, which falls back to the old point query. `isUS` now includes Guam, CNMI, American Samoa and the western Aleutians.
+- `push-subscribe`: plan read from the Bearer token through guard.verifyUser (body.tier ignored; an auth outage keeps the stored plan); push hosts allowlisted, old bad records count as stale; roster = index + list(), and an unreadable index is never overwritten. `push-send` had operator and analyst swapped in TIER_RANK.
+- `_lib/public-fetch.js`: embed-check and proxy-ogimage check the address the socket connects to, on every hop. `isPrivateIp` now covers ::ffff:7f00:1, NAT64, 6to4, 192.0.0/24, 198.18/15 (also used by webhook alerts).
+- Header FEEDS number is feed-health ok + idle, not a fixed 35. One or two empty aircraft polls keep the planes, the third clears. Units setting saved. Perimeter names escaped. The overtaken-load guard covers the remaining 13 loaders.
+- Not checked live: NWS zone-shape fetch (api.weather.gov is blocked from the build container; tested with fakes, and a failure falls back to the county).
+- OPEN: checkout still opens a second subscription for an existing subscriber (needs plan switching on in the Stripe portal).
+
+### Claude Code — p255 FEED TRUTH (2026-12-26, branch claude/project-thread-argufy, NOT merged, SW v241)
+- Found by running the app with mocked and dead feeds. New pure module `js/bdoc-feed-truth.js`, tests `feed-truth-p255`.
+- NWS alerts: placed by UGC zone code, not by the first state name in the text; MultiPolygon drawn; ranked worst first, limit 500 (was first 150 in feed order).
+- Dead feeds read UNKNOWN, not clear: GTA pill, service status, hurricanes, space weather, proxy-swpc, OutageWatch. A `+` after the GTA score means a feed is missing.
+- Fires sampled worldwide by strength; quake with null magnitude no longer aborts the layer; tsunami flag reworded; overtaken loads draw nothing; watch zones alert per zone.
+- `_supabase.js` adminClient() returned null without a global WebSocket (Node below 22; netlify.toml pins 18), which makes stripe-webhook answer 500. Fixed with a stub transport.
+
 ### Hermes — p251 SQUARE GONE, MAP LAYERS BACK (2026-12-10, prod p251 / SW v237, suite 1630/0)
 - CEO bug PDF 18 (giant square + lines disappearing; nothing loading + dark has no lines; hybrid broken; topo broken/blown out). ROOT CAUSES, all probed: (1) SQUARE = p226 clipped USGS National Map to US_RECTS over NASA Blue Marble assuming USGS is US-only; USGS is GLOBAL z0-8 (Paris/Tokyo/mid-Pacific 200), hi-res NA z9-16. FIX: unclipped USGS world layer (max 8) + hi-res layer boxed [-170,14,-50,72] gated by ImageryLayer minimumTerrainLevel 8, same pyramid = no seam, NASA kept underneath. Measured prod p250 vs p251 build, same camera: topo edge delta 342/313/329 -> 2.0/1.7/5.1; satellite west 53.5 -> 9.6.
 - (2) ENTITY-EVENT LEAK since imagery-fix-p1 ee583bb: setLandFillShow called suspendEvents() with no resume on EVERY setBasemap -> every entity added after a style change never drawn (prod counter 1 then 2 per style change; p251 = 0). FIX: stray suspend removed, landfill + webcam batches balanced with finally, cesium-init 2.5 s watchdog heals any leak.

@@ -25,7 +25,10 @@
 // (c) 2026 Kitsune Global Solutions LLC
 // ============================================================
 const rl = require('./_lib/ratelimit');  // p228: per-IP limit
-const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY || process.env.Stripe_s_key);
+// Made on first use. Made at load, a missing key crashed this file, so the one check that says
+// "secret key missing" could never answer.
+let client = null;
+const stripe = () => client || (client = require('stripe')(process.env.STRIPE_SECRET_KEY || process.env.Stripe_s_key));
 const { supabaseUrl, serviceKey, configReport } = require('./_supabase');
 
 const SITE = process.env.URL || 'https://kgsbdoc.netlify.app';
@@ -46,11 +49,6 @@ const PRICE_ENVS = {
   enterprise_yearly:  'STRIPE_PRICE_ENTERPRISE_YEARLY'
 };
 
-async function safe(label, fn) {
-  try { return await fn(); }
-  catch (e) { return { _error: `${label}: ${e && e.message}` }; }
-}
-
 exports.handler = async (event) => {
   const _rl = rl.check(event, 'launch-selftest', 'auth'); if (_rl) return _rl;
   const key = (event.queryStringParameters || {}).key;
@@ -65,6 +63,14 @@ exports.handler = async (event) => {
   const out = { site: SITE, generated: new Date().toISOString(), blockers: [], warnings: [] };
   const blocker = m => out.blockers.push(m);
   const warn = m => out.warnings.push(m);
+  // A check that could not run is not a check that passed.
+  const safe = async (label, fn) => {
+    try { return await fn(); }
+    catch (e) {
+      blocker(`Could not check ${label}: ${e && e.message}`);
+      return { _error: `${label}: ${e && e.message}` };
+    }
+  };
 
   // ── 0. env presence ───────────────────────────────────────────────────────
   const cfg = configReport();
@@ -82,7 +88,7 @@ exports.handler = async (event) => {
 
   // ── 1. webhook endpoint registration ──────────────────────────────────────
   out.webhook = await safe('webhooks.list', async () => {
-    const eps = await stripe.webhookEndpoints.list({ limit: 100 });
+    const eps = await stripe().webhookEndpoints.list({ limit: 100 });
     const mine = eps.data.filter(e => (e.url || '').includes(WEBHOOK_PATH));
     const r = {
       total_endpoints: eps.data.length,
@@ -117,7 +123,7 @@ exports.handler = async (event) => {
         continue;
       }
       try {
-        const p = await stripe.prices.retrieve(id);
+        const p = await stripe().prices.retrieve(id);
         const recurring = !!p.recurring;
         res[label] = {
           configured: true, id: p.id, active: p.active, type: p.type,
@@ -136,10 +142,11 @@ exports.handler = async (event) => {
 
   // ── 3. promo codes actually exist ─────────────────────────────────────────
   out.promos = await safe('promotion_codes', async () => {
-    const list = await stripe.promotionCodes.list({ limit: 100 });
     const res = {};
     for (const code of PROMOS) {
-      const hit = list.data.find(p => (p.code || '').toUpperCase() === code);
+      // By code, because one page of all codes misses ours once there are more than 100.
+      const list = (await stripe().promotionCodes.list({ code, limit: 100 })).data;
+      const hit = list.find(p => p.active) || list[0];
       res[code] = hit
         ? { exists: true, active: hit.active, percent_off: hit.coupon && hit.coupon.percent_off, times_redeemed: hit.times_redeemed }
         : { exists: false };
@@ -151,7 +158,7 @@ exports.handler = async (event) => {
 
   // ── 4. customer portal configuration ──────────────────────────────────────
   out.portal = await safe('billing_portal', async () => {
-    const cfgs = await stripe.billingPortal.configurations.list({ limit: 10 });
+    const cfgs = await stripe().billingPortal.configurations.list({ limit: 10 });
     const active = cfgs.data.filter(c => c.active);
     if (active.length === 0) {
       blocker('No ACTIVE Stripe Customer Portal configuration — stripe-portal will 500 and users cannot self-cancel. Configure at Stripe → Settings → Billing → Customer portal.');

@@ -11,16 +11,21 @@
   /root/bdoc-qa/redesign_refs_2026-12-10/ awaiting vision-credit refill (Venice 402).
 
 ## LAST 5 SESSION CHANGES (newest first)
-1. 2026-12-14: p254 CONSOLE SKIN V2 live — Astra batch security-audited (zero-net, tokenized),
+1. 2026-12-26: p255 FEED TRUTH on branch claude/project-thread-argufy, not merged (SW v241):
+   js/bdoc-feed-truth.js, dead feeds read UNKNOWN, NWS alert placement and ranking, fires worldwide,
+   adminClient() without WebSocket. 2026-12-27, same branch: watch zones match the whole circle
+   (_lib/zone-weather.js, zone-weather.mjs), push plan from the account, _lib/public-fetch.js SSRF
+   guard. 2026-12-30, same branch: share links carry layers, desktop server runs the site's own
+   functions, scheduled alerts survive failed reads. Details in docs/ledger/HANDOFF_CURRENT.md.
+2. 2026-12-14: p254 CONSOLE SKIN V2 live — Astra batch security-audited (zero-net, tokenized),
    tokens+skin css + opt-in console.js adapter (Source Health card reads #fdHealth text only,
    data-kgs-console guard, destroy() rollback). Ritual v240. Real-app smoke: attached, sheet OK,
    0 errors. suite 1636/0. commit 42f2950.
-2. 2026-12-14: p253 BORDERS DO NOT BLINK — depth-fail ghost material all 4429 lines (terrain-
+3. 2026-12-14: p253 BORDERS DO NOT BLINK — depth-fail ghost material all 4429 lines (terrain-
    burial fix), styles never suppress borders, lift 40m, NaN armor. suite 1633/0.
-3. 2026-12-14: p252 UI bug wave (bm-icon sync+persist, ensureNE race memo, radar painter reset,
+4. 2026-12-14: p252 UI bug wave (bm-icon sync+persist, ensureNE race memo, radar painter reset,
    ctx clamp+z). suite 1629/0.
-4. 2026-12-11: ATLAS indexer polish — hotspots honest (togLy #1).
-5. 2026-12-10: DATA_LICENCES.md source audit; p251 square-gone wave (USGS world layer, leak fix).
+5. 2026-12-11: ATLAS indexer polish — hotspots honest (togLy #1).
 
 ## KNOWN BUGS / TODOS (open, owner-tagged)
 - [CEO] Satellite imagery blur past z16 at some locations — USGS physical cap; Esri key decision PENDING CEO

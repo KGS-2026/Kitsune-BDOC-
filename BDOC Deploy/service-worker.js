@@ -16,7 +16,8 @@
 // (prev) const SW_VERSION = 'bdoc-v237';  // p251: square gone (USGS world z0-8 + NA hi-res, no clip), entity-event leak fixed + watchdog, borders default ON/densified+lifted, hybrid/topo/streets repaired, limb labels; basemap+cesium-init ?v=p251 ((prev) v236)
 // (prev) const SW_VERSION = 'bdoc-v238';  // p252: UI bug wave — style icons single-source sync + persisted basemap boot-restore, ensureNE promise memo (no double borders), radar scrub painter-blind reset, ctx menu top-bar clamp/z; cesium-init+basemap ?v=p252 ((prev) v237)
 // (prev) const SW_VERSION = 'bdoc-v239';  // p253: borders don't blink — NE+county lines gain depth-fail ghost material (buried-by-terrain stretches render faint, not gone; 1.146 drops the ctor option, assignment path), lift 20→40 m, styles never suppress borders layer, borderBoost NaN armor; basemap+cesium-init ?v=p253 ((prev) v238)
-const SW_VERSION = 'bdoc-v240';  // p254: console skin (Astra v2 audited: tokens+skin css + opt-in adapter console.js guarded by data-kgs-console, feed-health reader parses text only) — skin trio ?v=p254 ((prev) v239)
+// (prev) const SW_VERSION = 'bdoc-v240';  // p254: console skin (Astra v2 audited: tokens+skin css + opt-in adapter console.js guarded by data-kgs-console, feed-health reader parses text only) — skin trio ?v=p254 ((prev) v239)
+const SW_VERSION = 'bdoc-v241';  // p255: feed truth — dead feeds read unknown not clear, NWS alerts placed by zone code and ranked, fires sampled worldwide, no double-drawn layers; js/bdoc-feed-truth.js ?v=p255 (new), modules ?v=p255 ((prev) v240)
 
 
 // (prev) const SW_VERSION = 'bdoc-v214';  // p229: bug-hunt wave — imagery layer ownership renamed _bdocBase (map styles work, no more leaking stacks), honest AS OF ages, GPU tier 2 reachable, phones off 4x MSAA, offline strip sees stale/cache-only feeds, offline tier grace at cold start, 2FA hold enforced in every sign-in path, sitrep/news/outage GDELT calls proxy-first, DOC trends fast-empty; js/data.js ?v=p229, js/auth.js ?v=p229, js/cesium-init.js ?v=p229, js/bdoc-basemap.js ?v=p229, modules _version p229
@@ -101,7 +102,7 @@ const STATIC_PRECACHE = [
   // Grid-down core: these MUST be on disk or offline mode cannot start.
   '/css/bdoc-glass.css?v=p75',
   '/js/bdoc-glass-guard.js?v=p75',
-  '/js/bdoc-push.js?v=p181',
+  '/js/bdoc-push.js?v=p255',
   '/js/bdoc-gov-alert.js?v=p181',
   '/js/bdoc-cyber-map.js?v=p213',
   '/js/bdoc-offline-store.js?v=p75',
@@ -112,7 +113,7 @@ const STATIC_PRECACHE = [
   '/js/bdoc-offline-hud.js?v=p158f',
   '/js/bdoc-float.js?v=p186',
   '/js/bdoc-layer-meter.js?v=p226',
-  '/js/bdoc-feed-health.js?v=p227',
+  '/js/bdoc-feed-health.js?v=p255',
   '/js/bdoc-layer-cull.js?v=p206',
   '/js/bdoc-lite.js?v=p216',
   '/css/bdoc.css?v=p243',
@@ -121,7 +122,7 @@ const STATIC_PRECACHE = [
   '/css/bdoc-p159.css?v=p159',
   '/css/bdoc-p159d.css?v=p159d',
   '/css/bdoc-layer-meter.css?v=p206',
-  '/css/bdoc-feed-health.css?v=p227',
+  '/css/bdoc-feed-health.css?v=p255',
   '/css/bdoc-lite.css?v=p216',
   '/js/telemetry.js?v=p59',
   '/js/converters.js?v=p156g',
@@ -160,7 +161,8 @@ const STATIC_PRECACHE = [
   '/css/bdoc-console-skin.css?v=p254',
   '/js/bdoc-console.js?v=p254',
   '/data/borders-ne50m.json?v=p226',
-  '/js/deeplink.js?v=p206c',
+  '/js/bdoc-feed-truth.js?v=p255',
+  '/js/deeplink.js?v=p255',
   // p186: loaded by a <script> tag in index.html but never listed here, so the durable offline cache
   // did not hold them after an update (only the ordinary browser HTTP cache did). tests/release-p186.test.js
   // now fails when a local <script src> or stylesheet in index.html is missing from this list.
@@ -169,18 +171,18 @@ const STATIC_PRECACHE = [
   '/js/a11y.js?v=p119',
   '/js/mesh-globe-layer.js?v=p208',
   '/js/bdoc-plugin-renderer.js?v=p166',
-  '/js/modules/layers-military.js?v=p248',
-  '/js/modules/layers-conflict.js?v=p248',
-  '/js/modules/layers-infra.js?v=p248',
-  '/js/modules/layers-air.js?v=p248',
-  '/js/modules/layers-nuke.js?v=p248',
-  '/js/modules/nuke-sim.js?v=p248',
-  '/js/modules/layers-airfields.js?v=p248',
-  '/js/modules/net-builder.js?v=p248',
-  '/js/modules/mesh-world.js?v=p248',
-  '/js/modules/skybridge.js?v=p248',
-  '/js/modules/milsymbol-loader.js?v=p248',
-  '/js/modules/battle-symbols.js?v=p248',
+  '/js/modules/layers-military.js?v=p255',
+  '/js/modules/layers-conflict.js?v=p255',
+  '/js/modules/layers-infra.js?v=p255',
+  '/js/modules/layers-air.js?v=p255',
+  '/js/modules/layers-nuke.js?v=p255',
+  '/js/modules/nuke-sim.js?v=p255',
+  '/js/modules/layers-airfields.js?v=p255',
+  '/js/modules/net-builder.js?v=p255',
+  '/js/modules/mesh-world.js?v=p255',
+  '/js/modules/skybridge.js?v=p255',
+  '/js/modules/milsymbol-loader.js?v=p255',
+  '/js/modules/battle-symbols.js?v=p255',
   '/assets/fallout-shelters-us.kml?v=p31',
   '/usa_star.svg',
   '/usaf_wings.svg',

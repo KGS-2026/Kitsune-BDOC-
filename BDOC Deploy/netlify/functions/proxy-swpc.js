@@ -24,7 +24,7 @@ exports.handler = async (event) => {
     // Kp index: NEW format (2026) = array of objects [{time_tag, Kp, a_running, station_count}, ...]
     // Legacy format = array of arrays [[time_tag, kp, observed, noaa_scale], ...] w/ header row.
     // Handle both — NOAA changed this without notice (broke prod: kp:null forever).
-    let currentKp = null, gScale = 'G0';
+    let currentKp = null, gScale = null; // p255: null = no reading, not a quiet one
     if (kpRes.status === 'fulfilled' && Array.isArray(kpRes.value) && kpRes.value.length > 1) {
       let vals;
       if (Array.isArray(kpRes.value[0])) {
@@ -47,7 +47,7 @@ exports.handler = async (event) => {
     }
 
     // X-ray flux: [{time_tag, energy, flux}, ...] — use long channel (0.1-0.8nm) for flare class
-    let xrayFlux = null, flareClass = 'A';
+    let xrayFlux = null, flareClass = null;
     if (xrayRes.status === 'fulfilled' && Array.isArray(xrayRes.value) && xrayRes.value.length > 0) {
       const longCh = xrayRes.value.filter(r => r.energy && r.energy.includes('0.8'));
       const latest = longCh.length ? longCh[longCh.length - 1] : xrayRes.value[xrayRes.value.length - 1];
@@ -61,6 +61,10 @@ exports.handler = async (event) => {
       }
     }
 
+    if (currentKp === null && !flareClass) throw new Error('Kp and X-ray feeds both unavailable');
+    // A half answer is worth showing but not worth keeping for 15 minutes.
+    if (currentKp === null || !flareClass) headers['Cache-Control'] = 'public, max-age=60';
+
     return {
       statusCode: 200,
       headers,
@@ -69,7 +73,7 @@ exports.handler = async (event) => {
   } catch (e) {
     return {
       statusCode: 502,
-      headers,
+      headers: { ...headers, 'Cache-Control': 'no-store' },
       body: JSON.stringify({ error: e.message, source: 'NOAA-SWPC' })
     };
   }

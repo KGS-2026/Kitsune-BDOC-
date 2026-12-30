@@ -145,21 +145,34 @@
           var dist = km(z.lat, z.lon, c[1], c[0]);
           if (dist <= z.radKm) {
             var m = f.properties.mag;
-            alertHit(z, 'wz:eq:' + f.id, 'SEISMIC', 'M' + m + ' quake ' + Math.round(dist) + ' km from center', f.properties.place || '', m >= 5.5 ? 'crit' : 'warn', c[1], c[0]);
+            alertHit(z, 'wz:eq:' + z.id + ':' + f.id, 'SEISMIC', 'M' + m + ' quake ' + Math.round(dist) + ' km from center', f.properties.place || '', m >= 5.5 ? 'crit' : 'warn', c[1], c[0]);
           }
         });
       });
     } catch (_) {}
   }
 
+  // The server matches alerts to the whole circle (zone-weather.mjs). If it cannot
+  // answer, ask NWS directly about the centre point, which is better than nothing.
   async function sweepNWS(z) {
+    try {
+      var r = await fetch('/.netlify/functions/zone-weather?lat=' + z.lat.toFixed(4) + '&lon=' + z.lon.toFixed(4) + '&rad=' + Math.round(z.radKm), { signal: AbortSignal.timeout(25000) });
+      var a = r.ok ? await r.json() : null;
+      if (a && Array.isArray(a.features)) {
+        a.features.forEach(function (f) {
+          var sev = (f.severity === 'Extreme' || f.severity === 'Severe') ? 'crit' : 'warn';
+          alertHit(z, 'wz:nws:' + z.id + ':' + (f.key || f.id), 'WEATHER', (f.event || 'Weather alert'), (f.area || '').slice(0, 70), sev, z.lat, z.lon);
+        });
+        return;
+      }
+    } catch (_) {}
     try {
       var d = await fetchJson('https://api.weather.gov/alerts/active?point=' + z.lat.toFixed(4) + ',' + z.lon.toFixed(4));
       if (!d || !Array.isArray(d.features)) return;
       d.features.forEach(function (f) {
         var p = f.properties || {};
         var sev = (p.severity === 'Extreme' || p.severity === 'Severe') ? 'crit' : 'warn';
-        alertHit(z, 'wz:nws:' + f.id, 'WEATHER', (p.event || 'Weather alert'), (p.areaDesc || '').slice(0, 70), sev, z.lat, z.lon);
+        alertHit(z, 'wz:nws:' + z.id + ':' + f.id, 'WEATHER', (p.event || 'Weather alert'), (p.areaDesc || '').slice(0, 70), sev, z.lat, z.lon);
       });
     } catch (_) {}
   }
@@ -226,7 +239,7 @@
           WZ.zones.forEach(function (z) {
             if (km(z.lat, z.lon, ela, elo) <= z.radKm) {
               var title = (e.label && e.label.text && e.label.text.getValue ? e.label.text.getValue(now) : e.name) || 'kinetic event';
-              alertHit(z, 'wz:kin:' + e.id, 'KINETIC', String(title).slice(0, 70), '', 'crit', ela, elo);
+              alertHit(z, 'wz:kin:' + z.id + ':' + e.id, 'KINETIC', String(title).slice(0, 70), '', 'crit', ela, elo);
             }
           });
         } catch (_) {}
@@ -246,12 +259,20 @@
           var ela = Cesium.Math.toDegrees(carto.latitude), elo = Cesium.Math.toDegrees(carto.longitude);
           WZ.zones.forEach(function (z) {
             if (km(z.lat, z.lon, ela, elo) <= z.radKm) {
-              alertHit(z, 'wz:out:' + id + ':' + (a.firstSeen || ''), 'OUTAGE', (a.name || id) + ' infrastructure outage', (a.count || 0) + ' reports/1h', 'crit', ela, elo);
+              alertHit(z, 'wz:out:' + z.id + ':' + id + ':' + (a.firstSeen || ''), 'OUTAGE', (a.name || id) + ' infrastructure outage', (a.count || 0) + ' reports/1h', 'crit', ela, elo);
             }
           });
         } catch (_) {}
       });
     } catch (_) {}
+  }
+
+  // Where NWS answers: same boxes as isUS in netlify/functions/_lib/zone-alerts.js.
+  function isUS(z) {
+    return (z.lat > 15 && z.lat < 72 && z.lon >= -180 && z.lon < -60) ||
+      (z.lat > 50 && z.lat < 54 && z.lon > 170) ||
+      (z.lat > 12 && z.lat < 21 && z.lon > 143 && z.lon < 147) ||
+      (z.lat > -15.5 && z.lat < -10 && z.lon > -172 && z.lon < -167);
   }
 
   async function poll() {
@@ -261,8 +282,7 @@
     await sweepQuakes();
     for (var i = 0; i < WZ.zones.length; i++) {
       var z = WZ.zones[i];
-      // NWS only useful for CONUS/AK/HI/territories — cheap check, still harmless elsewhere (404s silently)
-      if (z.lat > 15 && z.lat < 72 && z.lon > -180 && z.lon < -60) await sweepNWS(z);
+      if (isUS(z)) await sweepNWS(z);
       await sweepFires(z);
     }
   }

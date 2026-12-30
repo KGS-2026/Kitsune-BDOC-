@@ -415,11 +415,12 @@
 
   // ── air quality ───────────────────────────────────────────────────────────
   var aqi = {
-    ents: [], timer: null,
+    ents: [], timer: null, gen: 0,  // gen: destroy() retires a load still in flight
     async load() {
       var V = viewer(), Cs = C();
       if (!V) return;
       this.destroy();
+      var gen = this.gen;
       var r = V.camera.computeViewRectangle(V.scene.globe.ellipsoid);
       var box = r ? [Cs.Math.toDegrees(r.west), Cs.Math.toDegrees(r.south), Cs.Math.toDegrees(r.east), Cs.Math.toDegrees(r.north)] : [-125, 24, -66, 50];
       if (box[2] < box[0] || box[2] - box[0] > 70) box = [-125, 24, -66, 50];   // AirNow is North America: default to the lower 48
@@ -429,6 +430,7 @@
         toast('var(--yl)', e.status === 503 ? 'Air quality: waiting for the AirNow key (AIRNOW_API_KEY) in Netlify' : e.status === 401 || e.status === 402 ? 'Air quality needs the Operator plan' : 'Air quality: AirNow unavailable');
         return;
       }
+      if (this.gen !== gen) return;
       for (var i = 0; i < d.rows.length; i++) {
         var s = d.rows[i], col = aqiColor(s[2]);
         var per = Object.keys(s[7] || {}).map(function (k) { return esc(k) + ' ' + s[7][k]; }).join(' · ');
@@ -447,6 +449,7 @@
       this.timer = setTimeout(function () { if (W.layers && W.layers.airquality) self.load(); }, 20 * 60e3);
     },
     destroy() {
+      this.gen++;
       if (this.timer) { clearTimeout(this.timer); this.timer = null; }
       var V = viewer();
       this.ents.forEach(function (e) { try { V.entities.remove(e); } catch (_) { } });
