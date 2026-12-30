@@ -431,7 +431,7 @@ test('p165: no script replaces BDOC.DeepLink, so restore() survives for alert ta
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   assert.doesNotMatch(html, /BDOC\.DeepLink\s*=\s*\{/, 'index.html must add to BDOC.DeepLink, not replace it');
   assert.match(fs.readFileSync(path.join(ROOT, 'js', 'deeplink.js'), 'utf8'), /restore: restore/);
-  assert.match(CLIENT_SRC, /BDOC\.DeepLink\.restore\(\)/);
+  assert.match(CLIENT_SRC, /BDOC\.DeepLink\.restore\(true\)/);
 });
 
 // ── p255: who gets which plan, lost signups, and where the server will POST ─

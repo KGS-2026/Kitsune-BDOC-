@@ -24,6 +24,7 @@ const USGS = 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.
 const UA = 'KitsuneGlobal/BDOC (kgsbdoc.netlify.app)';
 // Scheduled functions stop at 30 s. Stop starting new work well before that.
 const BUDGET_MS = 22000;
+const NEXT = 'next_zone';  // where the next run starts, when this one ran out of time
 
 async function getJson(url, ms) {
   const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/geo+json, application/json' }, signal: AbortSignal.timeout(ms) });
@@ -77,8 +78,10 @@ export async function run({ now = Date.now(), site = process.env.URL || 'https:/
 
   const opts = (sev) => ({ TTL: 3600, urgency: sev === 'critical' ? 'high' : 'normal' });
 
-  for (const d of devices) {
-    if (clock() - t0 > BUDGET_MS) { out.outOfTime = true; break; }
+  let from = null, next = null;
+  try { from = await st.get(NEXT, { type: 'json', consistency: 'strong' }); } catch (_) {}
+  for (const d of lib.startFrom(devices, x => x.k, from)) {
+    if (clock() - t0 > BUDGET_MS) { out.outOfTime = true; next = d.k; break; }
     out.zones += d.zones.length;
 
     const events = lib.quakeEvents(d.zones, d.prefs, quakes, now);
@@ -88,8 +91,9 @@ export async function run({ now = Date.now(), site = process.env.URL || 'https:/
     }
 
     const seenKey = 'seen_' + d.k;
-    let seen = {};
-    try { seen = (await st.get(seenKey, { type: 'json', consistency: 'strong' })) || {}; } catch (_) {}
+    // Not knowing what was sent is not the same as nothing sent: wait for the next run.
+    let seen;
+    try { seen = (await st.get(seenKey, { type: 'json', consistency: 'strong' })) || {}; } catch (_) { out.unread = (out.unread || 0) + 1; continue; }
     seen = lib.pruneSeen(seen, now);
     const before = JSON.stringify(seen);
     const msgs = lib.selectToSend(events, seen, now);
@@ -118,6 +122,7 @@ export async function run({ now = Date.now(), site = process.env.URL || 'https:/
       try { await st.setJSON(seenKey, seen); } catch (_) {}
     }
   }
+  if (next !== (from || null)) { try { await st.setJSON(NEXT, next); } catch (_) {} }
   return out;
 }
 

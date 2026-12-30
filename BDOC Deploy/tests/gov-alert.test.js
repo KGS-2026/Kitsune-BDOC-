@@ -297,6 +297,40 @@ test('tick: never pages for an old alert, prunes a dead device, skips without a 
   assert.equal((await m2.tick.run({ now: DURING, fetchImpl: femaStub({ recent: wrap(NPT) }).fetchImpl })).skipped, 'VAPID_PRIVATE_KEY missing');
 });
 
+test('p255: a device whose push failed, or was not reached in time, still gets the alert, and nobody gets it twice', async (t) => {
+  const k = vapid();
+  const ep = (n) => 'https://fcm.googleapis.com/fcm/send/' + n;
+  const store = fakeStore({ a: device(ep('a'), k.pub), b: device(ep('b'), k.pub), c: device(ep('c'), k.pub), d: device(ep('d'), k.pub) });
+  let down = true;
+  const webpush = fakeWebpush((e) => e === ep('b') && down ? 503 : e === ep('d') ? 400 : 0);
+  const m = await loadTick(t, { env: { VAPID_PRIVATE_KEY: k.priv }, store, webpush });
+  const fetchImpl = femaStub({ recent: wrap(NPT) }).fetchImpl;
+
+  let calls = 0;                                    // time runs out before the third device
+  const first = await m.tick.run({ now: DURING, fetchImpl, clock: () => ++calls > 3 ? 23000 : 0 });
+  assert.equal(first.outOfTime, true);
+  assert.deepEqual(webpush.sent.map(s => s.endpoint), [ep('a')]);
+  down = false;
+  await m.tick.run({ now: DURING + 60e3, fetchImpl });
+  assert.deepEqual(webpush.sent.map(s => s.endpoint).sort(), [ep('a'), ep('b'), ep('c')]);
+  const third = await m.tick.run({ now: DURING + 120e3, fetchImpl });
+  assert.equal(third.fresh, 0, 'a refusal (400) is not tried again every minute');
+  assert.equal(webpush.sent.length, 3);
+});
+
+test('p255: when the list of sent alerts cannot be read, nothing is sent and the list is kept', async (t) => {
+  const k = vapid();
+  const store = fakeStore({ a: device('https://fcm.googleapis.com/fcm/send/a', k.pub) });
+  const m = await loadTick(t, { env: { VAPID_PRIVATE_KEY: k.priv }, store });
+  const fetchImpl = femaStub({ recent: wrap(NPT) }).fetchImpl;
+  await m.tick.run({ now: DURING, fetchImpl });
+  const before = store.m.get('gov_alert_seen'), get = store.get;
+  store.get = async (key, o) => { if (key === 'gov_alert_seen') throw new Error('blobs down'); return get(key, o); };
+  assert.equal((await m.tick.run({ now: DURING + 60e3, fetchImpl })).skipped, 'sent list not readable');
+  assert.equal(m.webpush.sent.length, 1);
+  assert.equal(store.m.get('gov_alert_seen'), before);
+});
+
 test('the page loads the banner script and the service worker precaches it', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(ROOT, 'service-worker.js'), 'utf8');

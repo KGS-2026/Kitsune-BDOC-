@@ -102,7 +102,7 @@ const STATIC_PRECACHE = [
   // Grid-down core: these MUST be on disk or offline mode cannot start.
   '/css/bdoc-glass.css?v=p75',
   '/js/bdoc-glass-guard.js?v=p75',
-  '/js/bdoc-push.js?v=p181',
+  '/js/bdoc-push.js?v=p255',
   '/js/bdoc-gov-alert.js?v=p181',
   '/js/bdoc-cyber-map.js?v=p213',
   '/js/bdoc-offline-store.js?v=p75',
@@ -162,7 +162,7 @@ const STATIC_PRECACHE = [
   '/js/bdoc-console.js?v=p254',
   '/data/borders-ne50m.json?v=p226',
   '/js/bdoc-feed-truth.js?v=p255',
-  '/js/deeplink.js?v=p206c',
+  '/js/deeplink.js?v=p255',
   // p186: loaded by a <script> tag in index.html but never listed here, so the durable offline cache
   // did not hold them after an update (only the ordinary browser HTTP cache did). tests/release-p186.test.js
   // now fails when a local <script src> or stylesheet in index.html is missing from this list.

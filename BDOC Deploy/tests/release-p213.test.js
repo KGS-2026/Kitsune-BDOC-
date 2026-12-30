@@ -453,3 +453,14 @@ test('versions: SW bdoc-v202 (v201 kept as prev), modules stay p212, pill and ch
   const entry = HTML.slice(start, HTML.indexOf(']}', start));
   assert.ok(!entry.includes('\\'), 'changelog entry has a backslash');
 });
+
+test('p255: a failed read of the store never replaces the kept stories with the last 15 minutes', async () => {
+  const m = await loadMjs('gdelt-gkg-tick.mjs');
+  for (const bad of ['pool', 'cyber']) {
+    const writes = [];
+    const store = { async get(k) { if (k === bad) throw new Error('blobs down'); return null; }, async setJSON(k) { writes.push(k); } };
+    const r = await m.tick({ store, healthStore: null, fetchImpl: async () => ({ status: 404 }), now: NOW });
+    assert.match(r.skipped, /store not readable/);
+    assert.deepEqual(writes, [], bad);
+  }
+});

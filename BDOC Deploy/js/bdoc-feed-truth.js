@@ -40,7 +40,7 @@
     PZ: ['Pacific coast', 40.0, -126.0], PK: ['Alaska waters', 57.0, -155.0], PH: ['Hawaii waters', 21.0, -157.5],
     LS: ['Lake Superior', 47.5, -88.0], LM: ['Lake Michigan', 43.8, -87.0], LH: ['Lake Huron', 44.8, -82.5],
     LC: ['Lake St. Clair', 42.45, -82.7], LE: ['Lake Erie', 42.2, -81.2], LO: ['Lake Ontario', 43.6, -77.8],
-    SL: ['St. Lawrence River', 44.8, -75.3]
+    SL: ['St. Lawrence River', 44.8, -75.3], PM: ['Marianas waters', 14.0, 145.2], PS: ['American Samoa waters', -14.3, -170.4]
   };
   // Longest first, so "West Virginia" is tried before "Virginia".
   var BY_NAME = Object.keys(STATES).sort(function (a, b) { return STATES[b][0].length - STATES[a][0].length; });

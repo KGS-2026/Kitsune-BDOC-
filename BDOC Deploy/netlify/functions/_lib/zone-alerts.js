@@ -250,7 +250,15 @@ function payloadOf(e, now) {
   });
 }
 
+// A run that ran out of time starts the next one where it stopped. Starting at the top every time
+// meant the people at the end of a long list were never reached.
+function startFrom(list, keyOf, key) {
+  const i = key ? list.findIndex(x => keyOf(x) === key) : -1;
+  return i > 0 ? list.slice(i).concat(list.slice(0, i)) : list;
+}
+
 module.exports = {
+  startFrom,
   MAX_ZONES, MAX_PER_TICK, QUAKE_MAX_AGE_MS, FIRE_COOLDOWN_MS,
   cleanZones, cleanPrefs, km, bbox, isUS, flyUrl,
   quakeEvents, nwsKey, nwsLive, nwsWanted, nwsEvents, fireEvent, pruneSeen, selectToSend, payloadOf

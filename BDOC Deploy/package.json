@@ -40,7 +40,7 @@
       "output": "dist-electron"
     },
     "files": [
-      "index.html",
+      "*.html",
       "manifest.json",
       "service-worker.js",
       "robots.txt",
@@ -48,6 +48,8 @@
       "css/**",
       "js/**",
       "assets/**",
+      "data/**",
+      "*.png",
       "*.json",
       "*.svg",
       "*.kml",

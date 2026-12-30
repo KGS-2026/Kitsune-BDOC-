@@ -162,7 +162,7 @@ test('eu-feeds.js declares no top-level name that index.html or another script a
 
 test('desktop app, sources page and versions keep up', () => {
   const srv = fs.readFileSync(path.join(ROOT, 'electron', 'server.js'), 'utf8');
-  assert.ok(/for \(const fn of \[[^\]]*'proxy-eu'[^\]]*\]\)/.test(srv));
+  assert.ok(/const PLAN_FNS = \[[^\]]*'proxy-eu'[^\]]*\]/.test(srv));
   assert.ok(srv.indexOf("'proxy-eu'") < srv.indexOf("app.all('/.netlify/functions/*'"));
   const s = fs.readFileSync(path.join(ROOT, 'sources.html'), 'utf8');
   assert.match(s, /meteoalarm\.org[\s\S]{0,300}CC BY 4\.0/);

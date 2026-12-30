@@ -328,6 +328,29 @@ test('a temporary push failure is retried on the next run instead of lost', asyn
   assert.equal(second.sent, 1);
 });
 
+test('p255: a failed read of what was sent does not send it again', async (t) => {
+  const k = newKey();
+  const store = fakeStore({ a: device('https://fcm.googleapis.com/fcm/send/a', k.pub, [HOME], SERIOUS) });
+  const m = await load(t, { env: { VAPID_PRIVATE_KEY: k.priv }, store, net: feeds({ quakes: [quake('q', 5, 34.05, -118.24, 5)] }) });
+  assert.equal((await m.tick.run({ now: NOW })).sent, 1);
+  const get = store.get;
+  store.get = async (key, o) => { if (key === 'seen_a') throw new Error('blobs down'); return get.call(store, key, o); };
+  const out = await m.tick.run({ now: NOW + 300000 });
+  assert.deepEqual([out.sent, out.unread], [0, 1]);
+});
+
+test('p255: a run that ran out of time is continued by the next one, not started over', async (t) => {
+  const k = newKey();
+  const ep = (n) => 'https://fcm.googleapis.com/fcm/send/' + n;
+  const store = fakeStore({ a: device(ep('a'), k.pub, [HOME], SERIOUS), b: device(ep('b'), k.pub, [HOME], SERIOUS) });
+  const m = await load(t, { env: { VAPID_PRIVATE_KEY: k.priv }, store, net: feeds({ quakes: [quake('q', 5, 34.05, -118.24, 5)] }) });
+  const oneDevice = () => { let n = 0; return () => ++n > 2 ? 23000 : 0; };
+  assert.equal((await m.tick.run({ now: NOW, clock: oneDevice() })).outOfTime, true);
+  assert.equal(store.json('next_zone'), 'b');
+  await m.tick.run({ now: NOW + 300000, clock: oneDevice() });
+  assert.deepEqual(m.webpush.sent.map(s => s.endpoint), [ep('a'), ep('b')]);
+});
+
 test('a broken feed costs that feed only', async (t) => {
   const k = newKey();
   const store = fakeStore({ a: device('https://fcm.googleapis.com/fcm/send/a', k.pub, [HOME], SERIOUS) });

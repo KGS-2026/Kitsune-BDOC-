@@ -24,6 +24,7 @@ const USGS = 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.
 const ADSB_SQK = 'https://api.adsb.lol/v2/sqk/';
 const UA = 'KitsuneGlobal/BDOC (kgsbdoc.netlify.app)';
 const BUDGET_MS = 22000;
+const NEXT = 'next_radius';  // where the next run starts, when this one ran out of time
 const PENDING_KEEP_MS = 48 * 3600 * 1000;
 
 async function getJson(fetch, url, ms) {
@@ -51,7 +52,8 @@ async function run(deps) {
 
   const subsList = [];
   for (const id of await io.readIndex(st)) {
-    const rec = await io.getRec(st, id);
+    let rec;
+    try { rec = await io.mustRec(st, id); } catch (_) { out.unread = (out.unread || 0) + 1; continue; }
     if (!rec) { await io.indexRemove(st, id); continue; }
     const eff = subs.effective(rec, now);
     if (!eff.channels.length) {
@@ -101,8 +103,10 @@ async function run(deps) {
   const ioDeps = { env: deps.env, site: deps.site, fetch, lookup: deps.lookup };
   const today = new Date(now).toISOString().slice(0, 10);
 
-  for (const { rec, eff } of subsList) {
-    if (clock() - t0 > BUDGET_MS) { out.outOfTime = true; break; }
+  const from = await st.get(NEXT, { type: 'json', consistency: 'strong' }).catch(() => null);
+  let next = null;
+  for (const { rec, eff } of zl.startFrom(subsList, s => s.rec.id, from)) {
+    if (clock() - t0 > BUDGET_MS) { out.outOfTime = true; next = rec.id; break; }
     const { zones, prefs } = eff;
     out.routes += eff.channels.length;
 
@@ -118,8 +122,9 @@ async function run(deps) {
     if (!events.length) continue;
 
     const seenKey = 'seen_' + rec.id;
-    let seen = {};
-    try { seen = (await st.get(seenKey, { type: 'json', consistency: 'strong' })) || {}; } catch (_) {}
+    // Not knowing what was sent is not the same as nothing sent: wait for the next run.
+    let seen;
+    try { seen = (await io.read(st, seenKey)) || {}; } catch (_) { out.unread = (out.unread || 0) + 1; continue; }
     seen = zl.pruneSeen(seen, now);
     const msgs = zl.selectToSend(events, seen, now);
 
@@ -168,8 +173,10 @@ async function run(deps) {
         try { await io.putRec(st, Object.assign({}, fresh, { channels: merged })); } catch (_) {}
       }
     }
-    try { await st.setJSON(seenKey, seen); } catch (_) {}
+    // Losing this write sends the same texts again in 5 minutes, so it gets a second try.
+    try { await st.setJSON(seenKey, seen); } catch (_) { try { await st.setJSON(seenKey, seen); } catch (_) {} }
   }
+  if (next !== from) { try { await st.setJSON(NEXT, next); } catch (_) {} }
   return out;
 }
 

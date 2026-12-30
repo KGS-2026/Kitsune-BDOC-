@@ -21,7 +21,11 @@ if (fs.existsSync(envPath)) {
   });
 }
 
-const LOCAL_PORT = 9080;
+// One copy at a time. A second one found the port taken and shared the first one's server and files.
+const firstCopy = app.requestSingleInstanceLock();
+if (!firstCopy) app.quit();
+
+let LOCAL_PORT = 9080; // moves up if another program already has it, see startLocalServer
 // P154 (Travon bug #22 "update for the downloadable app"): the desktop build served a
 // frozen copy of index.html from inside the installer, so it never saw a single fix
 // after the day it was built. Now: if the live site answers within 4 s, load IT
@@ -47,16 +51,22 @@ let tray = null;
 let localServer = null;
 
 // ── Start local API proxy server ─────────────────────────────────────────────
-function startLocalServer() {
+// Resolves once it is listening. If another program holds the port, the window must not load that
+// program's pages, so the next free port is used.
+function startLocalServer(triesLeft = 10) {
   const { createServer } = require('./server');
-  localServer = createServer();
-  localServer.listen(LOCAL_PORT, '127.0.0.1', () => {
-    console.log(`[BDOC] Local API server running on http://localhost:${LOCAL_PORT}`);
-  });
-  localServer.on('error', err => {
-    if (err.code === 'EADDRINUSE') {
-      console.warn(`[BDOC] Port ${LOCAL_PORT} in use — server already running`);
-    }
+  localServer = createServer({ unlocked: isUnlocked });
+  return new Promise((resolve, reject) => {
+    localServer.once('error', err => {
+      if (err.code !== 'EADDRINUSE' || triesLeft <= 1) return reject(err);
+      console.warn(`[BDOC] Port ${LOCAL_PORT} is used by another program, trying ${LOCAL_PORT + 1}`);
+      LOCAL_PORT++;
+      startLocalServer(triesLeft - 1).then(resolve, reject);
+    });
+    localServer.listen(LOCAL_PORT, '127.0.0.1', () => {
+      console.log(`[BDOC] Local API server running on http://localhost:${LOCAL_PORT}`);
+      resolve();
+    });
   });
 }
 
@@ -98,12 +108,12 @@ function offlineUrl() {
 // ── Tools and offline AI ─────────────────────────────────────────────────────
 // A separate window, never the main one. The main window shows feed text and in live mode a
 // whole remote site, so a script injected there must not be able to reach laptop tools.
-const TOOLS_URL = `http://localhost:${LOCAL_PORT}/electron/tools.html`;
+const toolsUrl = () => `http://localhost:${LOCAL_PORT}/electron/tools.html`;
 let toolsWin = null;
 
 function toolsOnly(fn) {
   return (e, ...args) => {
-    if (e.senderFrame.url.split('#')[0] !== TOOLS_URL) throw new Error('not allowed');
+    if (e.senderFrame.url.split('#')[0] !== toolsUrl()) throw new Error('not allowed');
     return fn(...args);
   };
 }
@@ -118,14 +128,19 @@ function openTools() {
     webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'tools-preload.js') }
   });
   toolsWin.setMenu(null);
-  toolsWin.loadURL(TOOLS_URL);
+  toolsWin.loadURL(toolsUrl());
   toolsWin.on('closed', () => { toolsWin = null; });
 }
 
 function setMode(mode) {
   runMode = mode;
+  if (!mainWindow) return; // macOS keeps the app running with its window closed
   mainWindow.setTitle(mode === 'live' ? 'KGS BDOC — LIVE (auto-updating)' : 'KGS BDOC — OFFLINE (bundled build)');
   mainWindow.loadURL(mode === 'live' ? LIVE_URL : offlineUrl());
+}
+
+function switchMode(mode) {
+  if (mainWindow) setMode(mode); else createWindow(mode);
 }
 
 // ── Grid-down tripwire ───────────────────────────────────────────────────────
@@ -236,8 +251,10 @@ function startTripwire() {
 }
 
 // ── Create main window ────────────────────────────────────────────────────────
-async function createWindow() {
-  if (process.env.BDOC_FORCE_OFFLINE !== '1' && await liveReachable()) runMode = 'live';
+async function createWindow(mode) {
+  if (process.env.BDOC_FORCE_OFFLINE === '1') runMode = 'offline';
+  else runMode = mode || (await liveReachable() ? 'live' : 'offline');
+  if (mainWindow) return;
   const { width, height } = require('electron').screen.getPrimaryDisplay().workAreaSize;
   mainWindow = new BrowserWindow({
     width: Math.min(1920, width),
@@ -289,6 +306,11 @@ async function createWindow() {
     mainWindow.focus();
   });
 
+  // The page sets its own title, which hid whether this is the live site or the offline build.
+  mainWindow.on('page-title-updated', (e) => e.preventDefault());
+  // Windows signing out, restarting or shutting down. before-quit does not run then, so the next
+  // start reported a power loss that never happened.
+  mainWindow.on('session-end', () => { cleanExit = true; beat(); });
   mainWindow.on('closed', () => { mainWindow = null; });
 }
 
@@ -301,8 +323,8 @@ function buildMenu() {
         { label: 'Check for Desktop Update…', click: () => shell.openExternal(RELEASES_URL) },
         { label: 'Running Mode', click: () => dialog.showMessageBox({ title: 'BDOC mode', message: runMode === 'live' ? 'LIVE — loading kgsbdoc.netlify.app. Web fixes arrive automatically.' : 'OFFLINE — bundled build ' + app.getVersion() + '. Reconnect and restart to load the live version.', type: 'info' }) },
         ...(isUnlocked() ? [{ label: 'Tools and Offline AI', accelerator: 'CmdOrCtrl+Shift+T', click: openTools }] : []),
-        { label: 'Switch to Offline Mode', click: () => setMode('offline') },
-        { label: 'Switch to Live Mode', click: () => setMode('live') },
+        { label: 'Switch to Offline Mode', click: () => switchMode('offline') },
+        { label: 'Switch to Live Mode', click: () => switchMode('live') },
         { label: 'About KGS BDOC', click: () => dialog.showMessageBox({ title: 'KGS BDOC', message: 'KGS BDOC v' + app.getVersion() + '\nKitsune Global Solutions LLC\nOffline tactical intelligence platform', type: 'info' }) },
         { type: 'separator' },
         { label: 'Clear Cache & Reload', accelerator: 'CmdOrCtrl+Shift+R', click: () => {
@@ -402,13 +424,18 @@ ipcMain.handle('open-external', async (_e, url) => {
 });
 
 // ── Electron lifecycle ────────────────────────────────────────────────────────
-app.whenReady().then(() => {
-  startLocalServer();
-  setTimeout(() => {
-    buildMenu();
-    createWindow().then(startTripwire);
-    if (process.env.BDOC_OPEN_TOOLS === '1' && isUnlocked()) openTools();
-  }, 800); // Give server time to start
+app.whenReady().then(async () => {
+  if (!firstCopy) return;
+  try { await startLocalServer(); } catch (e) { console.warn('[BDOC] Local API server did not start:', e.message); }
+  buildMenu();
+  createWindow().then(startTripwire);
+  if (process.env.BDOC_OPEN_TOOLS === '1' && isUnlocked()) openTools();
+});
+
+app.on('second-instance', () => {
+  if (!mainWindow) { createWindow(); return; }
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.focus();
 });
 
 app.on('window-all-closed', () => {
@@ -423,6 +450,7 @@ app.on('activate', () => {
 });
 
 app.on('before-quit', () => {
+  if (!firstCopy) return; // the heartbeat file belongs to the copy that is running
   cleanExit = true;
   beat();
   if (localServer) localServer.close();
@@ -431,7 +459,10 @@ app.on('before-quit', () => {
 // Security: prevent navigation to external URLs
 app.on('web-contents-created', (_, contents) => {
   contents.on('will-navigate', (event, url) => {
-    if (url.startsWith(`http://localhost:${LOCAL_PORT}`) || url.startsWith(LIVE_URL)) return;
+    // Whole origins, not the start of the text: http://localhost:9080@other.site begins the same.
+    let origin = '';
+    try { origin = new URL(url).origin; } catch (_) { /* not navigable */ }
+    if (origin === `http://localhost:${LOCAL_PORT}` || origin === new URL(LIVE_URL).origin) return;
     // Sign-in and billing leave the app and come back. The old filter blocked both, so
     // Google sign-in, Subscribe and the billing portal silently did nothing here.
     let host = '';

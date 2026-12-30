@@ -133,6 +133,12 @@
     }
     window.__BDOC_DEEPLINK = location.search || sessionStorage.getItem('__bdoc_deeplink') || '';
   }catch(e){ window.__BDOC_DEEPLINK = location.search || ''; }
+  // The view in the hash is newer than ?fly= / ?layers= in the same link (js/deeplink.js writes it
+  // as the map moves). Noted now, because that file fills the hash in on every load.
+  window.__BDOC_HASHVIEW = /[#&]v=1&c=/.test(location.hash);
+  // The page reloads itself once when a new service worker takes over, which includes everyone's
+  // first visit. That is not the person pressing reload, so the view they opened is kept.
+  try{ window.__BDOC_SELF_RELOAD = sessionStorage.getItem('__bdoc_self_reload') === '1'; sessionStorage.removeItem('__bdoc_self_reload'); }catch(e){}
 })();
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
@@ -154,7 +160,7 @@ if('serviceWorker' in navigator){
     // P156d (field audit S3): NOT while battle markers exist — they live only in this
     // tab's memory, so a silent reload wiped a drawn plan. Offer the update instead.
     let _bdocReloaded=false;
-    const _bdocDoReload=()=>{if(_bdocReloaded)return;_bdocReloaded=true;window.location.reload();};
+    const _bdocDoReload=()=>{if(_bdocReloaded)return;_bdocReloaded=true;try{sessionStorage.setItem('__bdoc_self_reload','1')}catch(_){}window.location.reload();};
     navigator.serviceWorker.addEventListener('controllerchange',()=>{
       if(_bdocReloaded)return;
       const unsaved=(window.battleEntities&&window.battleEntities.length)||0;
@@ -3321,7 +3327,8 @@ const _BDOC_CHANGELOG=[
     'The USGS tsunami flag on a quake is no longer worded as an issued warning',
     'Switching a layer off and on quickly no longer draws it twice',
     'Watch zones hear about weather alerts anywhere in the circle, not only at its center, on screen, by push, and by Telegram, email or text. Guam, the Northern Marianas and American Samoa now work',
-    'One missed poll no longer clears every aircraft, the FEEDS number in the header counts sources that really answered, and your units choice is remembered'
+    'One missed poll no longer clears every aircraft, the FEEDS number in the header counts sources that really answered, and your units choice is remembered',
+    'Share links now carry the layers that are on, open for subscribers without the upgrade page, and work when pasted into an open tab'
   ]},
   {ver:'p254 (2026-12-14) — CONSOLE SKIN V2',items:[
     'New console skin over the existing chrome: sharpened hairline panels, unified mono type, calm dark command-console palette (securities-audited, offline-capable, zero new third-party code)',
@@ -3929,7 +3936,7 @@ const layers={forcetrack:false,air:false,eq:false,fire:false,conf:false,warlive:
 // bookmark) still turns its layers on. Last session's layers come back from the "Restore last
 // layers" button at the top of the layer list (js/bdoc-layer-meter.js).
 window._bdocCleanStart=true;
-window.bdocIsReload=function(){try{const n=performance.getEntriesByType('navigation')[0];if(n)return n.type==='reload'||n.type==='back_forward';const t=performance.navigation&&performance.navigation.type;return t===1||t===2}catch(_){return false}};
+window.bdocIsReload=function(){if(typeof __BDOC_SELF_RELOAD!=='undefined'&&__BDOC_SELF_RELOAD)return false;try{const n=performance.getEntriesByType('navigation')[0];if(n)return n.type==='reload'||n.type==='back_forward';const t=performance.navigation&&performance.navigation.type;return t===1||t===2}catch(_){return false}};
 let eqEnts=[],fireEnts=[],confEnts=[],warliveEnts=[],airEnts=[],milEnts=[],cableEnts=[],satEnts=[],territoryEnts=[],imintEnts=[],newsEnts=[],headlineEnts=[],spwxEnts=[],meshEnts=new Set(),communityEnts=[],floodEnts=[],tsunamiEnts=[],volcanoEnts=[],nucRangeEnts=[],allianceEnts=[],powerplantEnts=[],gridinfraEnts=[],substationEnts=[],pipelineEnts=[],metarEnts=[],dartEnts=[],fireperimEnts=[],spcEnts=[],radEnts=[],ucdpEnts=[],oilgasEnts=[],sanctionEnts=[],embassyEnts=[],wiresharkEnts=[],vegEnts=[],darkshipEnts=[],iocEnts=[],falloutEnts=[];
 // XSS sanitizer — escapes HTML in any API-sourced string before injection into innerHTML/description
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
@@ -14293,7 +14300,7 @@ WiresharkBridge.connect = async function() {
 <script defer src="js/bdoc-basemap.js?v=p253"></script>
 <script defer src="js/cesium-init.js?v=p253"></script>
 <script defer src="js/bdoc-console.js?v=p254"></script>
-<script defer src="js/deeplink.js?v=p206c"></script>
+<script defer src="js/deeplink.js?v=p255"></script>
 <!-- P119: Section 508 / WCAG 2.1 AA remediation pass. Runtime-labels the 40+ layer
      switches, panels, buttons and the live intel feed; adds h1, skip link, focus
      rings and keyboard operation. Loaded last so it sees the fully built DOM. -->
@@ -14632,6 +14639,7 @@ window.spotifyLogin=spotifyLogin;window.spotifyLogout=spotifyLogout;window.spLoa
 (function _bdocDeepLink(){
   // Use the early snapshot — live location.search is wiped by auth.init replaceState.
   const qs=new URLSearchParams(window.__BDOC_DEEPLINK||location.search);
+  if(window.__BDOC_HASHVIEW){qs.delete('fly');qs.delete('layers')}
   if(!qs.has('layers')&&!qs.has('view')&&!qs.has('fly'))return;
   let tries=0;
   const run=()=>{
@@ -14642,11 +14650,7 @@ window.spotifyLogin=spotifyLogin;window.spotifyLogout=spotifyLogout;window.spLoa
       // 1) layers
       // p206c: a reload keeps the camera but not the layers written into the address bar (clean start).
       const layerList=(window.bdocIsReload&&bdocIsReload())?[]:(qs.get('layers')||'').split(',').map(s=>s.trim()).filter(Boolean);
-      layerList.forEach(name=>{
-        const el=[...document.querySelectorAll('[data-layer]')].find(e=>e.dataset.layer===name);
-        if(el){ const on=el.classList.contains('on'); if(!on){try{togLy(el)}catch(e){console.warn('[deeplink layer]',name,e)}} }
-        else console.warn('[deeplink] unknown layer:',name);
-      });
+      if(window.BDOC&&BDOC.DeepLink&&BDOC.DeepLink.applyLayers)BDOC.DeepLink.applyLayers(layerList); // waits for the plan before paid layers
       // 2) view / panel
       const view=(qs.get('view')||'').toLowerCase();
       if(view==='battle'&&typeof enterBattleMode==='function')enterBattleMode();
@@ -14654,8 +14658,8 @@ window.spotifyLogin=spotifyLogin;window.spotifyLogout=spotifyLogout;window.spLoa
       else if(view==='brief'&&typeof genPDF==='function')setTimeout(()=>{try{genPDF()}catch(e){}},1500);
       // 3) camera fly
       const fly=(qs.get('fly')||'').split(',').map(Number);
-      if(fly.length>=2&&isFinite(fly[0])&&isFinite(fly[1])){
-        const h=isFinite(fly[2])?fly[2]:600000;
+      if(qs.has('fly')&&fly.length>=2&&Math.abs(fly[0])<=90&&Math.abs(fly[1])<=180){
+        const h=fly[2]>0?Math.min(Math.max(fly[2],50),1e8):600000;
         try{V.camera.flyTo({destination:Cesium.Cartesian3.fromDegrees(fly[1],fly[0],h),duration:2.5});}catch(e){}
       }
       if(typeof af==='function')af('var(--bl)','Deep-link view applied');
@@ -14810,7 +14814,7 @@ window.spotifyLogin=spotifyLogin;window.spotifyLogout=spotifyLogout;window.spLoa
 
 </script>
 <script defer src="js/bdoc-glass-guard.js?v=p75"></script>
-<script defer src="js/bdoc-push.js?v=p181"></script>
+<script defer src="js/bdoc-push.js?v=p255"></script>
 <script defer src="js/bdoc-gov-alert.js?v=p181"></script>
 <script defer src="js/bdoc-cyber-map.js?v=p213"></script>
 <script defer src="js/mesh-globe-layer.js?v=p208"></script>
